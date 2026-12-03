@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { money } from "@/lib/money";
-import { dueDateFor, formatInvoiceNumber, invoiceStatus, invoiceTotals, itemAmount } from "@/modules/sales/invoice-math";
+import { amountPaid, dueDateFor, formatInvoiceNumber, invoiceStatus, invoiceTotals, itemAmount, refundable } from "@/modules/sales/invoice-math";
 
 const d = (iso: string) => new Date(iso);
 
@@ -54,5 +54,29 @@ describe("invoiceStatus", () => {
     expect(invoiceStatus(sent, money("0"), d("2026-03-31"))).toBe("sent");
     expect(invoiceStatus(sent, money("400"), d("2026-04-01"))).toBe("overdue");
     expect(invoiceStatus(sent, money("1000"), d("2026-04-01"))).toBe("paid");
+  });
+});
+
+describe("amountPaid", () => {
+  const pay = (amount: string, refunds: [string, boolean][] = [], voided = false) => ({
+    amount: money(amount),
+    voidedAt: voided ? new Date() : null,
+    refunds: refunds.map(([a, v]) => ({ amount: money(a), voidedAt: v ? new Date() : null })),
+  });
+
+  it("adds prior paid and payments, subtracts refunds, ignores voided records", () => {
+    const invoice = {
+      priorPaid: money("100"),
+      payments: [pay("400", [["150", false], ["50", true]]), pay("600"), pay("999", [], true)],
+    };
+    expect(amountPaid(invoice).toFixed(2)).toBe("950.00"); // 100 + 400 - 150 + 600
+  });
+
+  it("ignores refunds on a voided payment", () => {
+    expect(amountPaid({ priorPaid: money("0"), payments: [pay("400", [["150", false]], true)] }).toFixed(2)).toBe("0.00");
+  });
+
+  it("refundable is the payment less its active refunds", () => {
+    expect(refundable(pay("400", [["150", false], ["50", true]])).toFixed(2)).toBe("250.00");
   });
 });

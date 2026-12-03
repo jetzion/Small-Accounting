@@ -51,6 +51,7 @@ changes to).
 | Settings validation, saving, audit, concurrent first read | `settings-schema.test.ts`, `settings.test.ts` |
 | Customers: validation, create, edit, archive, audit | `customers.test.ts` |
 | Invoices: totals, status, due date, drafts, numbering under concurrency, void, duplicate | `invoice-math.test.ts`, `invoices.test.ts` |
+| Customer payments and refunds: revenue, balance, limits, voids, concurrent overpayment, closed period | `customer-payments.test.ts` |
 
 ## Conventions
 

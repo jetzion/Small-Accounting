@@ -6,8 +6,8 @@ import { formatDate, today } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
-import { invoiceStatus } from "@/modules/sales/invoice-math";
-import { amountPaid, listInvoices } from "@/modules/sales/invoices";
+import { amountPaid, invoiceStatus } from "@/modules/sales/invoice-math";
+import { listInvoices } from "@/modules/sales/invoices";
 
 async function InvoiceList() {
   await requireSession();

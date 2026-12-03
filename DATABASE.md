@@ -88,8 +88,8 @@ accounts; `credit_card` and `loan` map to `LIABILITY`.
 | `invoices`          | number (unique; null while draft, assigned on send), customer_id, invoice_date, due_date, description, discount, total, prior_paid (default 0), status (`draft`, `sent`, `void`), sent_at, voided_at, void_reason, notes. |
 | `invoice_items`     | invoice_id, position, description, quantity, unit_price, amount. |
 | `invoice_sequences` | year (PK), next_number. Advanced by one atomic `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` when an invoice is sent; the year is the invoice date's. |
-| `customer_payments` | invoice_id, payment_date, amount, method, bank_account_id, reference, notes, voided_at. |
-| `customer_refunds`  | customer_payment_id, refund_date, amount, bank_account_id, reason, voided_at. |
+| `customer_payments` | invoice_id, payment_date, amount, method, bank_account_id (checking, savings, cash, or other only), reference, notes, voided_at, void_reason. |
+| `customer_refunds`  | customer_payment_id, refund_date, amount, bank_account_id, reason, voided_at, void_reason. |
 
 ### Purchase side
 
@@ -125,6 +125,7 @@ Prisma does not model these, so they are added to migration SQL by hand:
 - `invoices`: non-negative discount, total, prior_paid, with prior_paid <= total;
   a number exactly when not draft; a void reason exactly when void.
 - `invoice_items`: quantity > 0, unit_price and amount >= 0.
+- `customer_payments`, `customer_refunds`: a void reason exactly when voided.
 - `vendor_refunds`: `CHECK (num_nonnulls(vendor_payment_id, expense_id) = 1)`.
 
 ## Indexes

@@ -8,8 +8,7 @@ import { formatDate, today } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
-import { invoiceStatus } from "@/modules/sales/invoice-math";
-import { amountPaid } from "@/modules/sales/invoices";
+import { amountPaid, invoiceStatus } from "@/modules/sales/invoice-math";
 
 async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["params"] }) {
   await requireSession();
@@ -17,7 +16,11 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
   if (!z.uuid().safeParse(id).success) notFound();
   const invoice = await prisma.invoice.findUnique({
     where: { id },
-    include: { customer: true, items: { orderBy: { position: "asc" } } },
+    include: {
+      customer: true,
+      items: { orderBy: { position: "asc" } },
+      payments: { include: { refunds: true }, orderBy: { paymentDate: "asc" } },
+    },
   });
   if (!invoice) notFound();
   const paid = amountPaid(invoice);

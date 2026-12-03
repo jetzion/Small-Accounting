@@ -101,6 +101,8 @@ model BankAccount {
   outgoing           ManualTransaction[] @relation("FromAccount")
   defaultFor         BusinessSettings[]
   incoming           ManualTransaction[] @relation("ToAccount")
+  customerPayments   CustomerPayment[]
+  customerRefunds    CustomerRefund[]
 
   @@map("bank_accounts")
 }
@@ -319,6 +321,7 @@ model Invoice {
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
   items       InvoiceItem[]
+  payments    CustomerPayment[]
 
   @@index([customerId])
   @@index([dueDate])
@@ -346,4 +349,54 @@ model InvoiceSequence {
   nextNumber Int @map("next_number")
 
   @@map("invoice_sequences")
+}
+
+enum PaymentMethod {
+  cash
+  check
+  ach
+  wire
+  card
+  other
+}
+
+/// Money received against an invoice. Posts Dr deposit account, Cr Business Revenue.
+model CustomerPayment {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  invoiceId     String           @map("invoice_id") @db.Uuid
+  invoice       Invoice          @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  paymentDate   DateTime         @map("payment_date") @db.Date
+  amount        Decimal          @db.Decimal(19, 4)
+  method        PaymentMethod
+  bankAccountId String           @map("bank_account_id") @db.Uuid
+  bankAccount   BankAccount      @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  reference     String?
+  notes         String?
+  voidedAt      DateTime?        @map("voided_at")
+  voidReason    String?          @map("void_reason")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+  refunds       CustomerRefund[]
+
+  @@index([invoiceId])
+  @@map("customer_payments")
+}
+
+/// Money returned to a customer against one payment. Posts Dr Business Revenue, Cr paid-from account.
+model CustomerRefund {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  customerPaymentId String          @map("customer_payment_id") @db.Uuid
+  customerPayment   CustomerPayment @relation(fields: [customerPaymentId], references: [id], onDelete: Restrict)
+  refundDate        DateTime        @map("refund_date") @db.Date
+  amount            Decimal         @db.Decimal(19, 4)
+  bankAccountId     String          @map("bank_account_id") @db.Uuid
+  bankAccount       BankAccount     @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  reason            String
+  voidedAt          DateTime?       @map("voided_at")
+  voidReason        String?         @map("void_reason")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  @@index([customerPaymentId])
+  @@map("customer_refunds")
 }

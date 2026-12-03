@@ -5,7 +5,7 @@ import { decimalText, isoDate, optionalText } from "@/lib/form";
 import { money } from "@/lib/money";
 import type { Tx } from "@/modules/accounting/engine";
 import { getSettings } from "@/modules/settings/settings";
-import { dueDateFor, formatInvoiceNumber, invoiceTotals, itemAmount } from "./invoice-math";
+import { amountPaid, dueDateFor, formatInvoiceNumber, invoiceTotals, itemAmount } from "./invoice-math";
 
 /** A business rule refused the change, e.g. editing an invoice that was sent. */
 export class InvoiceError extends Error {}
@@ -120,12 +120,13 @@ export async function sendInvoice(db: PrismaClient, id: string, userId: string):
   });
 }
 
-/** Void a sent invoice. Payments (step 2.3) must be zero first. */
+/** Void a sent invoice. Net payments (including any paid before go-live) must be zero. */
 export async function voidInvoice(db: PrismaClient, id: string, reason: string, userId: string): Promise<Invoice> {
   if (!reason.trim()) throw new InvoiceError("Enter a reason for voiding.");
   return db.$transaction(async (tx) => {
     const before = await requireStatus(tx, id, "sent", "Only sent invoices can be voided; delete a draft instead.");
-    if (before.priorPaid.greaterThan(0)) throw new InvoiceError("This invoice has payments; it cannot be voided.");
+    const payments = await tx.customerPayment.findMany({ where: { invoiceId: id }, include: { refunds: true } });
+    if (!amountPaid({ priorPaid: before.priorPaid, payments }).isZero()) throw new InvoiceError("This invoice has payments; it cannot be voided.");
     const after = await tx.invoice.update({
       where: { id, status: "sent" },
       data: { status: "void", voidedAt: new Date(), voidReason: reason.trim() },
@@ -156,13 +157,10 @@ export async function duplicateInvoice(db: PrismaClient, id: string, today: Date
   );
 }
 
-/** Amount received so far. Customer payments and refunds are added in step 2.3. */
-export const amountPaid = (invoice: Pick<Invoice, "priorPaid">) => invoice.priorPaid;
-
 /** All invoices, newest first, with customer name. */
 export function listInvoices(db: PrismaClient) {
   return db.invoice.findMany({
-    include: { customer: { select: { name: true } } },
+    include: { customer: { select: { name: true } }, payments: { include: { refunds: true } } },
     orderBy: [{ invoiceDate: "desc" }, { createdAt: "desc" }],
   });
 }

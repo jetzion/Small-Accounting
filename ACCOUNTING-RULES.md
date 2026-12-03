@@ -87,7 +87,9 @@ $66.67 Supplies, $33.33 Equipment.
 - **Invoice/bill balance** = total - prior_paid - payments + refunds.
   Computed, not stored.
 - **Payment limit**: a customer payment may not exceed the invoice's
-  balance; a bill payment may not exceed the bill's balance.
+  balance; a bill payment may not exceed the bill's balance. Payments,
+  refunds, and their voids lock the document row (`SELECT ... FOR UPDATE`)
+  first, so concurrent requests cannot overpay.
 - **Refund**: recorded against a specific customer payment (or bill
   payment) and may not exceed it. It restores that document's balance.
 - **Invoice status**: Draft, Sent, Partially Paid, Paid, Void are derived
