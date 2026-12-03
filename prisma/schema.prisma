@@ -400,3 +400,27 @@ model CustomerRefund {
   @@index([customerPaymentId])
   @@map("customer_refunds")
 }
+
+// ---------------------------------------------------------------------------
+// Purchases
+// ---------------------------------------------------------------------------
+
+/// Vendors are archived, never deleted.
+model Vendor {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  name        String
+  contactName String?   @map("contact_name")
+  email       String?
+  phone       String?
+  address     String?
+  taxId       String?   @map("tax_id")
+  /// Null means use the default from business settings.
+  termsDays   Int?      @map("terms_days")
+  notes       String?
+  archivedAt  DateTime? @map("archived_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([name])
+  @@map("vendors")
+}

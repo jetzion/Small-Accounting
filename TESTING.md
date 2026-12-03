@@ -49,7 +49,7 @@ changes to).
 | P&L, Balance Sheet, trial balance on a two-year scenario | `reports.test.ts` |
 | First-run sign-up, sign-in | `auth.test.ts` |
 | Settings validation, saving, audit, concurrent first read | `settings-schema.test.ts`, `settings.test.ts` |
-| Customers: validation, create, edit, archive, audit | `customers.test.ts` |
+| Customers and vendors: validation, create, edit, archive, audit | `customers.test.ts`, `vendors.test.ts` |
 | Invoices: totals, status, due date, drafts, numbering under concurrency, void, duplicate | `invoice-math.test.ts`, `invoices.test.ts` |
 | Customer payments and refunds: revenue, balance, limits, voids, concurrent overpayment, closed period | `customer-payments.test.ts` |
 | Invoice PDF: data and rendered text | `invoice-pdf.test.ts` |
