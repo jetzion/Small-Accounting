@@ -20,6 +20,18 @@ interface AccountTotals {
 
 const DEBIT_NORMAL: AccountType[] = ["ASSET", "EXPENSE"];
 
+/** One expense category's share of an expense account. categoryId null: lines with no category. */
+export interface CategoryRow {
+  categoryId: string | null;
+  /** "Parent > Child" for a subcategory; "Uncategorized" when there is none. */
+  name: string;
+  amount: Decimal;
+}
+
+export interface ExpenseRow extends ReportRow {
+  categories: CategoryRow[];
+}
+
 /** Debit and credit totals per account for entries dated within [from, to] (both inclusive). */
 async function accountTotals(db: PrismaClient, to: Date, from?: Date): Promise<AccountTotals[]> {
   const groups = await db.journalEntryLine.groupBy({
@@ -57,6 +69,28 @@ function rowsOf(totals: AccountTotals[], type: AccountType): ReportRow[] {
     .filter((r) => !r.amount.isZero());
 }
 
+/** Expense amounts per account and category within [from, to], names sorted, Uncategorized last, zeros omitted. */
+async function categoryTotals(db: PrismaClient, to: Date, from?: Date): Promise<Map<string, CategoryRow[]>> {
+  const groups = await db.journalEntryLine.groupBy({
+    by: ["ledgerAccountId", "categoryId"],
+    where: { ledgerAccount: { type: "EXPENSE" }, journalEntry: { date: { gte: from, lte: to } } },
+    _sum: { debit: true, credit: true },
+  });
+  const ids = groups.flatMap((g) => (g.categoryId ? [g.categoryId] : []));
+  const categories = await db.expenseCategory.findMany({ where: { id: { in: ids } }, include: { parent: { select: { name: true } } } });
+  const names = new Map(categories.map((c) => [c.id, c.parent ? `${c.parent.name} > ${c.name}` : c.name]));
+  const byAccount = new Map<string, CategoryRow[]>();
+  for (const g of groups) {
+    const amount = (g._sum.debit ?? new Decimal(0)).minus(g._sum.credit ?? new Decimal(0));
+    if (amount.isZero()) continue;
+    const row = { categoryId: g.categoryId, name: g.categoryId ? names.get(g.categoryId)! : "Uncategorized", amount };
+    byAccount.set(g.ledgerAccountId, [...(byAccount.get(g.ledgerAccountId) ?? []), row]);
+  }
+  const uncategorized = (r: CategoryRow) => (r.categoryId ? 0 : 1);
+  for (const rows of byAccount.values()) rows.sort((a, b) => uncategorized(a) - uncategorized(b) || a.name.localeCompare(b.name));
+  return byAccount;
+}
+
 const total = (rows: ReportRow[]) => sum(rows.map((r) => r.amount));
 
 /** The day before `date` (both UTC midnight). */
@@ -83,7 +117,8 @@ export async function trialBalance(db: PrismaClient, asOf: Date): Promise<TrialB
 
 export interface ProfitAndLoss {
   income: ReportRow[];
-  expenses: ReportRow[];
+  /** By expense account, each with its categories. */
+  expenses: ExpenseRow[];
   totalIncome: Decimal;
   totalExpenses: Decimal;
   netIncome: Decimal;
@@ -91,9 +126,9 @@ export interface ProfitAndLoss {
 
 /** Cash-basis Profit & Loss for entries dated within [from, to]. */
 export async function profitAndLoss(db: PrismaClient, from: Date | undefined, to: Date): Promise<ProfitAndLoss> {
-  const totals = await accountTotals(db, to, from);
+  const [totals, byCategory] = await Promise.all([accountTotals(db, to, from), categoryTotals(db, to, from)]);
   const income = rowsOf(totals, "INCOME");
-  const expenses = rowsOf(totals, "EXPENSE");
+  const expenses = rowsOf(totals, "EXPENSE").map((r) => ({ ...r, categories: byCategory.get(r.accountId) ?? [] }));
   return {
     income,
     expenses,

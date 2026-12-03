@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 4 in progress (Phase 3 complete; 4.1a expense category on ledger lines done; next 4.1b P&L by category).**
+Status: **Phase 4 in progress (Phase 3 complete; 4.1a category on ledger lines and 4.1b P&L by category logic done; next 4.1c P&L screen).**
 
 ## Phase 1: Foundation
 

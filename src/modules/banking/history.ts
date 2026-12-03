@@ -63,7 +63,7 @@ export async function accountHistory(db: PrismaClient, bankAccountId: string, ra
 }
 
 /** Page for each entry's source record: the invoice, bill, expense, or manual transaction it belongs to. Keyed by source id. */
-async function sourceLinks(db: PrismaClient, entries: { sourceType: JournalSourceType; sourceId: string }[]) {
+export async function sourceLinks(db: PrismaClient, entries: { sourceType: JournalSourceType; sourceId: string }[]) {
   const ids = (type: JournalSourceType) => entries.filter((e) => e.sourceType === type).map((e) => e.sourceId);
   const [customerPayments, customerRefunds, vendorPayments, vendorRefunds] = await Promise.all([
     db.customerPayment.findMany({ where: { id: { in: ids("customer_payment") } }, select: { id: true, invoiceId: true } }),
