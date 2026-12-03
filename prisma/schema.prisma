@@ -45,17 +45,48 @@ enum JournalSourceType {
 }
 
 model LedgerAccount {
-  id        String             @id @default(uuid(7)) @db.Uuid
-  code      String             @unique
-  name      String
-  type      AccountType
-  systemKey String?            @unique @map("system_key")
-  isActive  Boolean            @default(true) @map("is_active")
-  createdAt DateTime           @default(now()) @map("created_at")
-  updatedAt DateTime           @updatedAt @map("updated_at")
-  lines     JournalEntryLine[]
+  id          String             @id @default(uuid(7)) @db.Uuid
+  code        String             @unique
+  name        String
+  type        AccountType
+  systemKey   String?            @unique @map("system_key")
+  isActive    Boolean            @default(true) @map("is_active")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+  lines       JournalEntryLine[]
+  bankAccount BankAccount?
 
   @@map("ledger_accounts")
+}
+
+// ---------------------------------------------------------------------------
+// Money accounts: bank, cash, credit card, loan. Each owns one ledger account.
+// ---------------------------------------------------------------------------
+
+enum BankAccountKind {
+  checking
+  savings
+  cash
+  credit_card
+  loan
+  other
+}
+
+model BankAccount {
+  id                 String          @id @default(uuid(7)) @db.Uuid
+  ledgerAccountId    String          @unique @map("ledger_account_id") @db.Uuid
+  ledgerAccount      LedgerAccount   @relation(fields: [ledgerAccountId], references: [id], onDelete: Restrict)
+  name               String
+  kind               BankAccountKind
+  institution        String?
+  description        String?
+  openingBalance     Decimal         @default(0) @map("opening_balance") @db.Decimal(19, 4)
+  openingBalanceDate DateTime        @map("opening_balance_date") @db.Date
+  isActive           Boolean         @default(true) @map("is_active")
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  @@map("bank_accounts")
 }
 
 model JournalEntry {

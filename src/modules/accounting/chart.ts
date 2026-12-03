@@ -35,6 +35,12 @@ export const DEFAULT_ACCOUNTS: DefaultAccount[] = [
   { code: "6400", name: "Taxes and Licenses", type: "EXPENSE" },
 ];
 
+/** Id of the ledger account with the given system key. */
+export async function accountIdByKey(db: Pick<PrismaClient, "ledgerAccount">, key: SystemKey): Promise<string> {
+  const account = await db.ledgerAccount.findUniqueOrThrow({ where: { systemKey: key }, select: { id: true } });
+  return account.id;
+}
+
 /**
  * Create any default accounts that are missing, matched by code.
  * Existing accounts are left unchanged, so the seed is safe to re-run.
