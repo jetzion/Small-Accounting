@@ -33,6 +33,7 @@ that, sign-up is closed.
 | `pnpm build` / `pnpm start` | Production build and server |
 | `pnpm test` | Unit and integration tests (see `TESTING.md`) |
 | `pnpm e2e` | Browser tests of the key workflows, on a throwaway database |
+| `pnpm reset-password <email>` | Set a new password and sign out all sessions (uses `DATABASE_URL`) |
 | `pnpm typecheck` / `pnpm lint` | Type and lint checks |
 | `pnpm db:migrate --name <name>` | Create and apply a migration, regenerate the client |
 

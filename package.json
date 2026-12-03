@@ -13,6 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d",
+    "reset-password": "tsx --env-file-if-exists=.env --tsconfig tsconfig.json scripts/reset-password.mts",
     "db:migrate": "sh -c 'prisma migrate dev \"$@\" && prisma generate' --"
   },
   "dependencies": {

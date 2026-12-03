@@ -247,6 +247,16 @@ model Verification {
   @@map("verification")
 }
 
+/// Better Auth login-attempt counts, shared by every server instance.
+model RateLimit {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}
+
 // ---------------------------------------------------------------------------
 // Audit
 // ---------------------------------------------------------------------------

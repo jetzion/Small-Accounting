@@ -111,10 +111,32 @@ checked against current docs (Context7) before use.
   single administrator; after that, sign-up is locked by a Better Auth
   `databaseHooks.user.create.before` hook that rejects creation when a
   user already exists. The sign-up page redirects to login once locked.
-- Database sessions with expiry; Better Auth's built-in rate limiting on
-  sign-in.
+- Database sessions (Better Auth default: 7 days, renewed daily while in use).
+- Login attempt protection: Better Auth rate limiting, on in production
+  (sign-in: 3 attempts per 10 seconds per IP). Counts are kept in the
+  `rate_limit` table, because each Vercel instance has its own memory.
 - `users` carries a `role` column (`admin` only today) so RBAC can be
   added later. Optional MFA (Better Auth two-factor plugin) is deferred.
+
+## Security
+
+Reviewed in step 4.7 (2026-12-03):
+
+- Every server action, page loader and route handler checks the session
+  itself; `src/proxy.ts` only redirects visitors without a session cookie.
+  Closing and reopening periods also requires the admin role.
+- All input is validated with Zod on the server, including imported rows
+  (files are read in the browser; the server re-checks size and content).
+- SQL goes through Prisma or tagged `$queryRaw` templates (parameterized);
+  no raw HTML is rendered.
+- Response headers (`next.config.ts`): no framing, `nosniff`, HSTS,
+  strict referrer, no camera/microphone/location; `X-Powered-By` removed.
+- No `NEXT_PUBLIC_` variables; secrets stay on the server.
+- `pnpm audit --prod`: no known vulnerabilities.
+
+Open: password reset needs an email sender (Phase 7). Until then the
+administrator's password is reset by the procedure in `DEPLOYMENT.md`.
+MFA is deferred.
 
 ## Environments
 
