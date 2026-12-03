@@ -3,11 +3,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ExpenseActions } from "@/components/expenses/expense-actions";
+import { ExpenseRefunds } from "@/components/expenses/expense-refunds";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDate, todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
+import { refundable } from "@/modules/accounting/paid";
+import { PAYING_KINDS } from "@/modules/banking/accounts";
 
 const METHOD_LABELS = { check: "Check", ach: "ACH", wire: "Wire", card: "Card", cash: "Cash", other: "Other" } as const;
 
@@ -17,9 +20,16 @@ async function ExpenseDetail({ params }: { params: PageProps<"/expenses/[id]">["
   if (!z.uuid().safeParse(id).success) notFound();
   const expense = await prisma.expense.findUnique({
     where: { id },
-    include: { vendor: true, category: { include: { parent: true } }, bankAccount: true },
+    include: {
+      vendor: true,
+      category: { include: { parent: true } },
+      bankAccount: true,
+      refunds: { include: { bankAccount: true }, orderBy: [{ refundDate: "asc" }, { createdAt: "asc" }] },
+    },
   });
   if (!expense) notFound();
+  const accounts = await prisma.bankAccount.findMany({ where: { isActive: true, kind: { in: PAYING_KINDS } }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+  const left = refundable(expense);
   const category = expense.category.parent ? `${expense.category.parent.name} > ${expense.category.name}` : expense.category.name;
   const detail: [string, React.ReactNode][] = [
     ["Date paid", formatDate(expense.expenseDate)],
@@ -47,6 +57,17 @@ async function ExpenseDetail({ params }: { params: PageProps<"/expenses/[id]">["
           </div>
         ))}
       </dl>
+      {expense.status !== "draft" && (
+        <ExpenseRefunds
+          expenseId={expense.id}
+          canRefund={expense.status === "posted" && left.greaterThan(0) && accounts.length > 0}
+          refundable={left}
+          refunds={expense.refunds}
+          accounts={accounts}
+          defaultAccountId={accounts.find((a) => a.id === expense.bankAccountId)?.id ?? accounts[0]?.id ?? ""}
+          today={todayISO()}
+        />
+      )}
       {expense.notes && <p className="whitespace-pre-line text-sm text-muted-foreground">{expense.notes}</p>}
       {expense.status === "draft" && <p className="text-sm text-muted-foreground">Draft: not in the books until posted.</p>}
       {expense.voidReason && <p className="text-sm text-destructive">Voided: {expense.voidReason}</p>}

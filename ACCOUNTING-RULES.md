@@ -108,7 +108,8 @@ difference between accounts on that bill; the total is always exact.
 - **Void invoice/bill**: allowed only when its net payments are zero.
   Records the reason in the audit log.
 - **Void expense or payment**: `reverse()` the entry, mark the record
-  void, keep both.
+  void, keep both. A payment or expense with refunds that are not void
+  cannot be voided; void the refunds first.
 - **Imported open items**: unpaid invoices and bills that predate the
   system are entered with original dates and any amount already paid
   (`prior_paid`). No entry is posted for prior payments; later payments

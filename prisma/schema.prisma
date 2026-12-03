@@ -527,20 +527,24 @@ model VendorPayment {
 
 /// Money a vendor returned against one bill payment. Posts the mirror of the last amount paid.
 model VendorRefund {
-  id              String        @id @default(uuid(7)) @db.Uuid
-  vendorPaymentId String        @map("vendor_payment_id") @db.Uuid
-  vendorPayment   VendorPayment @relation(fields: [vendorPaymentId], references: [id], onDelete: Restrict)
-  refundDate      DateTime      @map("refund_date") @db.Date
-  amount          Decimal       @db.Decimal(19, 4)
-  bankAccountId   String        @map("bank_account_id") @db.Uuid
-  bankAccount     BankAccount   @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  id              String         @id @default(uuid(7)) @db.Uuid
+  /// Exactly one of vendorPaymentId and expenseId is set.
+  vendorPaymentId String?        @map("vendor_payment_id") @db.Uuid
+  vendorPayment   VendorPayment? @relation(fields: [vendorPaymentId], references: [id], onDelete: Restrict)
+  expenseId       String?        @map("expense_id") @db.Uuid
+  expense         Expense?       @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  refundDate      DateTime       @map("refund_date") @db.Date
+  amount          Decimal        @db.Decimal(19, 4)
+  bankAccountId   String         @map("bank_account_id") @db.Uuid
+  bankAccount     BankAccount    @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
   reason          String
-  voidedAt        DateTime?     @map("voided_at")
-  voidReason      String?       @map("void_reason")
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
+  voidedAt        DateTime?      @map("voided_at")
+  voidReason      String?        @map("void_reason")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
 
   @@index([vendorPaymentId])
+  @@index([expenseId])
   @@map("vendor_refunds")
 }
 
@@ -571,6 +575,7 @@ model Expense {
   voidReason    String?         @map("void_reason")
   createdAt     DateTime        @default(now()) @map("created_at")
   updatedAt     DateTime        @updatedAt @map("updated_at")
+  refunds       VendorRefund[]
 
   @@index([expenseDate])
   @@index([categoryId])

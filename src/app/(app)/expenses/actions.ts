@@ -10,6 +10,8 @@ import { formatUSD, money } from "@/lib/money";
 import { handleMoneyForm, type MoneyFormState } from "@/lib/money-action";
 import { requireSession } from "@/lib/session";
 import { LedgerError } from "@/modules/accounting/engine";
+import { billVoidSchema, vendorRefundSchema } from "@/modules/purchases/bill-payments";
+import { recordExpenseRefund, voidExpenseRefund } from "@/modules/purchases/expense-refunds";
 import {
   createExpense,
   deleteDraftExpense,
@@ -104,4 +106,14 @@ export async function duplicateExpenseAction(id: string): Promise<ExpenseActionS
 export async function voidExpenseAction(id: string, _prev: MoneyFormState, formData: FormData): Promise<MoneyFormState> {
   const expenseId = z.uuid().parse(id);
   return handleMoneyForm(expenseVoidSchema, formData, [ExpenseError], (data, userId) => voidExpense(prisma, expenseId, data, userId), `/expenses/${expenseId}`);
+}
+
+export async function recordExpenseRefundAction(expenseId: string, _prev: MoneyFormState, formData: FormData): Promise<MoneyFormState> {
+  const id = z.uuid().parse(expenseId);
+  return handleMoneyForm(vendorRefundSchema, formData, [ExpenseError], (data, userId) => recordExpenseRefund(prisma, id, data, userId), `/expenses/${id}`);
+}
+
+export async function voidExpenseRefundAction(expenseId: string, refundId: string, _prev: MoneyFormState, formData: FormData): Promise<MoneyFormState> {
+  const [id, refund] = [z.uuid().parse(expenseId), z.uuid().parse(refundId)];
+  return handleMoneyForm(billVoidSchema, formData, [ExpenseError], (data, userId) => voidExpenseRefund(prisma, refund, data, userId), `/expenses/${id}`);
 }

@@ -139,8 +139,8 @@ export async function recordVendorRefund(db: PrismaClient, paymentId: string, in
 /** Void a vendor refund. Refused if the bill would then be overpaid. */
 export async function voidVendorRefund(db: PrismaClient, id: string, input: BillVoidInput, userId: string): Promise<void> {
   await db.$transaction(async (tx) => {
-    const { vendorPayment } = await tx.vendorRefund.findUniqueOrThrow({ where: { id }, include: { vendorPayment: true } });
-    const bill = await lockBill(tx, vendorPayment.billId);
+    const { billId } = await tx.vendorPayment.findFirstOrThrow({ where: { refunds: { some: { id } } } });
+    const bill = await lockBill(tx, billId);
     // Read after the lock, so a concurrent void of the same refund is seen.
     const refund = bill.payments.flatMap((p) => p.refunds).find((r) => r.id === id)!;
     if (refund.voidedAt) throw new BillError("This refund is already void.");

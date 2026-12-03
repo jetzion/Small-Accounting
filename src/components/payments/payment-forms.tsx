@@ -85,7 +85,8 @@ export function RecordPaymentForm(props: {
   );
 }
 
-function RefundForm(props: { action: MoneyAction; refundable: string; today: string; accounts: AccountOption[]; defaultAccountId: string; label: string }) {
+/** Refund date, amount, account, and reason. */
+export function RefundForm(props: { action: MoneyAction; refundable: string; today: string; accounts: AccountOption[]; defaultAccountId: string; label: string }) {
   const [state, action, pending] = useActionState(props.action, INITIAL);
   const field = useFieldProps(state);
   return (

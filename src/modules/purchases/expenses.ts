@@ -32,10 +32,10 @@ export type ExpenseVoidInput = z.output<typeof expenseVoidSchema>;
 
 const toRecord = (input: ExpenseInput) => ({ ...input, amount: money(input.amount) });
 
-/** Lock the expense row for the rest of the transaction and load it. */
-async function lockExpense(tx: Tx, id: string) {
+/** Lock the expense row for the rest of the transaction and load it with its refunds. */
+export async function lockExpense(tx: Tx, id: string) {
   await tx.$queryRaw`SELECT id FROM expenses WHERE id = ${id}::uuid FOR UPDATE`;
-  return tx.expense.findUniqueOrThrow({ where: { id } });
+  return tx.expense.findUniqueOrThrow({ where: { id }, include: { refunds: true } });
 }
 
 async function requireStatus(tx: Tx, id: string, status: Expense["status"], message: string) {
@@ -112,6 +112,7 @@ export function postExpense(db: PrismaClient, id: string, userId: string): Promi
 export function voidExpense(db: PrismaClient, id: string, input: ExpenseVoidInput, userId: string): Promise<Expense> {
   return db.$transaction(async (tx) => {
     const before = await requireStatus(tx, id, "posted", "Only posted expenses can be voided; delete a draft instead.");
+    if (before.refunds.some((r) => !r.voidedAt)) throw new ExpenseError("Void this expense's refunds first.");
     const entry = await tx.journalEntry.findFirstOrThrow({ where: { sourceType: "expense", sourceId: id, reversesId: null } });
     await reverse(tx, entry.id, input.date, input.reason, userId);
     const after = await tx.expense.update({ where: { id }, data: { status: "void", voidedAt: new Date(), voidReason: input.reason } });
