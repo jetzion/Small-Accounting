@@ -32,11 +32,21 @@ export async function saveCategory(id: string | null, _prev: SaveCategoryState, 
   redirect("/categories");
 }
 
-/** Deactivate or reactivate a category, then reload its page. */
-export async function setCategoryActiveAction(id: string, isActive: boolean) {
+export interface CategoryActiveState {
+  error?: string;
+}
+
+/** Deactivate or reactivate a category, then reload its page. A refusal comes back as `error`. */
+export async function setCategoryActiveAction(id: string, isActive: boolean): Promise<CategoryActiveState> {
   const { user } = await requireSession();
-  await setCategoryActive(prisma, z.uuid().parse(id), isActive, user.id);
-  redirect(`/categories/${id}`);
+  const categoryId = z.uuid().parse(id);
+  try {
+    await setCategoryActive(prisma, categoryId, isActive, user.id);
+  } catch (e) {
+    if (e instanceof CategoryError) return { error: e.message };
+    throw e;
+  }
+  redirect(`/categories/${categoryId}`);
 }
 
 const column = z.number().int().min(0).max(200).nullable();

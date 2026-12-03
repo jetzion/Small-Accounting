@@ -1,7 +1,7 @@
 import "server-only";
 import type { CategoryOption, VendorOption } from "@/components/bills/bill-form";
 import { prisma } from "@/lib/db";
-import { listCategories } from "@/modules/purchases/categories";
+import { isUsable, listCategories } from "@/modules/purchases/categories";
 import { getSettings } from "@/modules/settings/settings";
 
 /**
@@ -25,7 +25,7 @@ export async function billFormData(bill?: { vendorId: string; categoryIds: strin
   return {
     vendors,
     categories: categories
-      .filter((c) => c.isActive || bill?.categoryIds.includes(c.id))
+      .filter((c) => isUsable(c) || bill?.categoryIds.includes(c.id))
       .map((c) => ({ id: c.id, label: c.parent ? `${c.parent.name} > ${c.name}` : c.name })),
     defaultTermsDays: settings.defaultTermsDays,
   };

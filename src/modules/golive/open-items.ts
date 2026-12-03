@@ -3,6 +3,7 @@ import { audit } from "@/lib/audit";
 import type { Table } from "@/lib/import-table";
 import { money } from "@/lib/money";
 import type { Tx } from "@/modules/accounting/engine";
+import { usableCategory } from "@/modules/purchases/categories";
 import { getSettings } from "@/modules/settings/settings";
 import { planOpenItems, type OpenItemContext, type OpenItemKind, type OpenItemMapping, type OpenItemPlan, type PlannedOpenItem } from "./open-items-import";
 
@@ -23,7 +24,7 @@ export async function openItemContext(db: PrismaClient | Tx, kind: OpenItemKind)
   }
   const [parties, categories, bills] = await Promise.all([
     db.vendor.findMany({ where: { archivedAt: null }, select }),
-    db.expenseCategory.findMany({ where: { isActive: true }, include: { parent: { select: { name: true } } } }),
+    db.expenseCategory.findMany({ where: usableCategory, include: { parent: { select: { name: true } } } }),
     db.vendorBill.findMany({ select: { vendorId: true, billNumber: true, billDate: true, total: true } }),
   ]);
   return {

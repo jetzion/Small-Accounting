@@ -2,7 +2,7 @@ import "server-only";
 import type { ExpenseOptions } from "@/components/expenses/expense-form";
 import { prisma } from "@/lib/db";
 import { PAYING_KINDS } from "@/modules/banking/kinds";
-import { listCategories } from "@/modules/purchases/categories";
+import { isUsable, listCategories } from "@/modules/purchases/categories";
 import { getSettings } from "@/modules/settings/settings";
 
 /**
@@ -21,7 +21,7 @@ export async function expenseFormData(own?: { vendorId: string | null; categoryI
     options: {
       vendors: vendors.map((v) => ({ value: v.id, label: v.name })),
       categories: categories
-        .filter((c) => c.isActive || c.id === own?.categoryId)
+        .filter((c) => isUsable(c) || c.id === own?.categoryId)
         .map((c) => ({ value: c.id, label: c.parent ? `${c.parent.name} > ${c.name}` : c.name })),
       accounts: accounts.map((a) => ({ value: a.id, label: a.name })),
     },

@@ -17,6 +17,12 @@ export const categorySchema = z.object({
 
 export type CategoryInput = z.output<typeof categorySchema>;
 
+/** Where a category can be chosen: it is active, and so is its parent if it has one. */
+export const usableCategory = { isActive: true, OR: [{ parentId: null }, { parent: { isActive: true } }] } satisfies Prisma.ExpenseCategoryWhereInput;
+
+/** Same rule as `usableCategory`, for a category loaded with its parent. */
+export const isUsable = (c: { isActive: boolean; parent: { isActive: boolean } | null }) => c.isActive && (c.parent?.isActive ?? true);
+
 export type CategoryWithRelations = ExpenseCategory & { parent: ExpenseCategory | null; ledgerAccount: { code: string; name: string } };
 
 /** Every category, parents first by name, each followed by its children. */
@@ -91,10 +97,11 @@ export function updateCategory(db: PrismaClient, id: string, input: CategoryInpu
   });
 }
 
-/** Deactivate (hidden from pickers, kept on past records) or reactivate. Never deleted. */
+/** Deactivate (hidden from pickers with its subcategories, kept on past records) or reactivate. Never deleted. */
 export async function setCategoryActive(db: PrismaClient, id: string, isActive: boolean, userId: string): Promise<ExpenseCategory> {
   return db.$transaction(async (tx) => {
-    const before = await tx.expenseCategory.findUniqueOrThrow({ where: { id } });
+    const { parent, ...before } = await tx.expenseCategory.findUniqueOrThrow({ where: { id }, include: { parent: true } });
+    if (isActive && parent && !parent.isActive) throw new CategoryError(`Reactivate its parent, ${parent.name}, first.`);
     const after = await tx.expenseCategory.update({ where: { id }, data: { isActive } });
     await audit(tx, { userId, action: "update", recordType: "expense_category", recordId: id, before, after });
     return after;

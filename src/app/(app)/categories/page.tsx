@@ -28,6 +28,7 @@ async function CategoryList() {
                 {c.name}
               </Link>
               {!c.isActive && <span className="ml-2 text-xs text-muted-foreground">(inactive)</span>}
+              {c.isActive && c.parent && !c.parent.isActive && <span className="ml-2 text-xs text-muted-foreground">(parent inactive)</span>}
             </td>
             <td className="py-2">
               {c.ledgerAccount.code} {c.ledgerAccount.name}

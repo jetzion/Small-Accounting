@@ -6,6 +6,7 @@ import { money, type Decimal } from "@/lib/money";
 import { expenseLines } from "@/modules/accounting/document-rules";
 import { post, reverse, type Tx } from "@/modules/accounting/engine";
 import { PAYING_KINDS } from "@/modules/banking/kinds";
+import { usableCategory } from "./categories";
 
 /** A business rule refused the change, e.g. editing a posted expense. */
 export class ExpenseError extends Error {}
@@ -50,8 +51,8 @@ async function requireActive(tx: Tx, expense: { vendorId: string | null; categor
     const vendor = await tx.vendor.findUnique({ where: { id: expense.vendorId } });
     if (!vendor || vendor.archivedAt) throw new ExpenseError("Choose an active vendor.");
   }
-  const category = await tx.expenseCategory.findUnique({ where: { id: expense.categoryId } });
-  if (!category || !category.isActive) throw new ExpenseError("Choose an active category.");
+  const category = await tx.expenseCategory.findFirst({ where: { id: expense.categoryId, ...usableCategory } });
+  if (!category) throw new ExpenseError("Choose an active category.");
   const account = await tx.bankAccount.findUnique({ where: { id: expense.bankAccountId } });
   if (!account || !account.isActive || !PAYING_KINDS.includes(account.kind)) {
     throw new ExpenseError("Choose an active bank, cash, or credit card account.");

@@ -10,6 +10,11 @@ import {
   updateCategory,
 } from "@/modules/purchases/categories";
 import type { Mapping } from "@/modules/purchases/category-import";
+import { money } from "@/lib/money";
+import { createBankAccount } from "@/modules/banking/accounts";
+import { billSchema, createDraftBill } from "@/modules/purchases/bills";
+import { createExpense, expenseSchema } from "@/modules/purchases/expenses";
+import { createVendor, vendorSchema } from "@/modules/purchases/vendors";
 import { createTestUser, resetDb, testDb } from "../test-db";
 
 let userId: string;
@@ -104,5 +109,29 @@ describe("importCategories", () => {
       for (const r of results.filter((r) => r.status === "rejected")) expect(r.reason).toBeInstanceOf(CategoryError);
     }
     expect(await testDb.expenseCategory.count()).toBe(5);
+  });
+});
+
+describe("deactivating a parent", () => {
+  it("makes its subcategories unusable until the parent is reactivated, and a subcategory cannot be reactivated first", async () => {
+    const travel = await createCategory(testDb, input("Travel"), userId);
+    const airfare = await createCategory(testDb, input("Airfare", travel.id), userId);
+    const bank = await createBankAccount(testDb, { name: "Checking", kind: "checking", openingBalance: money("0"), openingBalanceDate: new Date("2026-01-01") }, userId);
+    const vendor = await createVendor(testDb, vendorSchema.parse({ name: "Airline", contactName: "", email: "", phone: "", taxId: "", termsDays: "", address: "", notes: "" }), userId);
+    const expense = () =>
+      createExpense(testDb, expenseSchema.parse({ expenseDate: "2026-03-01", vendorId: "", description: "Flight", categoryId: airfare.id, amount: "300", method: "card", bankAccountId: bank.id, reference: "", notes: "" }), true, userId);
+    const bill = () =>
+      createDraftBill(testDb, billSchema.parse({ vendorId: vendor.id, billNumber: "", billDate: "2026-03-01", dueDate: "2026-03-31", description: "", notes: "", items: [{ description: "Flight", categoryId: airfare.id, amount: "300" }] }), userId);
+
+    await setCategoryActive(testDb, travel.id, false, userId);
+    await expect(expense()).rejects.toThrow("Choose an active category.");
+    await expect(bill()).rejects.toThrow("Choose an active category for every item.");
+
+    await setCategoryActive(testDb, airfare.id, false, userId);
+    await expect(setCategoryActive(testDb, airfare.id, true, userId)).rejects.toThrow("Reactivate its parent, Travel, first.");
+    await setCategoryActive(testDb, travel.id, true, userId);
+    await setCategoryActive(testDb, airfare.id, true, userId);
+    await expect(expense()).resolves.toMatchObject({ status: "posted" });
+    await expect(bill()).resolves.toMatchObject({ status: "draft" });
   });
 });

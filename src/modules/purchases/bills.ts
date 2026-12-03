@@ -4,6 +4,7 @@ import { audit } from "@/lib/audit";
 import { decimalText, isoDate, optionalText } from "@/lib/form";
 import { money, sum } from "@/lib/money";
 import type { Tx } from "@/modules/accounting/engine";
+import { usableCategory } from "./categories";
 
 /** A business rule refused the change, e.g. editing a bill that is open. */
 export class BillError extends Error {}
@@ -48,7 +49,7 @@ async function requireActive(tx: Tx, bill: { vendorId: string }, items: { catego
   const vendor = await tx.vendor.findUnique({ where: { id: bill.vendorId } });
   if (!vendor || vendor.archivedAt) throw new BillError("Choose an active vendor.");
   const ids = [...new Set(items.map((i) => i.categoryId))];
-  const active = await tx.expenseCategory.count({ where: { id: { in: ids }, isActive: true } });
+  const active = await tx.expenseCategory.count({ where: { id: { in: ids }, ...usableCategory } });
   if (active !== ids.length) throw new BillError("Choose an active category for every item.");
 }
 
