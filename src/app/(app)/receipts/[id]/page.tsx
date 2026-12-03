@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { DuplicateNotices } from "@/components/receipts/duplicate-notices";
 import { ExtractionPanel } from "@/components/receipts/extraction-panel";
 import { buttonVariants } from "@/components/ui/button";
 import { ReceiptAttach, ReceiptExtractButton, ReceiptReject } from "@/components/receipts/receipt-forms";
@@ -42,19 +43,7 @@ async function ReceiptDetail({ params }: { params: PageProps<"/receipts/[id]">["
           </a>
         </p>
       </div>
-      {copies.length > 0 && (
-        <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
-          The same file was uploaded before:{" "}
-          {copies.map((c, i) => (
-            <span key={c.id}>
-              {i > 0 && ", "}
-              <Link href={`/receipts/${c.id}`} className="underline">
-                {c.fileName} ({formatTimestamp(c.createdAt)})
-              </Link>
-            </span>
-          ))}
-        </div>
-      )}
+      <DuplicateNotices copies={copies} />
       {attached && (
         <p className="text-sm">
           Attached to{" "}

@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5: 5.1 to 5.5 done; next 5.6.**
+Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5: 5.1 to 5.6 done; next 5.7.**
 
 ## Phase 1: Foundation
 
@@ -94,8 +94,9 @@ a private Vercel Blob store (one for development, one for production).
    confidence requires manual review.
 5. ✓ Review screen: receipt beside a pre-filled expense form; approve
    creates the expense and links the receipt, reject marks the receipt.
-6. Duplicate warnings: same file hash, or an expense with the same
-   vendor, date and total. Nothing is deleted.
+6. ✓ Duplicate warnings: same file hash (with the expense it became), or
+   an expense of the same total within 3 days, any vendor; approving still
+   asks to confirm an exact vendor, date and total match. Nothing is deleted.
 7. Production: Blob store, OpenRouter variables, deploy, live check.
 
 **Acceptance:** PRD section 16 receipt items: receipts uploaded and

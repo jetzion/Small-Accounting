@@ -5,7 +5,7 @@ import { createBankAccount } from "@/modules/banking/accounts";
 import { categorySchema, createCategory } from "@/modules/purchases/categories";
 import { createExpense, expenseSchema, expenseVoidSchema, voidExpense } from "@/modules/purchases/expenses";
 import { MAX_RECEIPT_BYTES } from "@/modules/receipts/file-type";
-import { attachReceipt, listReceipts, receiptFile, ReceiptError, sameFileReceipts, uploadReceipt } from "@/modules/receipts/receipts";
+import { attachReceipt, listReceipts, receiptFile, ReceiptError, sameFileReceipts, similarExpenses, uploadReceipt } from "@/modules/receipts/receipts";
 import { memoryStore } from "../memory-store";
 import { createTestUser, resetDb, testDb } from "../test-db";
 
@@ -132,7 +132,29 @@ describe("listing", () => {
     const list = await listReceipts(testDb);
     expect(list.map((r) => r.fileName)).toEqual(["c.pdf", "b.pdf", "a.pdf"]);
     expect(list[2].expense?.description).toBe("Paper");
-    expect((await sameFileReceipts(testDb, copy.receipt)).map((r) => r.id)).toEqual([first.receipt.id]);
+    const copies = await sameFileReceipts(testDb, copy.receipt);
+    expect(copies.map((r) => r.id)).toEqual([first.receipt.id]);
+    expect(copies[0].expense).toMatchObject({ id: posted.id, description: "Paper", status: "posted" });
     expect(await sameFileReceipts(testDb, other.receipt)).toEqual([]);
+  });
+});
+
+describe("similarExpenses", () => {
+  it("finds expenses, not void, of the same amount within 3 days of the receipt date, any vendor", async () => {
+    const { posted } = await expenses();
+    const ids = async (date: string | null, amount: string | null) => (await similarExpenses(testDb, date, amount)).map((e) => e.id);
+
+    expect(await ids("2026-03-05", "12")).toEqual([posted.id]);
+    expect(await ids("2026-03-08", "12.00")).toEqual([posted.id]);
+    expect(await ids("2026-03-02", "12")).toEqual([posted.id]);
+    expect(await ids("2026-03-09", "12")).toEqual([]);
+    expect(await ids("2026-03-05", "12.01")).toEqual([]);
+  });
+
+  it("has nothing to compare without a date or a positive amount", async () => {
+    await expenses();
+    for (const [date, amount] of [[null, "12"], ["2026-03-05", null], ["2026-03-05", "-12"], ["2026-03-05", "12.345"]]) {
+      expect(await similarExpenses(testDb, date, amount)).toEqual([]);
+    }
   });
 });

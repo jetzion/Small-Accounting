@@ -5,11 +5,13 @@ import { z } from "zod";
 import { approveReceiptAction } from "@/app/(app)/receipts/actions";
 import { expenseFormData } from "@/app/(app)/expenses/form-data";
 import { ExpenseForm } from "@/components/expenses/expense-form";
+import { DuplicateNotices } from "@/components/receipts/duplicate-notices";
 import { ReceiptPreview } from "@/components/receipts/receipt-preview";
 import { todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { latestExtraction } from "@/modules/receipts/extraction";
+import { sameFileReceipts, similarExpenses } from "@/modules/receipts/receipts";
 import { needsReview, prefill } from "@/modules/receipts/review";
 
 /** The confirmation `approveReceipt` requires when the reading has warnings or failed. */
@@ -50,6 +52,9 @@ async function Review({ params }: { params: PageProps<"/receipts/[id]/review">["
   }
   const [reading, { options, defaultAccountId }] = await Promise.all([latestExtraction(prisma, id), expenseFormData()]);
   const values = { ...prefill(reading, todayISO(), new Set(options.categories.map((c) => c.value))), bankAccountId: defaultAccountId, reference: "", notes: "" };
+  // Compared with what the receipt shows; without a reading there is nothing to compare but the file.
+  const shown = reading?.status === "succeeded" ? values : null;
+  const [copies, similar] = await Promise.all([sameFileReceipts(prisma, receipt), similarExpenses(prisma, shown?.expenseDate ?? null, shown?.amount || null)]);
   const extra = needsReview(reading) ? <CheckedBox warnings={reading!.warnings} failed={reading!.status === "failed"} /> : undefined;
 
   return (
@@ -61,6 +66,7 @@ async function Review({ params }: { params: PageProps<"/receipts/[id]/review">["
         <p className="text-sm text-muted-foreground">
           {reading?.status === "succeeded" ? "Filled in from the AI reading. Correct anything that differs from the receipt." : "Enter the expense from the receipt."}
         </p>
+        <DuplicateNotices copies={copies} similar={similar} />
         <ExpenseForm id={null} values={values} options={options} save={approveReceiptAction.bind(null, receipt.id)} verb="Approve" extra={extra} />
       </div>
     </div>

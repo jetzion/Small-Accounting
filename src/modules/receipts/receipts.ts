@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient, Receipt } from "@/generated/prisma/client";
 import { audit } from "@/lib/audit";
+import { money } from "@/lib/money";
 import type { FileStore, StoredFile } from "@/lib/file-store";
 import { detectReceiptType, MAX_RECEIPT_BYTES, sha256Hex } from "./file-type";
 
@@ -85,7 +86,33 @@ export function listReceipts(db: PrismaClient) {
   });
 }
 
-/** Other receipts with the same file contents, oldest first. */
-export function sameFileReceipts(db: PrismaClient, receipt: Pick<Receipt, "id" | "sha256">): Promise<Receipt[]> {
-  return db.receipt.findMany({ where: { sha256: receipt.sha256, id: { not: receipt.id } }, orderBy: { createdAt: "asc" } });
+/** Other receipts with the same file contents, oldest first, with the expense each is attached to. */
+export function sameFileReceipts(db: PrismaClient, receipt: Pick<Receipt, "id" | "sha256">) {
+  return db.receipt.findMany({
+    where: { sha256: receipt.sha256, id: { not: receipt.id } },
+    include: { expense: { select: { id: true, description: true, expenseDate: true, amount: true, status: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+/** Days either side of the receipt date in which an expense of the same amount may be the same purchase. */
+export const SIMILAR_WINDOW_DAYS = 3;
+
+/**
+ * Expenses, not void, of exactly `amount` dated within SIMILAR_WINDOW_DAYS of `date`, any vendor:
+ * possibly this purchase entered already. Nothing to compare (no date or amount): none.
+ */
+export function similarExpenses(db: PrismaClient, date: string | null, amount: string | null) {
+  if (!date || !amount || !/^\d+(\.\d{1,2})?$/.test(amount)) return Promise.resolve([]);
+  const day = 86_400_000;
+  const at = new Date(date).getTime();
+  return db.expense.findMany({
+    where: {
+      status: { not: "void" },
+      amount: money(amount),
+      expenseDate: { gte: new Date(at - SIMILAR_WINDOW_DAYS * day), lte: new Date(at + SIMILAR_WINDOW_DAYS * day) },
+    },
+    include: { vendor: { select: { name: true } } },
+    orderBy: [{ expenseDate: "asc" }, { createdAt: "asc" }],
+  });
 }

@@ -95,4 +95,4 @@ changes to).
 | 4. Bill with a partial payment: $250 left in payables, only the $150 paid is expense | `e2e/2-bill-partial-payment.spec.ts` |
 | 6. Balance Sheet balances; its cash agrees with the bank account; the loan is a liability | `e2e/3-balance-sheet.spec.ts` |
 | Receipts (PRD 3.8): upload, preview (the app may frame the file), attach to an expense, same-file warning, unsupported file refused, file refused without a session | `e2e/4-receipts.spec.ts` |
-| Receipt review (PRD 3.8 steps 8 to 10): a failed reading must be confirmed as checked; approve into a posted expense with the receipt attached; reject with a reason | `e2e/5-receipt-review.spec.ts` |
+| Receipt review (PRD 3.8 steps 8 to 10): a failed reading must be confirmed as checked; approve into a posted expense with the receipt attached; the same file's review warns it is already an expense; reject with a reason | `e2e/5-receipt-review.spec.ts` |
