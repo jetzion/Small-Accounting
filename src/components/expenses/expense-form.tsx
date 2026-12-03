@@ -36,9 +36,21 @@ const METHODS: Option[] = [
 
 const INITIAL: ExpenseFormState = {};
 
+interface ExpenseFormProps {
+  id: string | null;
+  values: ExpenseValues;
+  options: ExpenseOptions;
+  /** Another save action, e.g. approving a receipt; default saves the expense `id`. */
+  save?: (prev: ExpenseFormState, formData: FormData) => Promise<ExpenseFormState>;
+  /** The buttons' verb: "Save" or "Approve". */
+  verb?: string;
+  /** Shown above the buttons, e.g. a confirmation box. */
+  extra?: React.ReactNode;
+}
+
 /** New or draft expense. Saves as a draft or posts; warns first about possible duplicates. */
-export function ExpenseForm({ id, values, options }: { id: string | null; values: ExpenseValues; options: ExpenseOptions }) {
-  const [state, action, pending] = useActionState(saveExpense.bind(null, id), INITIAL);
+export function ExpenseForm({ id, values, options, save, verb = "Save", extra }: ExpenseFormProps) {
+  const [state, action, pending] = useActionState(save ?? saveExpense.bind(null, id), INITIAL);
   const current = { ...values, ...state.values } as ExpenseValues;
   const field = (name: keyof ExpenseValues) => ({ name, defaultValue: current[name], errors: state.fieldErrors });
   const anyway = state.duplicates ? " anyway" : "";
@@ -70,12 +82,14 @@ export function ExpenseForm({ id, values, options }: { id: string | null; values
         </div>
       )}
 
+      {extra && <div className="sm:col-span-2">{extra}</div>}
+
       <div className="flex items-center gap-4 sm:col-span-2">
         <Button type="submit" name="intent" value="post" disabled={pending}>
-          {pending ? "Saving..." : `Save and post${anyway}`}
+          {pending ? "Saving..." : `${verb} and post${anyway}`}
         </Button>
         <Button type="submit" name="intent" value="draft" variant="outline" disabled={pending}>
-          {`Save draft${anyway}`}
+          {`${verb === "Save" ? "Save draft" : `${verb} as draft`}${anyway}`}
         </Button>
         {(state.formError || state.fieldErrors) && (
           <p role="alert" className="text-sm text-destructive">

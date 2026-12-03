@@ -182,14 +182,14 @@ model JournalEntryLine {
 }
 
 model User {
-  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name           String
   email          String
-  emailVerified  Boolean        @default(false)
+  emailVerified  Boolean             @default(false)
   image          String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  role           String         @default("admin")
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  role           String              @default("admin")
   sessions       Session[]
   accounts       Account[]
   journalEntries JournalEntry[]
@@ -427,19 +427,19 @@ model CustomerRefund {
 
 /// Vendors are archived, never deleted.
 model Vendor {
-  id          String       @id @default(uuid(7)) @db.Uuid
+  id          String              @id @default(uuid(7)) @db.Uuid
   name        String
-  contactName String?      @map("contact_name")
+  contactName String?             @map("contact_name")
   email       String?
   phone       String?
   address     String?
-  taxId       String?      @map("tax_id")
+  taxId       String?             @map("tax_id")
   /// Null means use the default from business settings.
-  termsDays   Int?         @map("terms_days")
+  termsDays   Int?                @map("terms_days")
   notes       String?
-  archivedAt  DateTime?    @map("archived_at")
-  createdAt   DateTime     @default(now()) @map("created_at")
-  updatedAt   DateTime     @updatedAt @map("updated_at")
+  archivedAt  DateTime?           @map("archived_at")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
   bills       VendorBill[]
   expenses    Expense[]
   extractions ReceiptExtraction[]
@@ -451,18 +451,18 @@ model Vendor {
 /// Imported from the owner's list. Deactivated, never deleted, so past
 /// assignments keep their category. Two levels: a parent and its children.
 model ExpenseCategory {
-  id              String             @id @default(uuid(7)) @db.Uuid
+  id              String              @id @default(uuid(7)) @db.Uuid
   name            String
-  parentId        String?            @map("parent_id") @db.Uuid
-  parent          ExpenseCategory?   @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children        ExpenseCategory[]  @relation("CategoryTree")
+  parentId        String?             @map("parent_id") @db.Uuid
+  parent          ExpenseCategory?    @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children        ExpenseCategory[]   @relation("CategoryTree")
   description     String?
   /// Must be an EXPENSE account (checked in the service).
-  ledgerAccountId String             @map("ledger_account_id") @db.Uuid
-  ledgerAccount   LedgerAccount      @relation(fields: [ledgerAccountId], references: [id])
-  isActive        Boolean            @default(true) @map("is_active")
-  createdAt       DateTime           @default(now()) @map("created_at")
-  updatedAt       DateTime           @updatedAt @map("updated_at")
+  ledgerAccountId String              @map("ledger_account_id") @db.Uuid
+  ledgerAccount   LedgerAccount       @relation(fields: [ledgerAccountId], references: [id])
+  isActive        Boolean             @default(true) @map("is_active")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
   billItems       VendorBillItem[]
   expenses        Expense[]
   ledgerLines     JournalEntryLine[]
@@ -605,18 +605,21 @@ model Expense {
 
 /// An uploaded receipt file. The bytes live in private Blob storage at `pathname`.
 model Receipt {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  fileName     String   @map("file_name")
-  contentType  String   @map("content_type")
+  id           String              @id @default(uuid(7)) @db.Uuid
+  fileName     String              @map("file_name")
+  contentType  String              @map("content_type")
   size         Int
   /// SHA-256 of the file, hex. Not unique: duplicates are flagged, not refused.
   sha256       String
-  pathname     String   @unique
-  uploadedById String   @map("uploaded_by") @db.Uuid
-  uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
-  expenseId    String?  @map("expense_id") @db.Uuid
-  expense      Expense? @relation(fields: [expenseId], references: [id], onDelete: SetNull)
-  createdAt    DateTime @default(now()) @map("created_at")
+  pathname     String              @unique
+  uploadedById String              @map("uploaded_by") @db.Uuid
+  uploadedBy   User                @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  expenseId    String?             @map("expense_id") @db.Uuid
+  expense      Expense?            @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  /// Set when the reviewer rejected it; cleared when it is attached to an expense.
+  rejectedAt   DateTime?           @map("rejected_at")
+  rejectReason String?             @map("reject_reason")
+  createdAt    DateTime            @default(now()) @map("created_at")
   extractions  ReceiptExtraction[]
 
   @@index([sha256])
@@ -639,20 +642,20 @@ enum CategorySource {
 
 /// One AI reading of a receipt. A receipt may be read more than once; the latest counts.
 model ReceiptExtraction {
-  id          String           @id @default(uuid(7)) @db.Uuid
-  receiptId   String           @map("receipt_id") @db.Uuid
-  receipt     Receipt          @relation(fields: [receiptId], references: [id], onDelete: Restrict)
-  model       String
-  status      ExtractionStatus
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  receiptId          String           @map("receipt_id") @db.Uuid
+  receipt            Receipt          @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  model              String
+  status             ExtractionStatus
   /// The provider's whole response, as received.
-  raw         Json?
+  raw                Json?
   /// The validated extraction (failed: null).
-  result      Json?
+  result             Json?
   /// Checks on the result, e.g. totals that do not add up.
-  warnings    String[]
-  confidence  Decimal?         @db.Decimal(3, 2)
+  warnings           String[]
+  confidence         Decimal?         @db.Decimal(3, 2)
   /// Why it failed, safe to show (succeeded: null).
-  error       String?
+  error              String?
   /// The vendor record matched to the receipt's vendor name.
   vendorId           String?          @map("vendor_id") @db.Uuid
   vendor             Vendor?          @relation(fields: [vendorId], references: [id], onDelete: Restrict)
@@ -662,9 +665,9 @@ model ReceiptExtraction {
   categorySource     CategorySource?  @map("category_source")
   categoryConfidence Decimal?         @map("category_confidence") @db.Decimal(3, 2)
   categoryReason     String?          @map("category_reason")
-  createdById String           @map("created_by") @db.Uuid
-  createdBy   User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
-  createdAt   DateTime         @default(now()) @map("created_at")
+  createdById        String           @map("created_by") @db.Uuid
+  createdBy          User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt          DateTime         @default(now()) @map("created_at")
 
   @@index([receiptId, createdAt])
   @@map("receipt_extractions")

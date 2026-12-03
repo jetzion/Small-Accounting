@@ -66,12 +66,12 @@ async function assertAttachable(tx: Prisma.TransactionClient, expenseId: string)
   if (!expense || expense.status === "void") throw new ReceiptError("Choose a draft or posted expense.");
 }
 
-/** Attach the receipt to an expense, or detach it (expenseId null). */
+/** Attach the receipt to an expense, clearing any rejection, or detach it (expenseId null). */
 export async function attachReceipt(db: PrismaClient, id: string, expenseId: string | null, userId: string): Promise<Receipt> {
   return db.$transaction(async (tx) => {
     if (expenseId) await assertAttachable(tx, expenseId);
     const before = await tx.receipt.findUniqueOrThrow({ where: { id } });
-    const after = await tx.receipt.update({ where: { id }, data: { expenseId } });
+    const after = await tx.receipt.update({ where: { id }, data: expenseId ? { expenseId, rejectedAt: null, rejectReason: null } : { expenseId } });
     await audit(tx, { userId, action: "update", recordType: "receipt", recordId: id, before, after });
     return after;
   });

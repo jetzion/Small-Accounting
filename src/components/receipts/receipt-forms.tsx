@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { attachReceiptAction, extractReceiptAction, uploadReceiptAction, type ReceiptActionState } from "@/app/(app)/receipts/actions";
+import { attachReceiptAction, extractReceiptAction, rejectReceiptAction, uploadReceiptAction, type ReceiptActionState } from "@/app/(app)/receipts/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,6 +67,23 @@ export function ReceiptExtractButton({ id, again }: { id: string; again: boolean
       <Button type="submit" variant={again ? "outline" : "default"} disabled={pending}>
         {pending ? "Reading..." : again ? "Read again" : "Read with AI"}
       </Button>
+    </form>
+  );
+}
+
+/** Reject the receipt (e.g. personal, or not a receipt), with an optional reason. */
+export function ReceiptReject({ id }: { id: string }) {
+  const [state, action, pending] = useActionState(rejectReceiptAction.bind(null, id), INITIAL);
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <Label htmlFor="reject-reason">Reason for rejecting (optional)</Label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input id="reject-reason" name="reason" maxLength={500} className="max-w-sm" />
+        <Button type="submit" variant="outline" disabled={pending}>
+          Reject
+        </Button>
+      </div>
+      <Refusal error={state.error} />
     </form>
   );
 }

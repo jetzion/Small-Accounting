@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ExtractionPanel } from "@/components/receipts/extraction-panel";
-import { ReceiptAttach, ReceiptExtractButton } from "@/components/receipts/receipt-forms";
+import { buttonVariants } from "@/components/ui/button";
+import { ReceiptAttach, ReceiptExtractButton, ReceiptReject } from "@/components/receipts/receipt-forms";
 import { ReceiptPreview } from "@/components/receipts/receipt-preview";
 import { formatDate, formatTimestamp } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -62,11 +63,25 @@ async function ReceiptDetail({ params }: { params: PageProps<"/receipts/[id]">["
           </Link>
         </p>
       )}
+      {receipt.rejectedAt && (
+        <p role="status" className="text-sm text-destructive">
+          Rejected {formatTimestamp(receipt.rejectedAt)}
+          {receipt.rejectReason && `: ${receipt.rejectReason}`}
+        </p>
+      )}
       <div className="flex flex-col gap-3">
-        <ReceiptExtractButton id={receipt.id} again={extraction !== null} />
+        <div className="flex flex-wrap gap-2">
+          <ReceiptExtractButton id={receipt.id} again={extraction !== null} />
+          {!receipt.expenseId && (
+            <Link href={`/receipts/${receipt.id}/review`} className={buttonVariants({ variant: extraction?.status === "succeeded" ? "default" : "outline" })}>
+              Review and create expense
+            </Link>
+          )}
+        </div>
         {extraction && <ExtractionPanel extraction={extraction} />}
       </div>
       <ReceiptAttach id={receipt.id} expenseId={receipt.expenseId} expenses={choices} />
+      {!receipt.expenseId && !receipt.rejectedAt && <ReceiptReject id={receipt.id} />}
       <ReceiptPreview id={receipt.id} contentType={receipt.contentType} fileName={receipt.fileName} />
     </div>
   );

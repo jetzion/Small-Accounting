@@ -38,6 +38,8 @@ async function Receipts() {
                 <Link href={`/expenses/${r.expense.id}`} className="hover:underline">
                   {formatDate(r.expense.expenseDate)} - {r.expense.description} - {formatUSD(r.expense.amount)}
                 </Link>
+              ) : r.rejectedAt ? (
+                <span className="text-destructive">Rejected</span>
               ) : (
                 <span className="text-muted-foreground">Not attached</span>
               )}

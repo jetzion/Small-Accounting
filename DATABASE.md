@@ -113,7 +113,7 @@ accounts; `credit_card` and `loan` map to `LIABILITY`.
 | Table      | Key columns |
 | ---------- | ----------- |
 | `receipt_extractions` | receipt_id, model, status (`succeeded`, `failed`), raw (the provider's whole reply), result (validated fields; set iff succeeded), warnings (text[]: the model's own plus totals/date/confidence checks), confidence (0 to 1), error (set iff failed), created_by, vendor_id (the vendor record matched by name, null), category_id with category_source (`history`: the vendor's most used category; `ai`), category_confidence and category_reason (all four null when nothing is suggested). A receipt may be read several times; the latest counts. |
-| `receipts` | file_name (as uploaded), content_type (from the file's bytes: PDF, JPEG, PNG, HEIC/HEIF), size (> 0, at most 4 MB), sha256 (hex; indexed, not unique: duplicates are flagged), pathname (unique; the file in private Blob storage), uploaded_by, expense_id (null; set null if a draft expense is deleted). |
+| `receipts` | file_name (as uploaded), content_type (from the file's bytes: PDF, JPEG, PNG, HEIC/HEIF), size (> 0, at most 4 MB), sha256 (hex; indexed, not unique: duplicates are flagged), pathname (unique; the file in private Blob storage), uploaded_by, expense_id (null; set null if a draft expense is deleted), rejected_at and reject_reason (the reviewer rejected it; cleared when attached). |
 
 `method` enum everywhere: `cash`, `check`, `ach`, `wire`, `card`, `other`.
 
@@ -134,7 +134,7 @@ Prisma does not model these, so they are added to migration SQL by hand:
 - `invoice_items`: quantity > 0, unit_price and amount >= 0.
 - `customer_payments`, `customer_refunds`: a void reason exactly when voided.
 - `vendor_refunds`: `CHECK (num_nonnulls(vendor_payment_id, expense_id) = 1)`.
-- `receipts`: size > 0; sha256 is 64 lowercase hex characters.
+- `receipts`: size > 0; sha256 is 64 lowercase hex characters; a reject reason only with rejected_at; a rejected receipt has no expense.
 - `receipt_extractions`: result without error when succeeded, error without result when failed; confidence and category_confidence between 0 and 1; category_id, category_source and category_confidence all set or all null.
 
 ## Indexes

@@ -78,12 +78,15 @@ async function postLocked(tx: Tx, before: Expense, userId: string): Promise<Expe
 
 /** Save a new expense as a draft, or post it at once when `andPost`. */
 export function createExpense(db: PrismaClient, input: ExpenseInput, andPost: boolean, userId: string): Promise<Expense> {
-  return db.$transaction(async (tx) => {
-    await requireActive(tx, input);
-    const created = await tx.expense.create({ data: toRecord(input) });
-    await audit(tx, { userId, action: "create", recordType: "expense", recordId: created.id, after: created });
-    return andPost ? postLocked(tx, created, userId) : created;
-  });
+  return db.$transaction((tx) => createExpenseIn(tx, input, andPost, userId));
+}
+
+/** createExpense inside the caller's transaction. */
+export async function createExpenseIn(tx: Tx, input: ExpenseInput, andPost: boolean, userId: string): Promise<Expense> {
+  await requireActive(tx, input);
+  const created = await tx.expense.create({ data: toRecord(input) });
+  await audit(tx, { userId, action: "create", recordType: "expense", recordId: created.id, after: created });
+  return andPost ? postLocked(tx, created, userId) : created;
 }
 
 /** Change a draft, and post it when `andPost`. */
