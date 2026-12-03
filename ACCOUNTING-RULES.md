@@ -112,7 +112,11 @@ difference between accounts on that bill; the total is always exact.
 - **Imported open items**: unpaid invoices and bills that predate the
   system are entered with original dates and any amount already paid
   (`prior_paid`). No entry is posted for prior payments; later payments
-  post normally.
+  post normally. Each is imported as one line for its whole total:
+  invoices are `sent` and keep their original number; bills are `open`
+  with one category. Only items with a balance are imported
+  (0 <= prior_paid < total). An imported number in this app's own format
+  (`INV-2026-0007`) moves that year's sequence past it.
 
 ## Periods and retained earnings
 

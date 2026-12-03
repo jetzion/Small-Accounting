@@ -7,7 +7,8 @@ import { prisma } from "@/lib/db";
 import { submittedValues } from "@/lib/form";
 import { requireSession } from "@/lib/session";
 import { CategoryError, categorySchema, createCategory, importCategories, setCategoryActive, updateCategory } from "@/modules/purchases/categories";
-import { MAX_ROWS, type ImportPlan } from "@/modules/purchases/category-import";
+import { MAX_ROWS } from "@/lib/import-table";
+import type { ImportPlan } from "@/modules/purchases/category-import";
 
 export interface SaveCategoryState {
   fieldErrors?: FieldErrors;

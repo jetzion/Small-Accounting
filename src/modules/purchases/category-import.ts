@@ -1,33 +1,4 @@
-import Papa from "papaparse";
-import { readSheet } from "read-excel-file/universal";
-
-/** Rows of trimmed cell text, line 1 first. Runs in the browser and on the server. */
-export type Table = string[][];
-
-export const MAX_ROWS = 2000;
-
-export class ImportFileError extends Error {}
-
-/** Read a .csv file, or the first sheet of an .xlsx file. Row positions match the file's lines. */
-export async function readTable(fileName: string, bytes: ArrayBuffer): Promise<Table> {
-  const name = fileName.toLowerCase();
-  let raw: unknown[][];
-  if (name.endsWith(".xlsx")) {
-    raw = await readSheet(bytes);
-  } else if (name.endsWith(".csv")) {
-    const parsed = Papa.parse<string[]>(new TextDecoder().decode(bytes));
-    const problem = parsed.errors.find((e) => e.type === "Quotes");
-    if (problem) throw new ImportFileError(`Line ${(problem.row ?? 0) + 1}: ${problem.message}`);
-    raw = parsed.data;
-  } else {
-    throw new ImportFileError("Choose a .csv or .xlsx file.");
-  }
-  const table = raw.map((row) => row.map((cell) => (cell == null ? "" : String(cell).trim())));
-  while (table.length && table.at(-1)!.every((c) => c === "")) table.pop();
-  if (table.length < 2) throw new ImportFileError("The file needs a header row and at least one category.");
-  if (table.length > MAX_ROWS + 1) throw new ImportFileError(`The file has more than ${MAX_ROWS} rows.`);
-  return table;
-}
+import { findColumn, type Table } from "@/lib/import-table";
 
 export const IMPORT_FIELDS = ["name", "parent", "description", "account"] as const;
 export type ImportField = (typeof IMPORT_FIELDS)[number];
@@ -36,10 +7,7 @@ export type Mapping = Record<ImportField, number | null>;
 
 /** Guess columns from header names. "Category" + "Subcategory" means parent + name. */
 export function guessMapping(header: string[]): Mapping {
-  const find = (re: RegExp) => {
-    const i = header.findIndex((h) => re.test(h.trim()));
-    return i === -1 ? null : i;
-  };
+  const find = (re: RegExp) => findColumn(header, re);
   const sub = find(/^sub[\s_-]?categor/i);
   if (sub !== null) {
     return { name: sub, parent: find(/^categor/i), description: find(/desc/i), account: find(/account|^gl|code/i) };

@@ -65,14 +65,15 @@ src/
     ui/                    shadcn/ui
     layout/ shared/
   modules/
-    accounting/            engine, posting rules, chart of accounts
-    customers/ invoices/ vendors/ bills/ expenses/
+    accounting/            engine, posting rules, chart of accounts, amount paid
+    sales/                 customers, invoices, customer payments, invoice PDF
+    purchases/             vendors, expense categories and their import, bills, bill payments
     banking/               bank accounts, manual transactions
-    categories/            category import and mapping
-    reporting/             P&L, Balance Sheet, AR/AP schedules, dashboard
+    golive/                import of open invoices and bills at go-live
+    reporting/             P&L, Balance Sheet, trial balance
     settings/
   lib/
-    db.ts auth.ts money.ts audit.ts pdf/
+    db.ts auth.ts money.ts audit.ts form.ts import-table.ts
 prisma/
   schema.prisma
   migrations/

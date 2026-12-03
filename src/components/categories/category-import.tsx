@@ -4,17 +4,15 @@ import { useMemo, useState, useTransition, type ChangeEvent } from "react";
 import { importCategoriesAction } from "@/app/(app)/categories/actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { ImportFileError, readTable, type Table } from "@/lib/import-table";
 import {
   guessMapping,
   IMPORT_FIELDS,
-  ImportFileError,
   planImport,
-  readTable,
   type ImportContext,
   type ImportField,
   type ImportPlan,
   type Mapping,
-  type Table,
 } from "@/modules/purchases/category-import";
 import type { Option } from "./category-form";
 

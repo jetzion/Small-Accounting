@@ -3,7 +3,8 @@ import { Prisma, type ExpenseCategory, type PrismaClient } from "@/generated/pri
 import { audit } from "@/lib/audit";
 import { optional, optionalText } from "@/lib/form";
 import type { Tx } from "@/modules/accounting/engine";
-import { planImport, type ImportContext, type ImportPlan, type Mapping, type Table } from "./category-import";
+import type { Table } from "@/lib/import-table";
+import { planImport, type ImportContext, type ImportPlan, type Mapping } from "./category-import";
 
 export class CategoryError extends Error {}
 

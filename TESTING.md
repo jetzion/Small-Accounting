@@ -50,12 +50,13 @@ changes to).
 | First-run sign-up, sign-in | `auth.test.ts` |
 | Settings validation, saving, audit, concurrent first read | `settings-schema.test.ts`, `settings.test.ts` |
 | Customers and vendors: validation, create, edit, archive, audit | `customers.test.ts`, `vendors.test.ts` |
-| Expense categories: rules, two levels, duplicates, import from CSV/XLSX (all or nothing, concurrent) | `categories.test.ts`, `category-import.test.ts` |
+| Expense categories: rules, two levels, duplicates, import from CSV/XLSX (all or nothing, concurrent) | `categories.test.ts`, `category-import.test.ts`, `import-table.test.ts` |
 | Vendor bills: validation, drafts, unique vendor bill number, open once, status; bill payment allocation (cumulative pro rata, randomized) | `bills.test.ts`, `bill-math.test.ts`, `document-rules.test.ts` |
 | Bill payments and vendor refunds: pro rata expense, exact when paid, card payments, limits, voids, concurrent overpayment, closed period | `bill-payments.test.ts` |
 | Invoices: totals, status, due date, drafts, numbering under concurrency, void, duplicate | `invoice-math.test.ts`, `invoices.test.ts` |
 | Customer payments and refunds: revenue, balance, limits, voids, concurrent overpayment, closed period | `customer-payments.test.ts` |
 | Invoice PDF: data and rendered text | `invoice-pdf.test.ts` |
+| Go-live import of open invoices and bills: file reading (CSV/XLSX dates), row checks, amount already paid with no entries, later payments post, numbering moved past imported numbers, all or nothing, concurrent double import | `import-table.test.ts`, `open-items-import.test.ts`, `open-items.test.ts` |
 
 ## Conventions
 
