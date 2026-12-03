@@ -1,0 +1,88 @@
+"use client";
+
+import { useActionState } from "react";
+import { saveExpense, type ExpenseFormState } from "@/app/(app)/expenses/actions";
+import { Field, SelectField } from "@/components/forms/field";
+import { Button } from "@/components/ui/button";
+
+export interface ExpenseValues {
+  expenseDate: string;
+  vendorId: string;
+  description: string;
+  categoryId: string;
+  amount: string;
+  method: string;
+  bankAccountId: string;
+  reference: string;
+  notes: string;
+}
+
+export type Option = { value: string; label: string };
+
+export interface ExpenseOptions {
+  vendors: Option[];
+  categories: Option[];
+  accounts: Option[];
+}
+
+const METHODS: Option[] = [
+  { value: "card", label: "Card" },
+  { value: "check", label: "Check" },
+  { value: "ach", label: "ACH" },
+  { value: "wire", label: "Wire" },
+  { value: "cash", label: "Cash" },
+  { value: "other", label: "Other" },
+];
+
+const INITIAL: ExpenseFormState = {};
+
+/** New or draft expense. Saves as a draft or posts; warns first about possible duplicates. */
+export function ExpenseForm({ id, values, options }: { id: string | null; values: ExpenseValues; options: ExpenseOptions }) {
+  const [state, action, pending] = useActionState(saveExpense.bind(null, id), INITIAL);
+  const current = { ...values, ...state.values } as ExpenseValues;
+  const field = (name: keyof ExpenseValues) => ({ name, defaultValue: current[name], errors: state.fieldErrors });
+  const anyway = state.duplicates ? " anyway" : "";
+
+  return (
+    <form action={action} className="grid max-w-3xl gap-4 sm:grid-cols-2">
+      <Field {...field("expenseDate")} label="Date paid" type="date" required />
+      <Field {...field("amount")} label="Amount" required />
+      <Field {...field("description")} label="Description" required />
+      <SelectField {...field("vendorId")} label="Vendor (optional)" options={[{ value: "", label: "No vendor" }, ...options.vendors]} />
+      <SelectField {...field("categoryId")} label="Category" options={[{ value: "", label: "Choose a category" }, ...options.categories]} />
+      <SelectField {...field("bankAccountId")} label="Paid from" options={options.accounts} />
+      <SelectField {...field("method")} label="Method" options={METHODS} />
+      <Field {...field("reference")} label="Reference (check no., etc.)" />
+      <div className="sm:col-span-2">
+        <Field {...field("notes")} label="Notes" multiline />
+      </div>
+
+      {state.duplicates && (
+        <div role="alert" className="flex flex-col gap-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 sm:col-span-2 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+          <p className="font-medium">This may be a duplicate. Other expenses with the same vendor, date, and amount:</p>
+          <ul className="list-disc pl-5">
+            {state.duplicates.lines.map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
+          <p>Save it anyway, or change it.</p>
+          <input type="hidden" name="confirmDuplicate" value={state.duplicates.confirmKey} />
+        </div>
+      )}
+
+      <div className="flex items-center gap-4 sm:col-span-2">
+        <Button type="submit" name="intent" value="post" disabled={pending}>
+          {pending ? "Saving..." : `Save and post${anyway}`}
+        </Button>
+        <Button type="submit" name="intent" value="draft" variant="outline" disabled={pending}>
+          {`Save draft${anyway}`}
+        </Button>
+        {(state.formError || state.fieldErrors) && (
+          <p role="alert" className="text-sm text-destructive">
+            {state.formError ?? "Please correct the highlighted fields."}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}

@@ -99,7 +99,8 @@ function RefundForm(props: { action: MoneyAction; refundable: string; today: str
   );
 }
 
-function VoidForm({ action: boundAction, today, label }: { action: MoneyAction; today: string; label: string }) {
+/** Void date (the reversal posts on it) and reason. */
+export function VoidForm({ action: boundAction, today, label }: { action: MoneyAction; today: string; label: string }) {
   const [state, action, pending] = useActionState(boundAction, INITIAL);
   const field = useFieldProps(state);
   return (

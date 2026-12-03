@@ -1,0 +1,107 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import type { FieldErrors } from "@/components/forms/field";
+import { formatDate, today } from "@/lib/dates";
+import { prisma } from "@/lib/db";
+import { submittedValues } from "@/lib/form";
+import { formatUSD, money } from "@/lib/money";
+import { handleMoneyForm, type MoneyFormState } from "@/lib/money-action";
+import { requireSession } from "@/lib/session";
+import { LedgerError } from "@/modules/accounting/engine";
+import {
+  createExpense,
+  deleteDraftExpense,
+  duplicateExpense,
+  ExpenseError,
+  expenseSchema,
+  expenseVoidSchema,
+  possibleDuplicates,
+  postExpense,
+  updateDraftExpense,
+  voidExpense,
+  type ExpenseInput,
+} from "@/modules/purchases/expenses";
+
+export interface ExpenseFormState {
+  fieldErrors?: FieldErrors;
+  formError?: string;
+  values?: Record<string, string>;
+  /** Possible duplicates found on save, and the key the user confirms to save anyway. */
+  duplicates?: { lines: string[]; confirmKey: string };
+}
+
+const duplicateKey = (e: ExpenseInput) => `${e.vendorId ?? ""}|${e.expenseDate.toISOString().slice(0, 10)}|${money(e.amount).toFixed(2)}`;
+
+/**
+ * Save an expense (id null creates one) as a draft, or post it when the
+ * `intent` button is "post". Possible duplicates are shown first unless the
+ * user already confirmed this vendor, date, and amount.
+ */
+export async function saveExpense(id: string | null, _prev: ExpenseFormState, formData: FormData): Promise<ExpenseFormState> {
+  const { user } = await requireSession();
+  const values = submittedValues(formData);
+  const parsed = expenseSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  const input = parsed.data;
+  const expenseId = id && z.uuid().parse(id);
+
+  const key = duplicateKey(input);
+  if (formData.get("confirmDuplicate") !== key) {
+    const matches = await possibleDuplicates(prisma, { vendorId: input.vendorId, expenseDate: input.expenseDate, amount: money(input.amount) }, expenseId);
+    if (matches.length) {
+      const lines = matches.map((m) => `${formatDate(m.expenseDate)} - ${m.description} - ${formatUSD(m.amount)} (${m.status})`);
+      return { values, duplicates: { lines, confirmKey: key } };
+    }
+  }
+
+  const andPost = formData.get("intent") === "post";
+  let savedId: string;
+  try {
+    savedId = expenseId ? (await updateDraftExpense(prisma, expenseId, input, andPost, user.id)).id : (await createExpense(prisma, input, andPost, user.id)).id;
+  } catch (e) {
+    if (e instanceof ExpenseError || e instanceof LedgerError) return { formError: e.message, values };
+    throw e;
+  }
+  redirect(`/expenses/${savedId}`);
+}
+
+export interface ExpenseActionState {
+  error?: string;
+}
+
+async function attempt(change: () => Promise<unknown>): Promise<ExpenseActionState | undefined> {
+  try {
+    await change();
+  } catch (e) {
+    if (e instanceof ExpenseError || e instanceof LedgerError) return { error: e.message };
+    throw e;
+  }
+}
+
+export async function postExpenseAction(id: string): Promise<ExpenseActionState> {
+  const { user } = await requireSession();
+  const refused = await attempt(() => postExpense(prisma, z.uuid().parse(id), user.id));
+  if (refused) return refused;
+  redirect(`/expenses/${id}`);
+}
+
+export async function deleteExpenseAction(id: string): Promise<ExpenseActionState> {
+  const { user } = await requireSession();
+  const refused = await attempt(() => deleteDraftExpense(prisma, z.uuid().parse(id), user.id));
+  if (refused) return refused;
+  redirect("/expenses");
+}
+
+/** Copy into a new draft dated today and open it for editing. */
+export async function duplicateExpenseAction(id: string): Promise<ExpenseActionState> {
+  const { user } = await requireSession();
+  const copy = await duplicateExpense(prisma, z.uuid().parse(id), today(), user.id);
+  redirect(`/expenses/${copy.id}/edit`);
+}
+
+export async function voidExpenseAction(id: string, _prev: MoneyFormState, formData: FormData): Promise<MoneyFormState> {
+  const expenseId = z.uuid().parse(id);
+  return handleMoneyForm(expenseVoidSchema, formData, [ExpenseError], (data, userId) => voidExpense(prisma, expenseId, data, userId), `/expenses/${expenseId}`);
+}
