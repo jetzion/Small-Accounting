@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 4 in progress (Phase 3 complete; 4.1 P&L, 4.2 Balance Sheet, 4.3 AR and AP, 4.4 dashboard done; next 4.5 period close and reopen).**
+Status: **Phase 4 in progress (Phase 3 complete; 4.1 P&L, 4.2 Balance Sheet, 4.3 AR and AP, 4.4 dashboard, 4.5 period close done; next 4.6 Playwright E2E).**
 
 ## Phase 1: Foundation
 

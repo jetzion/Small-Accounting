@@ -16,3 +16,6 @@ const display = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "
 
 /** A date column value for display, e.g. "Mar 1, 2026". */
 export const formatDate = (date: Date) => display.format(date);
+
+/** A moment (timestamp column) in the business's time zone, e.g. "Mar 1, 2026, 4:05 PM". */
+export const formatTimestamp = (date: Date) => new Intl.DateTimeFormat("en-US", { timeZone: timeZone(), dateStyle: "medium", timeStyle: "short" }).format(date);

@@ -130,7 +130,10 @@ difference between accounts on that bill; the total is always exact.
 - `business_settings.books_closed_through` (date, nullable). Posting or
   reversing with a date on or before it is rejected.
 - Changing it (close or reopen) requires the administrator and a reason,
-  recorded in the audit log.
+  recorded in the audit log (`close_period` or `reopen_period`). The
+  closing date cannot be in the future. Postings read the settings row
+  `FOR SHARE` and a close locks it `FOR UPDATE`, so a posting that races a
+  close either commits first or sees the new date.
 - No year-end closing entries. Retained Earnings on the Balance Sheet is
   computed: net income of all prior fiscal years. Current-year net income
   is shown as its own line.
