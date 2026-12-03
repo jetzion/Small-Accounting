@@ -131,6 +131,7 @@ See `.env.example`.
 | Variable               | Phase | Purpose                          |
 | ---------------------- | ----- | -------------------------------- |
 | `DATABASE_URL`         | 1     | PostgreSQL connection string     |
+| `TEST_DATABASE_URL`    | 1     | Test database (reset each run)   |
 | `BETTER_AUTH_SECRET`   | 1     | Session signing secret           |
 | `BETTER_AUTH_URL`      | 1     | App base URL                     |
 | `BLOB_READ_WRITE_TOKEN`| 5     | Vercel Blob access               |

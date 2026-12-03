@@ -1,0 +1,51 @@
+# Testing
+
+Accounting correctness comes first. Business rules are covered by unit and
+integration tests; end-to-end browser tests (Playwright, from Phase 4) are
+reserved for the high-risk workflows in `PRD.md` section 12.3.
+
+## Running
+
+```bash
+pnpm db:up        # the test database lives in the same Docker container
+pnpm test         # all tests, once
+pnpm test:watch   # re-run on change
+pnpm exec vitest run tests/integration/engine.test.ts   # one file
+```
+
+Each run first empties the test database (`TEST_DATABASE_URL`, which must
+contain `_test`) and applies all migrations, so leftover data can never
+affect a run. Test files run one at a time because they share that database.
+
+## Layout
+
+| Folder | What it tests | Database |
+| ------ | ------------- | -------- |
+| `tests/unit/` | Pure functions: money math, posting rules, form schemas | No |
+| `tests/integration/` | Services, the posting engine, database constraints, reports, auth | Yes |
+| `tests/e2e/` | Browser workflows (Phase 4) | Yes |
+
+Helpers in `tests/test-db.ts`: `testDb` (client for the test database),
+`resetDb()` (empty all tables), `createTestUser()` (a user to attribute
+changes to).
+
+## What Phase 1 covers
+
+| Area | File |
+| ---- | ---- |
+| Database rejects unbalanced entries, bad lines, double posting | `ledger-constraints.test.ts` |
+| Engine: validation, closed periods, reversals | `engine.test.ts` |
+| Money: exact sums, rounding, pro rata split | `money.test.ts` |
+| Chart of accounts seed | `chart.test.ts` |
+| Bank, card, and loan opening balances | `bank-accounts.test.ts` |
+| Transfers, loans, owner, card payments, other income (PRD 12.1) | `manual-rules.test.ts`, `manual-transactions.test.ts` |
+| P&L, Balance Sheet, trial balance on a two-year scenario | `reports.test.ts` |
+| First-run sign-up, sign-in | `auth.test.ts` |
+| Settings validation, saving, audit | `settings-schema.test.ts`, `settings.test.ts` |
+
+## Conventions
+
+- Assert exact money strings (`"1900.00"`), never floats.
+- Work out expected figures by hand before running, and note them in the test.
+- When a new test passes on the first run, break the code briefly to confirm
+  the test can fail.

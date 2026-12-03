@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 1 in progress.**
+Status: **Phase 1 steps 1.1-1.12 done. Acceptance gap: customer payment, refund, expense and bill payment posting rules not yet built (proposed step 1.13).**
 
 ## Phase 1: Foundation
 
@@ -21,7 +21,7 @@ Status: **Phase 1 in progress.**
 | 1.9 ✓ | Minimal reporting functions: trial balance, P&L, Balance Sheet (no UI) | Tests: P&L and BS on a scripted scenario |
 | 1.10 ✓ | Better Auth (email/password), first-run sign-up page that locks after the first user, login page, `proxy.ts` route protection | First sign-up works, second is rejected; unauthenticated requests redirected |
 | 1.11 ✓ | App shell (sidebar, top bar), business settings page, `audit_logs` + `audit.ts`, `journal_entries.created_by` | Settings save and are audited |
-| 1.12 | Docs: `README.md`, `TESTING.md`, `.env.example` updated | Review |
+| 1.12 ✓ | Docs: `README.md`, `TESTING.md`, `.env.example` updated | Review |
 
 **Acceptance:** engine demo test suite passes for: partial payments,
 refunds, transfers, owner contributions/distributions, loan received and
