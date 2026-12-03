@@ -54,3 +54,12 @@ export function readPeriod(q: { period?: string; year?: string; quarter?: string
       return { ...base, from: utc(year, 0, 1), to: utc(year, 11, 31), label: `${year}` };
   }
 }
+
+/** Query values that `readPeriod` reads back as `p`. */
+export function periodQuery(p: Period): Record<string, string> {
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  if (p.kind === "custom") return { period: "custom", from: iso(p.from), to: iso(p.to) };
+  if (p.kind === "quarter") return { period: "quarter", year: `${p.year}`, quarter: `${p.quarter}` };
+  if (p.kind === "month") return { period: "month", year: `${p.year}`, month: `${p.month}` };
+  return { period: "year", year: `${p.year}` };
+}

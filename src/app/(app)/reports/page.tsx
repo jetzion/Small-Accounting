@@ -1,0 +1,21 @@
+import Link from "next/link";
+
+const REPORTS = [{ href: "/reports/profit-and-loss", name: "Profit & Loss", about: "Income and expenses for a year, quarter, month, or custom range, with expenses by category." }];
+
+export default function ReportsPage() {
+  return (
+    <div className="flex max-w-3xl flex-col gap-4">
+      <h1 className="text-2xl font-semibold">Reports</h1>
+      <ul className="flex flex-col divide-y border-y">
+        {REPORTS.map((r) => (
+          <li key={r.href} className="py-3">
+            <Link href={r.href} className="font-medium hover:underline">
+              {r.name}
+            </Link>
+            <p className="text-sm text-muted-foreground">{r.about}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readPeriod } from "@/modules/reporting/periods";
+import { periodQuery, readPeriod } from "@/modules/reporting/periods";
 
 const today = new Date("2026-05-20");
 const range = (q: Parameters<typeof readPeriod>[0]) => {
@@ -28,5 +28,14 @@ describe("readPeriod", () => {
     expect(range({ period: "decade", year: "abc" })).toEqual(["2026-01-01", "2026-12-31", "2026"]);
     expect(range({ period: "month", month: "13" })).toEqual(["2026-05-01", "2026-05-31", "May 2026"]);
     expect(range({ period: "custom", from: "2026-02-30x", to: "2026-04-01" })).toEqual(["2026-01-01", "2026-04-01", "Jan 1, 2026 - Apr 1, 2026"]);
+  });
+});
+
+describe("periodQuery", () => {
+  it("round-trips every kind of period", () => {
+    for (const q of [{ period: "year", year: "2024" }, { period: "quarter", year: "2026", quarter: "3" }, { period: "month", year: "2026", month: "11" }, { period: "custom", from: "2026-02-01", to: "2026-03-10" }]) {
+      const p = readPeriod(q, today);
+      expect(readPeriod(periodQuery(p), today)).toEqual(p);
+    }
   });
 });
