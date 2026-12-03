@@ -47,3 +47,4 @@ that, sign-up is closed.
 | `ACCOUNTING-RULES.md` | Posting rules and report logic |
 | `IMPLEMENTATION-PLAN.md` | Phases and progress |
 | `TESTING.md` | Test strategy and how to run tests |
+| `DEPLOYMENT.md` | Production deploy, releases, password reset, backups |
