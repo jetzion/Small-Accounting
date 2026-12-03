@@ -4,6 +4,7 @@ import { money } from "@/lib/money";
 import { seedChartOfAccounts } from "@/modules/accounting/chart";
 import { BankAccountError, createBankAccount, setBankAccountActive, updateBankAccount } from "@/modules/banking/accounts";
 import { accountBalances, accountHistory } from "@/modules/banking/history";
+import { balanceSheet } from "@/modules/reporting/reports";
 import { categorySchema, createCategory } from "@/modules/purchases/categories";
 import { createExpense, expenseSchema } from "@/modules/purchases/expenses";
 import { createCustomer, customerSchema, listCustomers } from "@/modules/sales/customers";
@@ -111,5 +112,19 @@ describe("search", () => {
     expect(names(await listVendors(testDb, { q: "sam" }))).toEqual(["Staples"]);
     expect(names(await listVendors(testDb, { q: "0100" }))).toEqual(["Staples"]);
     expect(await listVendors(testDb, { q: "nobody" })).toEqual([]);
+  });
+});
+
+describe("balance sheet groups", () => {
+  it("puts an 'other' money account under other assets and a loan under loans", async () => {
+    await createBankAccount(testDb, { name: "Deposit held", kind: "other", openingBalance: money("50"), openingBalanceDate: d("2026-01-01") }, userId);
+    await createBankAccount(testDb, { name: "SBA loan", kind: "loan", openingBalance: money("200"), openingBalanceDate: d("2026-01-01") }, userId);
+    const bs = await balanceSheet(testDb, d("2026-12-31"));
+    expect([...bs.assets, ...bs.liabilities].map((r) => `${r.name}: ${r.group}`)).toEqual([
+      "Checking: cash",
+      "Deposit held: other_assets",
+      "Visa: credit_cards",
+      "SBA loan: loans_other",
+    ]);
   });
 });

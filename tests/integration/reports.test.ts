@@ -96,6 +96,8 @@ describe("balanceSheet as of 2026-03-31", () => {
     const bs = await balanceSheet(testDb, d("2026-03-31"));
     expect(rows(bs.assets)).toEqual(["Checking 15300.00"]);
     expect(rows(bs.liabilities)).toEqual(["Visa 1200.00", "Truck Loan 8990.00"]);
+    expect([...bs.assets, ...bs.liabilities].map((r) => `${r.name}: ${r.group}`)).toEqual(["Checking: cash", "Visa: credit_cards", "Truck Loan: loans_other"]);
+    expect(bs.assets[0].bankAccountId).toBe(checking.id);
     expect(rows(bs.equity)).toEqual(["Owner Distributions -1000.00", "Opening Balance Equity 3800.00"]);
     expect(bs.retainedEarnings.toFixed(2)).toBe("1900.00");
     expect(bs.currentYearNetIncome.toFixed(2)).toBe("410.00");

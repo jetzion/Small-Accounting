@@ -138,9 +138,32 @@ export async function profitAndLoss(db: PrismaClient, from: Date | undefined, to
   };
 }
 
+/** Balance Sheet sections for assets and liabilities, from the money account behind each ledger account. */
+export type BalanceGroup = "cash" | "other_assets" | "credit_cards" | "loans_other";
+
+export interface BalanceRow extends ReportRow {
+  group: BalanceGroup;
+  /** The money account that owns this ledger account, if any. */
+  bankAccountId: string | null;
+}
+
+const CASH_KINDS = new Set(["checking", "savings", "cash"]);
+
+/** Checking, savings, and cash are cash and bank; credit cards are their own group; the rest are other assets or loans and other liabilities. */
+async function withGroups(db: PrismaClient, rows: ReportRow[], type: "ASSET" | "LIABILITY"): Promise<BalanceRow[]> {
+  const banks = await db.bankAccount.findMany({ where: { ledgerAccountId: { in: rows.map((r) => r.accountId) } }, select: { id: true, kind: true, ledgerAccountId: true } });
+  const byLedger = new Map(banks.map((b) => [b.ledgerAccountId, b]));
+  return rows.map((r) => {
+    const bank = byLedger.get(r.accountId);
+    const group: BalanceGroup =
+      type === "ASSET" ? (bank && CASH_KINDS.has(bank.kind) ? "cash" : "other_assets") : bank?.kind === "credit_card" ? "credit_cards" : "loans_other";
+    return { ...r, group, bankAccountId: bank?.id ?? null };
+  });
+}
+
 export interface BalanceSheet {
-  assets: ReportRow[];
-  liabilities: ReportRow[];
+  assets: BalanceRow[];
+  liabilities: BalanceRow[];
   equity: ReportRow[];
   /** Net income of all fiscal years before the one containing `asOf`. */
   retainedEarnings: Decimal;
@@ -154,8 +177,8 @@ export interface BalanceSheet {
 /** Cash-basis Balance Sheet as of `asOf`. Total assets = total liabilities + total equity. */
 export async function balanceSheet(db: PrismaClient, asOf: Date): Promise<BalanceSheet> {
   const totals = await accountTotals(db, asOf);
-  const assets = rowsOf(totals, "ASSET");
-  const liabilities = rowsOf(totals, "LIABILITY");
+  const assets = await withGroups(db, rowsOf(totals, "ASSET"), "ASSET");
+  const liabilities = await withGroups(db, rowsOf(totals, "LIABILITY"), "LIABILITY");
   const equity = rowsOf(totals, "EQUITY");
 
   const yearStart = fiscalYearStart(asOf);
