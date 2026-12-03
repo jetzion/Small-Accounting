@@ -160,4 +160,4 @@ See `.env.example`.
 | `BETTER_AUTH_URL`      | 1     | App base URL                     |
 | `BLOB_READ_WRITE_TOKEN`| 5     | Vercel Blob access (local dev); on Vercel, the store connection supplies `BLOB_STORE_ID` |
 | `OPENROUTER_API_KEY`   | 5     | Receipt extraction               |
-| `OPENROUTER_MODEL`     | 5     | Vision model id                  |
+| `OPENROUTER_MODEL`     | 5     | Vision model id; default `anthropic/claude-haiku-5.5` (reads images and PDFs, structured outputs) |

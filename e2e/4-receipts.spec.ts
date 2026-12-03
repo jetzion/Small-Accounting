@@ -75,4 +75,15 @@ test("receipts: upload, preview, attach, duplicate warning, private file", async
   await visible(page, "input[type=file]").setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("just text") });
   await page.getByRole("button", { name: "Upload" }).click();
   await expect(visible(page, "form [role=alert]")).toHaveText("Upload a PDF, JPG, PNG or HEIC file.");
+
+  // AI reading: HEIC is refused before any call, so this checks the button and the failure panel offline.
+  const heic = { name: "photo.heic", mimeType: "image/heic", buffer: Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypheic"), Buffer.alloc(16)]) };
+  await visible(page, "input[type=file]").setInputFiles(heic);
+  await page.getByRole("button", { name: "Upload" }).click();
+  await expect(page.getByRole("heading", { name: "photo.heic" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Read with AI" }).click();
+  await expect(visible(page, "h2").filter({ hasText: "AI reading failed" })).toBeVisible();
+  await expect(visible(page, "section")).toContainText("AI reading supports PDF, JPG and PNG receipts.");
+  await expect(page.getByRole("button", { name: "Read again" })).toBeVisible();
 });

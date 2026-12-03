@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5: 5.1 and 5.2 done; next 5.3.**
+Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5: 5.1 to 5.3 done; next 5.4.**
 
 ## Phase 1: Foundation
 
@@ -85,7 +85,7 @@ a private Vercel Blob store (one for development, one for production).
    signed-in-only route serves each file.
 2. ✓ Receipts page: upload (PDF, JPG, PNG, HEIC; 4 MB max), list, preview,
    attach to an expense, show on the expense page.
-3. OpenRouter extraction (model from `OPENROUTER_MODEL`):
+3. ✓ OpenRouter extraction (model from `OPENROUTER_MODEL`):
    `receipt_extractions` keeps the raw response and the parsed result;
    structured JSON checked with Zod, nulls for missing values, totals
    checked, mismatches become warnings.

@@ -1,0 +1,54 @@
+{
+  "id": "gen-1796340863-tWWVHFkYaCPgqyWHE3VU",
+  "object": "chat.completion",
+  "created": 1796340863,
+  "model": "anthropic/claude-haiku-5.5",
+  "provider": "Azure",
+  "system_fingerprint": null,
+  "service_tier": "default",
+  "choices": [
+    {
+      "index": 0,
+      "logprobs": null,
+      "finish_reason": "stop",
+      "native_finish_reason": "end_turn",
+      "message": {
+        "role": "assistant",
+        "content": "{\"vendorName\":\"PAPER & INK SUPPLY CO.\",\"transactionDate\":\"2026-11-28\",\"subtotal\":\"45.50\",\"taxAmount\":\"3.75\",\"totalAmount\":\"49.25\",\"paymentMethod\":\"VISA\",\"lastFourDigits\":\"1234\",\"description\":\"Copy paper and black toner\",\"lineItems\":[{\"description\":\"Copy paper x2\",\"quantity\":2,\"amount\":\"20.00\"},{\"description\":\"Black toner\",\"quantity\":null,\"amount\":\"25.50\"}],\"confidence\":0.95,\"warnings\":[]}",
+        "refusal": null,
+        "reasoning": null,
+        "reasoning_details": [
+          {
+            "type": "reasoning.text",
+            "signature": "CAQS0ggKEAgUGAI4AUIIdGhpbmtpbmcSDM5ZV077H2vDpHaO3RoMUVtxvG6tei7CUzxbIjDeCLP0Rpwm4pXpJwV22TZmOghL0Pafp4rZhQSV/JSwU4DKCIU7O0Oz+RBlAbHyH4Iq7wcTa/Bqo3nWCZV0vIvdXsCb3or9Y+AAld0Rl6/hTyiIluhonblBPcV6FHugGjMzZvbbin1DsY/JvODvPvFNUBtV7JHcGzqTvEhj5hXLcY7jvdndIZqXT/gMZqlCr0L8ZbtRk/uQZIW59LBxVcZ8y+2TNpLrb1Fe7ifUWlq4+VJ2aSN6e10vLZcjdFBJrElGeiBB2xChC8Upm1k7lqffmDiQn3VkRenm6I9PCkHI+3saQ8z71PhDp/Gc9G7BhtYR0EX/eVd4bD4bOXLoELIxA75RV5JSJa/KyZDS/cpp7FUAixPlYyH6yFQW57hue0po9JT3ezpEWZVqaM+wHplh9rBnu2nmAX9WLqoxe1AmRtBk2ywaqPBZIQ1K5QILbnCDE54rjkS+ddv1UK6txuxc1ygSz+HG71So6Mk6iViX4Yk6TCwhQq81td4FLzrUP5cZTpjTqvwJ18vnEklx8H24w228+2lbwks98vKNvBuC8tFg5tX0d2ZPtgi4WT4qjKeFnIHO8uAJ/vmQvDrd22kA3mbG/wpK4BLtpTAN54VT83vfidWjNvWYGKFQVpvNggbMcZQhjKx1EO/LPTmi3OrsgV3411Gmj2LF1U/8qwhRebeaHFbe1uSpVf5JJlx854kKVtYdBCFXFj2C8Bc3g3OFFwFjHFUk7ThMbV3AV0CLWTuPyzS2y78EYVbLlx7Z2GoU0Af6Xd+vZdypwSSIsu3oa/pvS0Or06z6C827+H+EeLvzrrV1y8t4XR/mcqvTezv87cTDM1zikZA+geCK1enH19PxUANW3B9FF+LYylhaBNI611PtnOkk8MC6wddLdXX8ecFZpiQp4YkDzMBTx8fihpEFvAKVu/5+yx+XgwzFjAipsH0S6XJQ+AtkX/8uH++44jOBuA05s1w4s9LqpwCN4vUQiFGo7NEFzWygMHkmStspsATc2JZ3OFA3s2yFyyVHt9hLKMIMVLNWZjEwLFJKx76QSxWyA2C1CLalDNyivItNuqCGaoBYDntqTjAAlyChxVpk8xuqSQf2/4gBeMxlEYlidzb//QMSe1dX6aBxp9+9iEx9HdZv7emXU+LCQuBRoeGpaFpK8eai8wef3ZeWxeRnz/dmX/nSgI/xuGa8FmWPatbFDWUtNmrPGfTUgRPZ72AHPOYbiph/IWxjeHQ/J5xnc4OUsWcuM8LM+AyWb/7+AAPxWNgvhDqLajKwf+EGSgJ0wx9dGGgPNubqtjaUSiJYDHjNODHrjco3xWUxW8JBYFif0rbDNC1M3PQWtD53u2kab6jtbi8sN9sqGS9u37OVmdlMxuxvJPiG1gQXSdzfSLmxrsR4XBkzWA7K7V27txgB.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8YXp1cmUvZ2xvYmFsIn0",
+            "format": "anthropic-claude-v1",
+            "index": 0
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 3428,
+    "completion_tokens": 400,
+    "total_tokens": 3828,
+    "cost": 0.0005428,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0005428,
+      "upstream_inference_prompt_cost": 0.0003428,
+      "upstream_inference_completions_cost": 0.0002
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 211,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  }
+}

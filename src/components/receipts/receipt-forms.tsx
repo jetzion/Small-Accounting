@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { attachReceiptAction, uploadReceiptAction, type ReceiptActionState } from "@/app/(app)/receipts/actions";
+import { attachReceiptAction, extractReceiptAction, uploadReceiptAction, type ReceiptActionState } from "@/app/(app)/receipts/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,6 +55,18 @@ export function ReceiptAttach({ id, expenseId, expenses }: { id: string; expense
         </Button>
       </div>
       <Refusal error={state.error} />
+    </form>
+  );
+}
+
+/** Read (or read again) the receipt with AI. */
+export function ReceiptExtractButton({ id, again }: { id: string; again: boolean }) {
+  const [, action, pending] = useActionState(extractReceiptAction.bind(null, id), INITIAL);
+  return (
+    <form action={action}>
+      <Button type="submit" variant={again ? "outline" : "default"} disabled={pending}>
+        {pending ? "Reading..." : again ? "Read again" : "Read with AI"}
+      </Button>
     </form>
   );
 }

@@ -2,9 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { today } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { blobStore } from "@/lib/file-store";
 import { requireSession } from "@/lib/session";
+import { extractReceipt } from "@/modules/receipts/extraction";
 import { attachReceipt, ReceiptError, uploadReceipt } from "@/modules/receipts/receipts";
 
 export interface ReceiptActionState {
@@ -42,5 +44,13 @@ export async function attachReceiptAction(id: string, _prev: ReceiptActionState,
     if (e instanceof ReceiptError) return { error: e.message };
     throw e;
   }
+  redirect(`/receipts/${receiptId}`);
+}
+
+/** Read the receipt with AI; the outcome, success or failure, is recorded and shown on the page. */
+export async function extractReceiptAction(id: string): Promise<ReceiptActionState> {
+  const { user } = await requireSession();
+  const receiptId = z.uuid().parse(id);
+  await extractReceipt(prisma, blobStore, receiptId, user.id, today());
   redirect(`/receipts/${receiptId}`);
 }

@@ -195,6 +195,7 @@ model User {
   journalEntries JournalEntry[]
   auditLogs      AuditLog[]
   receipts       Receipt[]
+  extractions    ReceiptExtraction[]
 
   @@unique([email])
   @@map("user")
@@ -614,8 +615,38 @@ model Receipt {
   expenseId    String?  @map("expense_id") @db.Uuid
   expense      Expense? @relation(fields: [expenseId], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now()) @map("created_at")
+  extractions  ReceiptExtraction[]
 
   @@index([sha256])
   @@index([expenseId])
   @@map("receipts")
+}
+
+enum ExtractionStatus {
+  succeeded
+  failed
+}
+
+/// One AI reading of a receipt. A receipt may be read more than once; the latest counts.
+model ReceiptExtraction {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  receiptId   String           @map("receipt_id") @db.Uuid
+  receipt     Receipt          @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  model       String
+  status      ExtractionStatus
+  /// The provider's whole response, as received.
+  raw         Json?
+  /// The validated extraction (failed: null).
+  result      Json?
+  /// Checks on the result, e.g. totals that do not add up.
+  warnings    String[]
+  confidence  Decimal?         @db.Decimal(3, 2)
+  /// Why it failed, safe to show (succeeded: null).
+  error       String?
+  createdById String           @map("created_by") @db.Uuid
+  createdBy   User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  @@index([receiptId, createdAt])
+  @@map("receipt_extractions")
 }

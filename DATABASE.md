@@ -112,6 +112,7 @@ accounts; `credit_card` and `loan` map to `LIABILITY`.
 
 | Table      | Key columns |
 | ---------- | ----------- |
+| `receipt_extractions` | receipt_id, model, status (`succeeded`, `failed`), raw (the provider's whole reply), result (validated fields; set iff succeeded), warnings (text[]: the model's own plus totals/date/confidence checks), confidence (0 to 1), error (set iff failed), created_by. A receipt may be read several times; the latest counts. |
 | `receipts` | file_name (as uploaded), content_type (from the file's bytes: PDF, JPEG, PNG, HEIC/HEIF), size (> 0, at most 4 MB), sha256 (hex; indexed, not unique: duplicates are flagged), pathname (unique; the file in private Blob storage), uploaded_by, expense_id (null; set null if a draft expense is deleted). |
 
 `method` enum everywhere: `cash`, `check`, `ach`, `wire`, `card`, `other`.
@@ -134,6 +135,7 @@ Prisma does not model these, so they are added to migration SQL by hand:
 - `customer_payments`, `customer_refunds`: a void reason exactly when voided.
 - `vendor_refunds`: `CHECK (num_nonnulls(vendor_payment_id, expense_id) = 1)`.
 - `receipts`: size > 0; sha256 is 64 lowercase hex characters.
+- `receipt_extractions`: result without error when succeeded, error without result when failed; confidence between 0 and 1.
 
 ## Indexes
 
@@ -155,7 +157,6 @@ expenses may be deleted. Posted records are voided via reversal.
 
 Added in the phase that needs them:
 
-- Phase 5: `receipt_extractions`.
 - Phase 6: `bank_imports`, `bank_transactions` (with matched source
   reference), `reconciliations`, `reconciliation_items`.
 
