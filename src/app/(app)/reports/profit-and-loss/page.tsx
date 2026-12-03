@@ -28,7 +28,7 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports/prof
   const today = todayDate();
   const query = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, typeof v === "string" ? v : undefined])) as Query;
   const period = readPeriod(query, today);
-  const [pl, years] = await Promise.all([profitAndLoss(prisma, period.from, period.to), reportYears(today)]);
+  const [pl, years] = await Promise.all([profitAndLoss(prisma, period.from, period.to), reportYears(today, period.year)]);
   const quick = (label: string, q: Query) => (
     <Link key={label} href={`/reports/profit-and-loss?${new URLSearchParams(periodQuery(readPeriod(q, today)))}`} className="underline">
       {label}
