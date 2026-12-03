@@ -1,0 +1,110 @@
+# Implementation Plan
+
+Phases from `PRD.md` section 13. Each phase is built in small steps, each
+verified before the next. A phase ends with the completion report in PRD
+section 15.3 and waits for approval.
+
+Status: **Phase 1 in progress.**
+
+## Phase 1: Foundation
+
+| Step | Work | Verified by |
+| ---- | ---- | ----------- |
+| 1.1 ✓ | `git init`, Next.js app (TypeScript strict, Tailwind, ESLint), shadcn/ui, Vitest | App runs; `pnpm test` runs one sample test |
+| 1.2 | Local PostgreSQL (Docker), Prisma with `prisma.config.ts` and pg adapter, `src/lib/db.ts` | First migration applies; client connects |
+| 1.3 | Ledger schema: `ledger_accounts`, `journal_entries`, `journal_entry_lines` + raw SQL checks and balance trigger | Integration test: unbalanced insert fails at commit |
+| 1.4 | Seed default chart of accounts | Seed is idempotent; accounts listed by test |
+| 1.5 | `money.ts` (Decimal helpers, cents rounding, pro rata split) | Unit tests incl. rounding remainder |
+| 1.6 | Engine: `post()`, `reverse()`, closed-period check, double-post guard | Unit + integration tests |
+| 1.7 | `bank_accounts` + opening balance posting | Test: Balance Sheet equation holds |
+| 1.8 | `manual_transactions` posting rules (transfer, loan, owner, card payment, other income) | Tests per PRD 12.1 rows |
+| 1.9 | Minimal reporting functions: trial balance, P&L, Balance Sheet (no UI) | Tests: P&L and BS on a scripted scenario |
+| 1.10 | Better Auth (email/password), first-run sign-up page that locks after the first user, login page, `proxy.ts` route protection | First sign-up works, second is rejected; unauthenticated requests redirected |
+| 1.11 | App shell (sidebar, top bar), business settings page, `audit_logs` + `audit.ts` | Settings save and are audited |
+| 1.12 | Docs: `README.md`, `TESTING.md`, `.env.example` updated | Review |
+
+**Acceptance:** engine demo test suite passes for: partial payments,
+refunds, transfers, owner contributions/distributions, loan received and
+paid (with interest), credit card purchase and payment, opening balances,
+closed period rejection, unbalanced entry rejection. Customer payment and
+refund rules are tested at the rule level here and end-to-end in Phase 2.
+
+## Phase 2: Customers, vendors, invoices, bills
+
+1. Customers CRUD + archive.
+2. Invoices: drafts, items, discount, numbering (`INV-YYYY-0001`), send,
+   void; derived status and balance.
+3. Customer payments and refunds (posting).
+4. Invoice PDF (`@react-pdf/renderer`) with logo, footer, instructions.
+5. Vendors CRUD + archive.
+6. Expense category import (CSV/XLSX preview, mapping, validation) —
+   needed before bills can be categorized.
+7. Vendor bills, bill payments (pro rata posting), vendor refunds.
+8. Import of existing open invoices and bills (`prior_paid`).
+
+**Acceptance:** invoice -> partial payment -> full payment shows correct
+revenue and balance; bill -> partial payment shows correct expense and
+balance; numbering is unique under concurrent creation.
+
+## Phase 3: Expenses and manual transactions UI
+
+1. Expenses: draft, post, void, duplicate, search/filter,
+   duplicate-warning (vendor + date + amount).
+2. Bank account management UI with balances and history.
+3. Manual transaction forms (transfer, loan, owner, card payment, other
+   income).
+4. Categories management (add, edit, deactivate).
+
+**Acceptance:** every MVP money movement can be entered from the UI and
+appears correctly in the ledger.
+
+## Phase 4: Reporting and MVP release
+
+1. P&L (year, quarter, month, custom) with category drill-down.
+2. Balance Sheet (Cash Basis) as of date.
+3. AR and AP schedules with aging.
+4. Dashboard (same reporting functions, links to records).
+5. Period close/reopen in settings.
+6. Playwright E2E: PRD 12.3 items 1, 4, 6.
+7. Security review, backup/restore test on Neon, Vercel production
+   deploy, `DEPLOYMENT.md`.
+
+**Acceptance:** PRD section 16 items that are in MVP scope all verified.
+
+## Post-MVP
+
+- **Phase 5 Receipts and AI:** Blob upload, OpenRouter extraction,
+  category suggestion limited to imported categories, review screen,
+  duplicate detection by file hash.
+- **Phase 6 Banking automation:** CSV import, matching, categorizing
+  unmatched lines, reconciliation.
+- **Phase 7 Exports and email:** PDF/XLSX/CSV report exports, detailed
+  income/expense reports, emailing invoices.
+
+## Assumptions
+
+- One customer payment applies to one invoice. Paying two invoices with
+  one check is entered as two payments with the same reference.
+- One expense has one category. Multi-category purchases use a bill.
+- Refunds return money from a specific earlier payment or expense.
+- Bills are entered with a single total per line; no quantities.
+- pnpm as the Node package manager (the `uv` rule in CLAUDE.md applies
+  to Python only).
+- Local development uses PostgreSQL in Docker.
+
+## Risks
+
+| Risk | Mitigation |
+| ---- | ---------- |
+| Ledger bugs produce wrong statements | Pure posting rules, DB balance trigger, scenario tests per rule |
+| Opening balances entered wrong at go-live | Opening Balance Equity should net to the owner's equity; accountant review before relying on reports |
+| Decimal values leaking into floats in the UI | Money crosses to the client as strings only; lint rule / review |
+| Prisma, Next.js, Better Auth API changes | Check current docs before each integration step |
+| Serverless DB connections on Vercel | Use Neon pooled connection string in production |
+
+## Decisions (2026-12-03)
+
+1. Local development uses PostgreSQL in Docker.
+2. Invoice discount is a single amount for the whole invoice.
+3. Administrator is created through a first-run sign-up page that locks
+   after the first user.

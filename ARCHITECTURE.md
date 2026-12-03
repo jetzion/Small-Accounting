@@ -1,0 +1,138 @@
+# Architecture
+
+Technical architecture for the Small Business Accounting System. See
+`PRD.md` for requirements and `ACCOUNTING-RULES.md` for posting logic.
+
+## Shape
+
+One Next.js App Router application deployed on Vercel. No separate API
+service. Server Components read data; Server Actions perform mutations.
+Route Handlers are used only where a non-HTML response is needed
+(invoice PDF download, later file uploads and exports).
+
+```text
+Browser
+  -> Next.js on Vercel (Server Components, Server Actions, Route Handlers)
+       -> modules/*        application services (one per domain)
+            -> modules/accounting   posting engine (the only writer of journal entries)
+            -> Prisma Client        PostgreSQL on Neon
+       -> lib/storage      Vercel Blob (Phase 5)
+       -> lib/ai           OpenRouter (Phase 5)
+```
+
+## Layers
+
+| Layer        | Location                    | Responsibility                                    |
+| ------------ | --------------------------- | ------------------------------------------------- |
+| Presentation | `src/app`, `src/components` | Pages, forms, tables. No money arithmetic.        |
+| Application  | `src/modules/<domain>/`     | Workflows: validate input, run a DB transaction.  |
+| Domain       | `src/modules/accounting/`   | Posting rules, balance checks, report math.       |
+| Data         | `src/lib/db.ts` + Prisma    | Single Prisma Client instance.                    |
+| Integration  | `src/lib/*`                 | PDF, Blob storage, OpenRouter, CSV parsing.       |
+
+Rules:
+
+- Every financial mutation is one Server Action calling one service
+  function that runs inside `prisma.$transaction`.
+- Services call `accounting.post()` / `accounting.reverse()`; nothing else
+  writes `journal_entries` or `journal_entry_lines`.
+- Posting rules are pure functions (input record -> journal lines) so they
+  are unit-testable without a database.
+- Reports and the dashboard read from the same `reporting` service, which
+  aggregates journal lines in SQL.
+- Every Server Action checks the session first (`requireAdmin()`).
+
+## Money
+
+- Stored as `Decimal(19,4)` in PostgreSQL.
+- Handled in code as Prisma `Decimal` (decimal.js). Never `number`.
+- Crossing to the browser: serialized as strings, formatted for display
+  only. Form input is parsed with Zod into `Decimal` on the server.
+
+## Project structure
+
+```text
+src/
+  app/
+    (auth)/login/
+    (app)/                 authenticated layout: sidebar + top bar
+      dashboard/ customers/ invoices/ vendors/ bills/ expenses/
+      accounts/ transactions/ categories/ reports/ settings/
+    api/
+      auth/[...all]/       Better Auth handler
+      invoices/[id]/pdf/   invoice PDF download
+  components/
+    ui/                    shadcn/ui
+    layout/ shared/
+  modules/
+    accounting/            engine, posting rules, chart of accounts
+    customers/ invoices/ vendors/ bills/ expenses/
+    banking/               bank accounts, manual transactions
+    categories/            category import and mapping
+    reporting/             P&L, Balance Sheet, AR/AP schedules, dashboard
+    settings/
+  lib/
+    db.ts auth.ts money.ts audit.ts pdf/
+prisma/
+  schema.prisma
+  migrations/
+  seed.ts
+prisma.config.ts
+tests/
+  unit/ integration/ e2e/
+```
+
+## Technology
+
+Versions are pinned to the latest stable release at project init and
+checked against current docs (Context7) before use.
+
+| Concern        | Choice                                          |
+| -------------- | ----------------------------------------------- |
+| Framework      | Next.js (App Router), React, TypeScript strict  |
+| Styling / UI   | Tailwind CSS, shadcn/ui                         |
+| Database       | PostgreSQL on Neon (Vercel Marketplace)         |
+| ORM            | Prisma ORM with `prisma.config.ts` and the `pg` driver adapter |
+| Auth           | Better Auth, email + password, Prisma adapter   |
+| Validation     | Zod                                             |
+| Forms          | React Hook Form + `@hookform/resolvers`         |
+| Charts         | Recharts (via shadcn/ui chart)                  |
+| Invoice PDF    | `@react-pdf/renderer`, rendered server-side     |
+| CSV / XLSX     | `papaparse`, `exceljs` (category import)        |
+| Files          | Vercel Blob, private (Phase 5)                  |
+| Receipt AI     | OpenRouter vision model, JSON output (Phase 5)  |
+| Tests          | Vitest (unit, integration), Playwright (E2E)    |
+| Package mgr    | pnpm                                            |
+
+## Authentication
+
+- Better Auth with email/password. A first-run sign-up page creates the
+  single administrator; after that, sign-up is locked by a Better Auth
+  `databaseHooks.user.create.before` hook that rejects creation when a
+  user already exists. The sign-up page redirects to login once locked.
+- Database sessions with expiry; Better Auth's built-in rate limiting on
+  sign-in.
+- `users` carries a `role` column (`admin` only today) so RBAC can be
+  added later. Optional MFA (Better Auth two-factor plugin) is deferred.
+
+## Environments
+
+| Environment | Database                         | Notes                    |
+| ----------- | -------------------------------- | ------------------------ |
+| Local dev   | Local PostgreSQL (Docker)        | Dev seed data allowed    |
+| Test        | Separate local database          | Reset per test run       |
+| Preview     | Neon branch per Vercel preview   | Dev seed data allowed    |
+| Production  | Neon main branch                 | No seed transactions     |
+
+## Environment variables
+
+See `.env.example`.
+
+| Variable               | Phase | Purpose                          |
+| ---------------------- | ----- | -------------------------------- |
+| `DATABASE_URL`         | 1     | PostgreSQL connection string     |
+| `BETTER_AUTH_SECRET`   | 1     | Session signing secret           |
+| `BETTER_AUTH_URL`      | 1     | App base URL                     |
+| `BLOB_READ_WRITE_TOKEN`| 5     | Vercel Blob access               |
+| `OPENROUTER_API_KEY`   | 5     | Receipt extraction               |
+| `OPENROUTER_MODEL`     | 5     | Vision model id                  |
