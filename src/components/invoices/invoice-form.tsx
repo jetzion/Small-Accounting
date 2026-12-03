@@ -1,0 +1,206 @@
+"use client";
+
+import Decimal from "decimal.js";
+import { useActionState, useState } from "react";
+import { saveInvoice, type InvoiceFormState } from "@/app/(app)/invoices/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+interface Item {
+  key: number;
+  description: string;
+  quantity: string;
+  unitPrice: string;
+}
+
+export interface InvoiceValues {
+  customerId: string;
+  invoiceDate: string;
+  dueDate: string;
+  description: string;
+  discount: string;
+  notes: string;
+  items: Omit<Item, "key">[];
+}
+
+export interface CustomerOption {
+  id: string;
+  name: string;
+  termsDays: number | null;
+}
+
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+/** Exact preview of a decimal expression, or null while the input is incomplete. The server recomputes on save. */
+function preview(compute: () => Decimal): string | null {
+  try {
+    const value = compute();
+    return value.isFinite() ? usd.format(value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) as Intl.StringNumericLiteral) : null;
+  } catch {
+    return null;
+  }
+}
+
+const lineAmount = (i: Omit<Item, "key">) => new Decimal(i.quantity).times(i.unitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+
+function addDays(isoDate: string, days: number): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+const INITIAL: InvoiceFormState = {};
+let nextKey = 0;
+const withKey = (item: Omit<Item, "key">): Item => ({ ...item, key: nextKey++ });
+const blankItem = () => withKey({ description: "", quantity: "1", unitPrice: "" });
+
+export function InvoiceForm({
+  id,
+  values,
+  customers,
+  defaultTermsDays,
+}: {
+  id: string | null;
+  values: InvoiceValues;
+  customers: CustomerOption[];
+  defaultTermsDays: number;
+}) {
+  const [state, action, pending] = useActionState(saveInvoice.bind(null, id), INITIAL);
+  const [form, setForm] = useState({ ...values, items: values.items.length ? values.items.map(withKey) : [blankItem()] });
+  const errors = state.fieldErrors ?? {};
+
+  const termsFor = (customerId: string) => customers.find((c) => c.id === customerId)?.termsDays ?? defaultTermsDays;
+  const set = (field: keyof Omit<InvoiceValues, "items">, value: string) =>
+    setForm((f) => {
+      const next = { ...f, [field]: value };
+      // Changing the customer or invoice date recomputes the due date from the payment terms.
+      if (field === "customerId" || field === "invoiceDate") next.dueDate = addDays(next.invoiceDate, termsFor(next.customerId));
+      return next;
+    });
+  const setItem = (key: number, field: keyof Omit<Item, "key">, value: string) =>
+    setForm((f) => ({ ...f, items: f.items.map((i) => (i.key === key ? { ...i, [field]: value } : i)) }));
+
+  const subtotal = () => form.items.reduce((total, i) => total.plus(lineAmount(i)), new Decimal(0));
+  const items = JSON.stringify(form.items.map(({ description, quantity, unitPrice }) => ({ description, quantity, unitPrice })));
+  const fieldError = (name: string) => errors[name]?.[0] && <p className="text-sm text-destructive">{errors[name]![0]}</p>;
+
+  return (
+    <form action={action} className="flex max-w-4xl flex-col gap-6">
+      <input type="hidden" name="items" value={items} />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="customerId">Customer</Label>
+          <select
+            id="customerId"
+            name="customerId"
+            value={form.customerId}
+            onChange={(e) => set("customerId", e.target.value)}
+            className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+          >
+            <option value="">Choose a customer</option>
+            {customers.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          {fieldError("customerId")}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="invoiceDate">Invoice date</Label>
+          <Input id="invoiceDate" name="invoiceDate" type="date" value={form.invoiceDate} onChange={(e) => set("invoiceDate", e.target.value)} />
+          {fieldError("invoiceDate")}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="dueDate">Due date</Label>
+          <Input id="dueDate" name="dueDate" type="date" value={form.dueDate} onChange={(e) => set("dueDate", e.target.value)} />
+          {fieldError("dueDate")}
+        </div>
+        <div className="flex flex-col gap-2 sm:col-span-3">
+          <Label htmlFor="description">Description</Label>
+          <Input id="description" name="description" value={form.description} onChange={(e) => set("description", e.target.value)} />
+        </div>
+      </div>
+
+      <table className="w-full text-sm">
+        <thead className="border-b text-left text-muted-foreground">
+          <tr>
+            <th className="py-2 font-medium">Item</th>
+            <th className="w-28 py-2 font-medium">Quantity</th>
+            <th className="w-36 py-2 font-medium">Unit price</th>
+            <th className="w-32 py-2 text-right font-medium">Amount</th>
+            <th className="w-10" />
+          </tr>
+        </thead>
+        <tbody>
+          {form.items.map((item, row) => (
+            <tr key={item.key} className="border-b align-top">
+              <td className="py-2 pr-2">
+                <Input aria-label={`Item ${row + 1} description`} value={item.description} onChange={(e) => setItem(item.key, "description", e.target.value)} />
+                {state.itemErrors?.[row] && <p className="mt-1 text-sm text-destructive">{state.itemErrors[row]}</p>}
+              </td>
+              <td className="py-2 pr-2">
+                <Input aria-label={`Item ${row + 1} quantity`} inputMode="decimal" value={item.quantity} onChange={(e) => setItem(item.key, "quantity", e.target.value)} />
+              </td>
+              <td className="py-2 pr-2">
+                <Input aria-label={`Item ${row + 1} unit price`} inputMode="decimal" value={item.unitPrice} onChange={(e) => setItem(item.key, "unitPrice", e.target.value)} />
+              </td>
+              <td className="py-2 text-right tabular-nums">{preview(() => lineAmount(item)) ?? "-"}</td>
+              <td className="py-2 text-right">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove item ${row + 1}`}
+                  disabled={form.items.length === 1}
+                  onClick={() => setForm((f) => ({ ...f, items: f.items.filter((i) => i.key !== item.key) }))}
+                >
+                  x
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {fieldError("items")}
+
+      <div className="flex items-start justify-between gap-8">
+        <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, items: [...f.items, blankItem()] }))}>
+          Add item
+        </Button>
+        <dl className="grid w-72 grid-cols-2 gap-2 text-sm">
+          <dt className="text-muted-foreground">Subtotal</dt>
+          <dd className="text-right tabular-nums">{preview(subtotal) ?? "-"}</dd>
+          <dt className="self-center text-muted-foreground">
+            <Label htmlFor="discount">Discount</Label>
+          </dt>
+          <dd>
+            <Input id="discount" name="discount" inputMode="decimal" className="text-right" value={form.discount} onChange={(e) => set("discount", e.target.value)} />
+          </dd>
+          <dt className="font-medium">Total</dt>
+          <dd className="text-right font-medium tabular-nums">{preview(() => subtotal().minus(form.discount || 0)) ?? "-"}</dd>
+        </dl>
+      </div>
+      {fieldError("discount")}
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="notes">Notes (shown on the invoice)</Label>
+        <Textarea id="notes" name="notes" rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} />
+      </div>
+
+      <div className="flex items-center gap-4">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving..." : "Save draft"}
+        </Button>
+        {(state.formError || state.fieldErrors) && (
+          <p role="status" className="text-sm text-destructive">
+            {state.formError ?? "Please correct the highlighted fields."}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}

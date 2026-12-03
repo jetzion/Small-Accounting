@@ -27,3 +27,11 @@ export const isoDate = z.iso.date("Enter a date.").transform((v) => new Date(v))
 /** Non-negative decimal text with up to `places` decimals, e.g. "1250.50". Kept as a string for exact money. */
 export const decimalText = (places: number, message: string) =>
   z.string().trim().regex(new RegExp(`^\\d{1,13}(\\.\\d{1,${places}})?$`), message);
+
+/**
+ * The submitted text fields. Actions return these so the form can show them
+ * again: React resets uncontrolled fields to their defaultValue after an action.
+ */
+export function submittedValues(formData: FormData): Record<string, string> {
+  return Object.fromEntries([...formData].filter(([key, v]) => typeof v === "string" && !key.startsWith("$ACTION")) as [string, string][]);
+}

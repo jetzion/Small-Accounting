@@ -26,7 +26,7 @@ const INITIAL: SaveSettingsState = { status: "idle" };
 
 export function SettingsForm({ values, bankAccounts }: { values: SettingsValues; bankAccounts: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(saveSettings, INITIAL);
-  const props = (name: keyof SettingsValues) => ({ name, defaultValue: values[name], errors: state.fieldErrors });
+  const props = (name: keyof SettingsValues) => ({ name, defaultValue: state.values?.[name] ?? values[name], errors: state.fieldErrors });
 
   return (
     <form action={action} className="flex max-w-2xl flex-col gap-6">
@@ -60,7 +60,7 @@ export function SettingsForm({ values, bankAccounts }: { values: SettingsValues;
             <SelectField
               name="defaultBankAccountId"
               label="Default deposit account"
-              defaultValue={values.defaultBankAccountId}
+              defaultValue={state.values?.defaultBankAccountId ?? values.defaultBankAccountId}
               options={[{ value: "", label: "None" }, ...bankAccounts.map((a) => ({ value: a.id, label: a.name }))]}
             />
           </div>

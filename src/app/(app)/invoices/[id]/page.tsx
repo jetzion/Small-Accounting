@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { z } from "zod";
+import { InvoiceActions } from "@/components/invoices/invoice-actions";
+import { StatusBadge } from "@/components/invoices/status-badge";
+import { formatDate, today } from "@/lib/dates";
+import { prisma } from "@/lib/db";
+import { formatUSD } from "@/lib/money";
+import { requireSession } from "@/lib/session";
+import { invoiceStatus } from "@/modules/sales/invoice-math";
+import { amountPaid } from "@/modules/sales/invoices";
+
+async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["params"] }) {
+  await requireSession();
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+  const invoice = await prisma.invoice.findUnique({
+    where: { id },
+    include: { customer: true, items: { orderBy: { position: "asc" } } },
+  });
+  if (!invoice) notFound();
+  const paid = amountPaid(invoice);
+  const subtotal = invoice.total.plus(invoice.discount);
+
+  return (
+    <div className="flex max-w-4xl flex-col gap-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="flex items-center gap-3 text-2xl font-semibold">
+            {invoice.number ?? "Draft invoice"}
+            <StatusBadge status={invoiceStatus(invoice, paid, today())} />
+          </h1>
+          <Link href={`/customers/${invoice.customerId}`} className="text-muted-foreground hover:underline">
+            {invoice.customer.name}
+          </Link>
+        </div>
+        <InvoiceActions id={invoice.id} status={invoice.status} />
+      </div>
+
+      <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        <div>
+          <dt className="text-muted-foreground">Invoice date</dt>
+          <dd>{formatDate(invoice.invoiceDate)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Due date</dt>
+          <dd>{formatDate(invoice.dueDate)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Paid</dt>
+          <dd className="tabular-nums">{formatUSD(paid)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Balance</dt>
+          <dd className="font-medium tabular-nums">{invoice.status === "void" ? "-" : formatUSD(invoice.total.minus(paid))}</dd>
+        </div>
+      </dl>
+      {invoice.description && <p>{invoice.description}</p>}
+
+      <table className="w-full text-sm">
+        <thead className="border-b text-left text-muted-foreground">
+          <tr>
+            <th className="py-2 font-medium">Item</th>
+            <th className="py-2 text-right font-medium">Quantity</th>
+            <th className="py-2 text-right font-medium">Unit price</th>
+            <th className="py-2 text-right font-medium">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {invoice.items.map((item) => (
+            <tr key={item.id} className="border-b">
+              <td className="py-2">{item.description}</td>
+              <td className="py-2 text-right tabular-nums">{item.quantity.toString()}</td>
+              <td className="py-2 text-right tabular-nums">{formatUSD(item.unitPrice)}</td>
+              <td className="py-2 text-right tabular-nums">{formatUSD(item.amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <dl className="ml-auto grid w-72 grid-cols-2 gap-2 text-sm">
+        <dt className="text-muted-foreground">Subtotal</dt>
+        <dd className="text-right tabular-nums">{formatUSD(subtotal)}</dd>
+        {!invoice.discount.isZero() && (
+          <>
+            <dt className="text-muted-foreground">Discount</dt>
+            <dd className="text-right tabular-nums">-{formatUSD(invoice.discount)}</dd>
+          </>
+        )}
+        <dt className="font-medium">Total</dt>
+        <dd className="text-right font-medium tabular-nums">{formatUSD(invoice.total)}</dd>
+      </dl>
+
+      {invoice.notes && <p className="whitespace-pre-line text-sm text-muted-foreground">{invoice.notes}</p>}
+      {invoice.voidReason && <p className="text-sm text-destructive">Voided: {invoice.voidReason}</p>}
+    </div>
+  );
+}
+
+export default function InvoicePage({ params }: PageProps<"/invoices/[id]">) {
+  return (
+    <Suspense>
+      <InvoiceDetail params={params} />
+    </Suspense>
+  );
+}

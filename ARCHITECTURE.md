@@ -132,6 +132,7 @@ See `.env.example`.
 | ---------------------- | ----- | -------------------------------- |
 | `DATABASE_URL`         | 1     | PostgreSQL connection string     |
 | `TEST_DATABASE_URL`    | 1     | Test database (reset each run)   |
+| `APP_TIME_ZONE`        | 2     | Business time zone for "today" (default UTC) |
 | `BETTER_AUTH_SECRET`   | 1     | Session signing secret           |
 | `BETTER_AUTH_URL`      | 1     | App base URL                     |
 | `BLOB_READ_WRITE_TOKEN`| 5     | Vercel Blob access               |

@@ -155,3 +155,14 @@ export async function duplicateInvoice(db: PrismaClient, id: string, today: Date
     userId,
   );
 }
+
+/** Amount received so far. Customer payments and refunds are added in step 2.3. */
+export const amountPaid = (invoice: Pick<Invoice, "priorPaid">) => invoice.priorPaid;
+
+/** All invoices, newest first, with customer name. */
+export function listInvoices(db: PrismaClient) {
+  return db.invoice.findMany({
+    include: { customer: { select: { name: true } } },
+    orderBy: [{ invoiceDate: "desc" }, { createdAt: "desc" }],
+  });
+}

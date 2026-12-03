@@ -25,6 +25,12 @@ affect a run. Test files run one at a time because they share that database.
 | `tests/integration/` | Services, the posting engine, database constraints, reports, auth | Yes |
 | `tests/e2e/` | Browser workflows (Phase 4) | Yes |
 
+Until `tests/e2e/` exists, UI changes are checked with ad hoc Playwright
+scripts against a production build on port 3100 and a throwaway database,
+never the dev server or dev database. With Cache Components, visited pages
+stay in the DOM hidden (React Activity): use `getByRole` or
+`.filter({ visible: true })` locators.
+
 Helpers in `tests/test-db.ts`: `testDb` (client for the test database),
 `resetDb()` (empty all tables), `createTestUser()` (a user to attribute
 changes to).

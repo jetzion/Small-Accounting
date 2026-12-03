@@ -34,14 +34,14 @@ const INITIAL: SaveCustomerState = {};
 
 export function CustomerForm({ id, values, defaultTermsDays }: { id: string | null; values: CustomerValues; defaultTermsDays: number }) {
   const [state, action, pending] = useActionState(saveCustomer.bind(null, id), INITIAL);
-  const props = (name: keyof CustomerValues) => ({ name, defaultValue: values[name], errors: state.fieldErrors });
+  const props = (name: keyof CustomerValues) => ({ name, defaultValue: state.values?.[name] ?? values[name], errors: state.fieldErrors });
 
   return (
     <form action={action} className="grid max-w-2xl gap-4 sm:grid-cols-2">
       <SelectField
         name="type"
         label="Type"
-        defaultValue={values.type}
+        defaultValue={state.values?.type ?? values.type}
         options={[
           { value: "company", label: "Company" },
           { value: "individual", label: "Individual" },
