@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 1 complete (1.1-1.13). Awaiting approval for Phase 2.**
+Status: **Phase 2 in progress (2.1 customers done).**
 
 ## Phase 1: Foundation
 

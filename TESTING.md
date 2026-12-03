@@ -42,7 +42,8 @@ changes to).
 | Customer payments and refunds, expenses, card purchase, bill payment split | `document-rules.test.ts`, `document-posting.test.ts` |
 | P&L, Balance Sheet, trial balance on a two-year scenario | `reports.test.ts` |
 | First-run sign-up, sign-in | `auth.test.ts` |
-| Settings validation, saving, audit | `settings-schema.test.ts`, `settings.test.ts` |
+| Settings validation, saving, audit, concurrent first read | `settings-schema.test.ts`, `settings.test.ts` |
+| Customers: validation, create, edit, archive, audit | `customers.test.ts` |
 
 ## Conventions
 

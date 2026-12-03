@@ -27,6 +27,16 @@ const form = settingsSchema.parse({
 });
 
 describe("business settings", () => {
+  it("creates the row once when first read by several requests at the same time", async () => {
+    // A plain Prisma upsert (SELECT, then INSERT) failed in about 19 of 20 rounds of this.
+    for (let round = 0; round < 10; round++) {
+      await testDb.businessSettings.deleteMany();
+      const reads = await Promise.all(Array.from({ length: 10 }, () => getSettings(testDb)));
+      expect(reads.every((s) => s.id === 1)).toBe(true);
+    }
+    expect(await testDb.businessSettings.count()).toBe(1);
+  });
+
   it("starts with defaults", async () => {
     const settings = await getSettings(testDb);
     expect([settings.legalName, settings.invoicePrefix, settings.defaultTermsDays]).toEqual(["", "INV", 30]);

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
-import { SidebarNav } from "@/components/layout/sidebar-nav";
+import { SidebarNav, SidebarNavFallback } from "@/components/layout/sidebar-nav";
 import { APP_NAME } from "@/lib/app";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
@@ -27,7 +27,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-full flex-1">
       <aside className="hidden w-56 shrink-0 flex-col gap-6 border-r p-4 md:flex">
         <span className="px-3 text-sm font-semibold">{APP_NAME}</span>
-        <SidebarNav />
+        <Suspense fallback={<SidebarNavFallback />}>
+          <SidebarNav />
+        </Suspense>
       </aside>
       <div className="flex flex-1 flex-col">
         <header className="flex h-14 items-center justify-between border-b px-6">

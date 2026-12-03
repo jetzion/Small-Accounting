@@ -258,3 +258,33 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_logs")
 }
+
+// ---------------------------------------------------------------------------
+// Sales
+// ---------------------------------------------------------------------------
+
+enum CustomerType {
+  individual
+  company
+}
+
+/// Customers are archived, never deleted.
+model Customer {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  type           CustomerType @default(company)
+  name           String
+  contactName    String?      @map("contact_name")
+  email          String?
+  phone          String?
+  billingAddress String?      @map("billing_address")
+  taxId          String?      @map("tax_id")
+  /// Null means use the default from business settings.
+  termsDays      Int?         @map("terms_days")
+  notes          String?
+  archivedAt     DateTime?    @map("archived_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([name])
+  @@map("customers")
+}

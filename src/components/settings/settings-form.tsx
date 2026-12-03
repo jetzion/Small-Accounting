@@ -2,11 +2,9 @@
 
 import { useActionState } from "react";
 import { saveSettings, type SaveSettingsState } from "@/app/(app)/settings/actions";
+import { Field, SelectField } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 
 /** Current values, as plain strings, for the form's defaults. */
 export interface SettingsValues {
@@ -24,33 +22,11 @@ export interface SettingsValues {
   defaultBankAccountId: string;
 }
 
-interface FieldProps {
-  name: keyof SettingsValues;
-  label: string;
-  values: SettingsValues;
-  errors?: Record<string, string[] | undefined>;
-  multiline?: boolean;
-  type?: string;
-  required?: boolean;
-}
-
-function Field({ name, label, values, errors, multiline, type = "text", required }: FieldProps) {
-  const error = errors?.[name]?.[0];
-  const shared = { id: name, name, defaultValue: values[name], required, "aria-invalid": error ? true : undefined };
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={name}>{label}</Label>
-      {multiline ? <Textarea {...shared} rows={3} /> : <Input {...shared} type={type} />}
-      {error && <p className="text-sm text-destructive">{error}</p>}
-    </div>
-  );
-}
-
 const INITIAL: SaveSettingsState = { status: "idle" };
 
 export function SettingsForm({ values, bankAccounts }: { values: SettingsValues; bankAccounts: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(saveSettings, INITIAL);
-  const props = { values, errors: state.fieldErrors };
+  const props = (name: keyof SettingsValues) => ({ name, defaultValue: values[name], errors: state.fieldErrors });
 
   return (
     <form action={action} className="flex max-w-2xl flex-col gap-6">
@@ -60,15 +36,15 @@ export function SettingsForm({ values, bankAccounts }: { values: SettingsValues;
           <CardDescription>Shown on invoices and in the top bar.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field name="legalName" label="Legal business name" required {...props} />
-          <Field name="dbaName" label="DBA name" {...props} />
+          <Field {...props("legalName")} label="Legal business name" required />
+          <Field {...props("dbaName")} label="DBA name" />
           <div className="sm:col-span-2">
-            <Field name="address" label="Address" multiline {...props} />
+            <Field {...props("address")} label="Address" multiline />
           </div>
-          <Field name="phone" label="Phone" type="tel" {...props} />
-          <Field name="email" label="Email" type="email" {...props} />
-          <Field name="website" label="Website" type="url" {...props} />
-          <Field name="taxId" label="Tax ID (optional)" {...props} />
+          <Field {...props("phone")} label="Phone" type="tel" />
+          <Field {...props("email")} label="Email" type="email" />
+          <Field {...props("website")} label="Website" type="url" />
+          <Field {...props("taxId")} label="Tax ID (optional)" />
         </CardContent>
       </Card>
 
@@ -78,29 +54,21 @@ export function SettingsForm({ values, bankAccounts }: { values: SettingsValues;
           <CardDescription>Defaults for new invoices.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field name="invoicePrefix" label="Invoice number prefix" required {...props} />
-          <Field name="defaultTermsDays" label="Default payment terms (days)" type="number" required {...props} />
-          <div className="flex flex-col gap-2 sm:col-span-2">
-            <Label htmlFor="defaultBankAccountId">Default deposit account</Label>
-            <select
-              id="defaultBankAccountId"
+          <Field {...props("invoicePrefix")} label="Invoice number prefix" required />
+          <Field {...props("defaultTermsDays")} label="Default payment terms (days)" type="number" required />
+          <div className="sm:col-span-2">
+            <SelectField
               name="defaultBankAccountId"
+              label="Default deposit account"
               defaultValue={values.defaultBankAccountId}
-              className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
-            >
-              <option value="">None</option>
-              {bankAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+              options={[{ value: "", label: "None" }, ...bankAccounts.map((a) => ({ value: a.id, label: a.name }))]}
+            />
           </div>
           <div className="sm:col-span-2">
-            <Field name="paymentInstructions" label="Payment instructions" multiline {...props} />
+            <Field {...props("paymentInstructions")} label="Payment instructions" multiline />
           </div>
           <div className="sm:col-span-2">
-            <Field name="invoiceFooter" label="Invoice footer" multiline {...props} />
+            <Field {...props("invoiceFooter")} label="Invoice footer" multiline />
           </div>
         </CardContent>
       </Card>

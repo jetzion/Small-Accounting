@@ -1,23 +1,9 @@
 import { z } from "zod";
 import type { BusinessSettings, PrismaClient } from "@/generated/prisma/client";
 import { audit } from "@/lib/audit";
+import { optional, optionalText, termsDays } from "@/lib/form";
 
 const SETTINGS_ID = 1;
-
-/** Optional text: trimmed, with an empty value stored as null. */
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .transform((v) => v || null);
-
-/** Optional formatted value (email, URL, id): empty means null. */
-const optional = <T extends z.ZodType<string>>(schema: T) =>
-  z
-    .literal("")
-    .or(schema)
-    .transform((v) => v || null);
 
 /** Settings form input, as submitted by the settings page. */
 export const settingsSchema = z.object({
@@ -32,7 +18,7 @@ export const settingsSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Za-z0-9-]{1,10}$/, "Use 1-10 letters, digits, or dashes."),
-  defaultTermsDays: z.coerce.number().int("Enter whole days.").min(0).max(365, "At most 365 days."),
+  defaultTermsDays: termsDays,
   invoiceFooter: optionalText(1000),
   paymentInstructions: optionalText(1000),
   defaultBankAccountId: optional(z.uuid()),
@@ -40,9 +26,14 @@ export const settingsSchema = z.object({
 
 export type SettingsInput = z.output<typeof settingsSchema>;
 
-/** The business settings row, created with defaults on first read. */
+/**
+ * The business settings row, created with defaults on first read.
+ * INSERT ... ON CONFLICT DO NOTHING is safe when several requests read first
+ * at once; Prisma's upsert here is a SELECT then INSERT, which races.
+ */
 export async function getSettings(db: Pick<PrismaClient, "businessSettings">): Promise<BusinessSettings> {
-  return db.businessSettings.upsert({ where: { id: SETTINGS_ID }, create: {}, update: {} });
+  await db.businessSettings.createMany({ data: [{ id: SETTINGS_ID }], skipDuplicates: true });
+  return db.businessSettings.findUniqueOrThrow({ where: { id: SETTINGS_ID } });
 }
 
 /** Save the settings and record the change in the audit log. */

@@ -4,18 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-/** Pages that exist so far. Later phases add Customers, Invoices, and the rest. */
+/** Pages that exist so far. Later phases add Invoices, Vendors, and the rest. */
 const NAV = [
   { href: "/", label: "Dashboard" },
+  { href: "/customers", label: "Customers" },
   { href: "/settings", label: "Settings" },
 ];
 
-export function SidebarNav() {
-  const pathname = usePathname();
+/** Nav links; `pathname` highlights the current section. */
+function NavLinks({ pathname }: { pathname?: string }) {
   return (
     <nav className="flex flex-col gap-1">
       {NAV.map((item) => {
-        const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        const active = pathname !== undefined && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href));
         return (
           <Link
             key={item.href}
@@ -32,4 +33,13 @@ export function SidebarNav() {
       })}
     </nav>
   );
+}
+
+/** Links without highlighting, shown while the pathname is not yet known (Suspense fallback). */
+export function SidebarNavFallback() {
+  return <NavLinks />;
+}
+
+export function SidebarNav() {
+  return <NavLinks pathname={usePathname()} />;
 }
