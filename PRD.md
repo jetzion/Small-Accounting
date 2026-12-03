@@ -611,16 +611,10 @@ Create a configurable default chart of accounts.
 
   Account                Type
   ---------------------- -----------
-  Cash                   Asset
-  Checking               Asset
-  Savings                Asset
-  Credit Card Payable    Liability
-  Loan Payable           Liability
   Owner's Equity         Equity
   Owner Contributions    Equity
   Owner Distributions    Equity
   Opening Balance Equity Equity
-  Retained Earnings      Equity
   Business Revenue       Income
   Other Income           Income
   Operating Expenses     Expense
@@ -632,9 +626,12 @@ Create a configurable default chart of accounts.
 There are no Accounts Receivable or Accounts Payable ledger accounts
 under the pure cash presentation.
 
-Each bank, cash, and credit card account in `bank_accounts` has its own
-ledger account (one-to-one), so balances per account come from the
-ledger.
+Each bank, cash, credit card, and loan account in `bank_accounts` has its
+own ledger account (one-to-one), created with it, so balances per account
+come from the ledger. These are not part of the default chart.
+
+Retained Earnings is not stored as an account; the Balance Sheet computes
+it from prior years' net income.
 
 Expense categories must map to compatible expense accounts. Do not allow
 a category to map to an incompatible account type.
