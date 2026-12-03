@@ -16,7 +16,7 @@ Browser
        -> modules/*        application services (one per domain)
             -> modules/accounting   posting engine (the only writer of journal entries)
             -> Prisma Client        PostgreSQL on Neon
-       -> lib/storage      Vercel Blob (Phase 5)
+       -> lib/file-store   Vercel Blob, private (Phase 5)
        -> lib/ai           OpenRouter (Phase 5)
 ```
 
@@ -158,6 +158,6 @@ See `.env.example`.
 | `APP_TIME_ZONE`        | 2     | Business time zone for "today" (default UTC) |
 | `BETTER_AUTH_SECRET`   | 1     | Session signing secret           |
 | `BETTER_AUTH_URL`      | 1     | App base URL                     |
-| `BLOB_READ_WRITE_TOKEN`| 5     | Vercel Blob access               |
+| `BLOB_READ_WRITE_TOKEN`| 5     | Vercel Blob access (local dev); on Vercel, the store connection supplies `BLOB_STORE_ID` |
 | `OPENROUTER_API_KEY`   | 5     | Receipt extraction               |
 | `OPENROUTER_MODEL`     | 5     | Vision model id                  |

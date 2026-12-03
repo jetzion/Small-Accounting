@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Next: Phase 5.**
+Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5: 5.1 done; next 5.2.**
 
 ## Phase 1: Foundation
 
@@ -75,11 +75,35 @@ appears correctly in the ledger.
 
 **Acceptance:** PRD section 16 items that are in MVP scope all verified.
 
+## Phase 5: Receipts and AI
+
+Receipts only; attachments on bills and invoices come later. Files go to
+a private Vercel Blob store (one for development, one for production).
+
+1. ✓ `receipts` table (file name, type, size, SHA-256 hash, uploader,
+   optional expense) and a storage module tests can replace; a
+   signed-in-only route serves each file.
+2. Receipts page: upload (PDF, JPG, PNG, HEIC; 4 MB max), list, preview,
+   attach to an expense, show on the expense page.
+3. OpenRouter extraction (model from `OPENROUTER_MODEL`):
+   `receipt_extractions` keeps the raw response and the parsed result;
+   structured JSON checked with Zod, nulls for missing values, totals
+   checked, mismatches become warnings.
+4. Vendor matching and category suggestion, limited to active
+   categories and informed by the vendor's past categories; low
+   confidence requires manual review.
+5. Review screen: receipt beside a pre-filled expense form; approve
+   creates the expense and links the receipt, reject marks the receipt.
+6. Duplicate warnings: same file hash, or an expense with the same
+   vendor, date and total. Nothing is deleted.
+7. Production: Blob store, OpenRouter variables, deploy, live check.
+
+**Acceptance:** PRD section 16 receipt items: receipts uploaded and
+securely stored, AI extracts the information, users review and approve
+extractions, duplicate receipts are identified.
+
 ## Post-MVP
 
-- **Phase 5 Receipts and AI:** Blob upload, OpenRouter extraction,
-  category suggestion limited to imported categories, review screen,
-  duplicate detection by file hash.
 - **Phase 6 Banking automation:** CSV import, matching, categorizing
   unmatched lines, reconciliation.
 - **Phase 7 Exports and email:** PDF/XLSX/CSV report exports, detailed

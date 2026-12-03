@@ -18,6 +18,8 @@ import {
   updateDraftExpense,
   voidExpense,
 } from "@/modules/purchases/expenses";
+import { uploadReceipt } from "@/modules/receipts/receipts";
+import { memoryStore } from "../memory-store";
 import { createVendor, setVendorArchived, vendorSchema } from "@/modules/purchases/vendors";
 import { balanceSheet, profitAndLoss } from "@/modules/reporting/reports";
 import { createTestUser, resetDb, testDb } from "../test-db";
@@ -130,6 +132,15 @@ describe("drafts", () => {
     const other = await createExpense(testDb, input(), false, userId);
     await deleteDraftExpense(testDb, other.id, userId);
     expect(await testDb.expense.count()).toBe(1);
+  });
+
+  it("deleting a draft keeps its receipt, unattached", async () => {
+    const draft = await createExpense(testDb, input(), false, userId);
+    const { receipt } = await uploadReceipt(testDb, memoryStore(), { name: "r.pdf", bytes: new TextEncoder().encode("%PDF-1.7") }, userId);
+    await testDb.receipt.update({ where: { id: receipt.id }, data: { expenseId: draft.id } });
+
+    await deleteDraftExpense(testDb, draft.id, userId);
+    expect(await testDb.receipt.findUniqueOrThrow({ where: { id: receipt.id } })).toMatchObject({ expenseId: null });
   });
 
   it("duplicate copies into a new draft dated today", async () => {

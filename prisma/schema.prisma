@@ -194,6 +194,7 @@ model User {
   accounts       Account[]
   journalEntries JournalEntry[]
   auditLogs      AuditLog[]
+  receipts       Receipt[]
 
   @@unique([email])
   @@map("user")
@@ -591,9 +592,30 @@ model Expense {
   createdAt     DateTime        @default(now()) @map("created_at")
   updatedAt     DateTime        @updatedAt @map("updated_at")
   refunds       VendorRefund[]
+  receipts      Receipt[]
 
   @@index([expenseDate])
   @@index([categoryId])
   @@index([vendorId])
   @@map("expenses")
+}
+
+/// An uploaded receipt file. The bytes live in private Blob storage at `pathname`.
+model Receipt {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  fileName     String   @map("file_name")
+  contentType  String   @map("content_type")
+  size         Int
+  /// SHA-256 of the file, hex. Not unique: duplicates are flagged, not refused.
+  sha256       String
+  pathname     String   @unique
+  uploadedById String   @map("uploaded_by") @db.Uuid
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  expenseId    String?  @map("expense_id") @db.Uuid
+  expense      Expense? @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([sha256])
+  @@index([expenseId])
+  @@map("receipts")
 }
