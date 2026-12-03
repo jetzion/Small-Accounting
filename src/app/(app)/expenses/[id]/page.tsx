@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ExpenseActions } from "@/components/expenses/expense-actions";
 import { ExpenseRefunds } from "@/components/expenses/expense-refunds";
+import { ReceiptUpload } from "@/components/receipts/receipt-forms";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDate, todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -25,6 +26,7 @@ async function ExpenseDetail({ params }: { params: PageProps<"/expenses/[id]">["
       category: { include: { parent: true } },
       bankAccount: true,
       refunds: { include: { bankAccount: true }, orderBy: [{ refundDate: "asc" }, { createdAt: "asc" }] },
+      receipts: { orderBy: { createdAt: "asc" } },
     },
   });
   if (!expense) notFound();
@@ -68,6 +70,21 @@ async function ExpenseDetail({ params }: { params: PageProps<"/expenses/[id]">["
           today={todayISO()}
         />
       )}
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Receipts</h2>
+        {expense.receipts.length > 0 && (
+          <ul className="flex flex-col gap-1 text-sm">
+            {expense.receipts.map((r) => (
+              <li key={r.id}>
+                <Link href={`/receipts/${r.id}`} className="hover:underline">
+                  {r.fileName}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {expense.status !== "void" && <ReceiptUpload expenseId={expense.id} />}
+      </section>
       {expense.notes && <p className="whitespace-pre-line text-sm text-muted-foreground">{expense.notes}</p>}
       {expense.status === "draft" && <p className="text-sm text-muted-foreground">Draft: not in the books until posted.</p>}
       {expense.voidReason && <p className="text-sm text-destructive">Voided: {expense.voidReason}</p>}

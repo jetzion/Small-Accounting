@@ -129,7 +129,7 @@ Reviewed in step 4.7 (2026-12-03):
   (files are read in the browser; the server re-checks size and content).
 - SQL goes through Prisma or tagged `$queryRaw` templates (parameterized);
   no raw HTML is rendered.
-- Response headers (`next.config.ts`): no framing, `nosniff`, HSTS,
+- Response headers (`next.config.ts`): no framing (receipt files only by the app itself, for the PDF preview), `nosniff`, HSTS,
   strict referrer, no camera/microphone/location; `X-Powered-By` removed.
 - No `NEXT_PUBLIC_` variables; secrets stay on the server.
 - `pnpm audit --prod`: no known vulnerabilities.

@@ -35,6 +35,11 @@ never the dev server or dev database. With Cache Components, visited pages
 stay in the DOM hidden (React Activity): use `.filter({ visible: true })`
 locators, and wait for something that only appears once an action has
 saved (e.g. the new payment line), not for text the page already had.
+A request context made with `playwright.request.newContext()` inherits
+the signed-in storageState; pass `storageState: { cookies: [], origins: [] }`
+for an anonymous one. Receipt uploads in E2E go to the dev Blob store
+(`BLOB_READ_WRITE_TOKEN` from `.env.local`). Unit and integration tests
+never use Blob: they pass the in-memory store from `tests/memory-store.ts`.
 
 Helpers in `tests/test-db.ts`: `testDb` (client for the test database),
 `resetDb()` (empty all tables), `createTestUser()` (a user to attribute
@@ -89,3 +94,4 @@ changes to).
 | 1. Create an invoice, record its payment, see the income in the P&L | `e2e/1-invoice-payment.spec.ts` |
 | 4. Bill with a partial payment: $250 left in payables, only the $150 paid is expense | `e2e/2-bill-partial-payment.spec.ts` |
 | 6. Balance Sheet balances; its cash agrees with the bank account; the loan is a liability | `e2e/3-balance-sheet.spec.ts` |
+| Receipts (PRD 3.8): upload, preview (the app may frame the file), attach to an expense, same-file warning, unsupported file refused, file refused without a session | `e2e/4-receipts.spec.ts` |

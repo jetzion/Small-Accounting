@@ -36,6 +36,20 @@ Commands below read them from Vercel into a temporary file and delete it.
 7. Open https://small-accounting.vercel.app/sign-up at once and create the
    administrator. Sign-up closes after the first user.
 
+Neon is connected to the **production** environment only. Some CLI
+commands (`vercel blob create-store`, `vercel install` without
+`--no-env-pull`) download the development variables into `.env.local`,
+which overrides `.env`; if Neon were connected to development, the local
+dev server would then use the production database. After any such
+command, check `.env.local` holds only `VERCEL_OIDC_TOKEN` and
+`BLOB_READ_WRITE_TOKEN`.
+
+## Blob storage
+
+Receipts are stored in private Vercel Blob stores: `small-accounting-dev`
+(development environment; its `BLOB_READ_WRITE_TOKEN` is in `.env.local`)
+and a production store, connected to production only.
+
 Only the main address is trusted by the sign-in check. The per-deployment
 addresses (`small-accounting-<hash>-jetzion.vercel.app`) show "Invalid
 origin"; that is expected.

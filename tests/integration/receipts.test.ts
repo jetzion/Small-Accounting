@@ -1,6 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { money } from "@/lib/money";
+import { seedChartOfAccounts } from "@/modules/accounting/chart";
+import { createBankAccount } from "@/modules/banking/accounts";
+import { categorySchema, createCategory } from "@/modules/purchases/categories";
+import { createExpense, expenseSchema, expenseVoidSchema, voidExpense } from "@/modules/purchases/expenses";
 import { MAX_RECEIPT_BYTES } from "@/modules/receipts/file-type";
-import { receiptFile, ReceiptError, uploadReceipt } from "@/modules/receipts/receipts";
+import { attachReceipt, listReceipts, receiptFile, ReceiptError, sameFileReceipts, uploadReceipt } from "@/modules/receipts/receipts";
 import { memoryStore } from "../memory-store";
 import { createTestUser, resetDb, testDb } from "../test-db";
 
@@ -77,5 +82,57 @@ describe("receiptFile", () => {
     expect(found?.file).toMatchObject({ contentType: "application/pdf", size: 14 });
     expect(new TextDecoder().decode(await new Response(found!.file.stream).arrayBuffer())).toBe("%PDF-1.7\nbytes");
     expect(await receiptFile(testDb, store, crypto.randomUUID())).toBeNull();
+  });
+});
+
+/** A posted expense, and a voided one. */
+async function expenses() {
+  await seedChartOfAccounts(testDb);
+  const checking = await createBankAccount(testDb, { name: "Checking", kind: "checking", openingBalance: money("0"), openingBalanceDate: new Date("2026-01-01") }, userId);
+  const ledgerAccountId = (await testDb.ledgerAccount.findUniqueOrThrow({ where: { code: "6000" } })).id;
+  const categoryId = (await createCategory(testDb, categorySchema.parse({ name: "Supplies", parentId: "", description: "", ledgerAccountId }), userId)).id;
+  const input = expenseSchema.parse({ expenseDate: "2026-03-05", vendorId: "", description: "Paper", categoryId, amount: "12", method: "card", bankAccountId: checking.id, reference: "", notes: "" });
+  const posted = await createExpense(testDb, input, true, userId);
+  const voided = await createExpense(testDb, input, true, userId);
+  await voidExpense(testDb, voided.id, expenseVoidSchema.parse({ date: "2026-03-20", reason: "Twice" }), userId);
+  return { posted, voided };
+}
+
+describe("attaching", () => {
+  it("attaches on upload or later, detaches, and audits each change", async () => {
+    const { posted } = await expenses();
+    const onUpload = await uploadReceipt(testDb, store, { name: "a.pdf", bytes: pdf("a"), expenseId: posted.id }, userId);
+    expect(onUpload.receipt.expenseId).toBe(posted.id);
+
+    const { receipt } = await uploadReceipt(testDb, store, { name: "b.pdf", bytes: pdf("b") }, userId);
+    expect((await attachReceipt(testDb, receipt.id, posted.id, userId)).expenseId).toBe(posted.id);
+    expect((await attachReceipt(testDb, receipt.id, null, userId)).expenseId).toBeNull();
+    expect(await testDb.auditLog.count({ where: { recordType: "receipt", recordId: receipt.id, action: "update" } })).toBe(2);
+  });
+
+  it("refuses a voided or unknown expense, on upload and later", async () => {
+    const { voided } = await expenses();
+    const refused = new ReceiptError("Choose a draft or posted expense.");
+    await expect(uploadReceipt(testDb, store, { name: "a.pdf", bytes: pdf("a"), expenseId: voided.id }, userId)).rejects.toThrow(refused);
+    expect(store.files.size).toBe(0);
+
+    const { receipt } = await uploadReceipt(testDb, store, { name: "b.pdf", bytes: pdf("b") }, userId);
+    await expect(attachReceipt(testDb, receipt.id, voided.id, userId)).rejects.toThrow(refused);
+    await expect(attachReceipt(testDb, receipt.id, crypto.randomUUID(), userId)).rejects.toThrow(refused);
+  });
+});
+
+describe("listing", () => {
+  it("lists newest first with the expense, and finds other copies of the same file", async () => {
+    const { posted } = await expenses();
+    const first = await uploadReceipt(testDb, store, { name: "a.pdf", bytes: pdf("same"), expenseId: posted.id }, userId);
+    const other = await uploadReceipt(testDb, store, { name: "b.pdf", bytes: pdf("other") }, userId);
+    const copy = await uploadReceipt(testDb, store, { name: "c.pdf", bytes: pdf("same") }, userId);
+
+    const list = await listReceipts(testDb);
+    expect(list.map((r) => r.fileName)).toEqual(["c.pdf", "b.pdf", "a.pdf"]);
+    expect(list[2].expense?.description).toBe("Paper");
+    expect((await sameFileReceipts(testDb, copy.receipt)).map((r) => r.id)).toEqual([first.receipt.id]);
+    expect(await sameFileReceipts(testDb, other.receipt)).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import type { PrismaClient, Receipt } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient, Receipt } from "@/generated/prisma/client";
 import { audit } from "@/lib/audit";
 import type { FileStore, StoredFile } from "@/lib/file-store";
 import { detectReceiptType, MAX_RECEIPT_BYTES, sha256Hex } from "./file-type";
@@ -22,16 +22,18 @@ export interface UploadedReceipt {
   duplicates: Receipt[];
 }
 
+export interface ReceiptUpload {
+  name: string;
+  bytes: Uint8Array<ArrayBuffer>;
+  /** Attach to this expense on upload. */
+  expenseId?: string;
+}
+
 /**
  * Store a receipt file and record it. The file type comes from its contents.
  * A file already uploaded is accepted and its earlier copies are returned.
  */
-export async function uploadReceipt(
-  db: PrismaClient,
-  store: FileStore,
-  file: { name: string; bytes: Uint8Array<ArrayBuffer> },
-  userId: string,
-): Promise<UploadedReceipt> {
+export async function uploadReceipt(db: PrismaClient, store: FileStore, file: ReceiptUpload, userId: string): Promise<UploadedReceipt> {
   if (file.bytes.length === 0) throw new ReceiptError("The file is empty.");
   if (file.bytes.length > MAX_RECEIPT_BYTES) throw new ReceiptError("The file is larger than 4 MB.");
   const contentType = detectReceiptType(file.bytes);
@@ -40,9 +42,10 @@ export async function uploadReceipt(
   const sha256 = await sha256Hex(file.bytes);
   const pathname = `receipts/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
   return db.$transaction(async (tx) => {
+    if (file.expenseId) await assertAttachable(tx, file.expenseId);
     const duplicates = await tx.receipt.findMany({ where: { sha256 }, orderBy: { createdAt: "asc" } });
     const receipt = await tx.receipt.create({
-      data: { fileName: file.name.slice(0, 255), contentType, size: file.bytes.length, sha256, pathname, uploadedById: userId },
+      data: { fileName: file.name.slice(0, 255), contentType, size: file.bytes.length, sha256, pathname, uploadedById: userId, expenseId: file.expenseId },
     });
     await audit(tx, { userId, action: "create", recordType: "receipt", recordId: receipt.id, after: receipt });
     await store.put(pathname, file.bytes, contentType);
@@ -55,4 +58,34 @@ export async function receiptFile(db: PrismaClient, store: FileStore, id: string
   const receipt = await db.receipt.findUnique({ where: { id } });
   const file = receipt && (await store.get(receipt.pathname));
   return receipt && file ? { receipt, file } : null;
+}
+
+/** Receipts can be attached to draft and posted expenses, not voided ones. */
+async function assertAttachable(tx: Prisma.TransactionClient, expenseId: string): Promise<void> {
+  const expense = await tx.expense.findUnique({ where: { id: expenseId }, select: { status: true } });
+  if (!expense || expense.status === "void") throw new ReceiptError("Choose a draft or posted expense.");
+}
+
+/** Attach the receipt to an expense, or detach it (expenseId null). */
+export async function attachReceipt(db: PrismaClient, id: string, expenseId: string | null, userId: string): Promise<Receipt> {
+  return db.$transaction(async (tx) => {
+    if (expenseId) await assertAttachable(tx, expenseId);
+    const before = await tx.receipt.findUniqueOrThrow({ where: { id } });
+    const after = await tx.receipt.update({ where: { id }, data: { expenseId } });
+    await audit(tx, { userId, action: "update", recordType: "receipt", recordId: id, before, after });
+    return after;
+  });
+}
+
+/** Newest first, with the attached expense. */
+export function listReceipts(db: PrismaClient) {
+  return db.receipt.findMany({
+    include: { expense: { select: { id: true, description: true, expenseDate: true, amount: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+/** Other receipts with the same file contents, oldest first. */
+export function sameFileReceipts(db: PrismaClient, receipt: Pick<Receipt, "id" | "sha256">): Promise<Receipt[]> {
+  return db.receipt.findMany({ where: { sha256: receipt.sha256, id: { not: receipt.id } }, orderBy: { createdAt: "asc" } });
 }
