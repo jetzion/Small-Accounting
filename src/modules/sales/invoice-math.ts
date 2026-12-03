@@ -41,18 +41,3 @@ export function invoiceStatus(
   return paid.greaterThan(0) ? "partially_paid" : "sent";
 }
 
-interface Voidable {
-  amount: Decimal;
-  voidedAt: Date | null;
-}
-
-const active = (items: Voidable[]) => sum(items.filter((i) => !i.voidedAt).map((i) => i.amount));
-
-/** Net amount received: paid before go-live, plus payments, minus refunds. Voided records do not count. */
-export function amountPaid(invoice: { priorPaid: Decimal; payments: (Voidable & { refunds: Voidable[] })[] }): Decimal {
-  const live = invoice.payments.filter((p) => !p.voidedAt);
-  return invoice.priorPaid.plus(active(live)).minus(sum(live.map((p) => active(p.refunds))));
-}
-
-/** What can still be refunded on one payment. */
-export const refundable = (payment: Voidable & { refunds: Voidable[] }) => payment.amount.minus(active(payment.refunds));

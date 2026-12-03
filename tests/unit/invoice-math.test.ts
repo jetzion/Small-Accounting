@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { money } from "@/lib/money";
-import { amountPaid, dueDateFor, formatInvoiceNumber, invoiceStatus, invoiceTotals, itemAmount, refundable } from "@/modules/sales/invoice-math";
+import { amountPaid, refundable } from "@/modules/accounting/paid";
+import { dueDateFor, formatInvoiceNumber, invoiceStatus, invoiceTotals, itemAmount } from "@/modules/sales/invoice-math";
 
 const d = (iso: string) => new Date(iso);
 

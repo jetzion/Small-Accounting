@@ -5,7 +5,8 @@ import { decimalText, isoDate, optionalText } from "@/lib/form";
 import { money } from "@/lib/money";
 import type { Tx } from "@/modules/accounting/engine";
 import { getSettings } from "@/modules/settings/settings";
-import { amountPaid, dueDateFor, formatInvoiceNumber, invoiceTotals, itemAmount } from "./invoice-math";
+import { amountPaid } from "@/modules/accounting/paid";
+import { dueDateFor, formatInvoiceNumber, invoiceTotals, itemAmount } from "./invoice-math";
 
 /** A business rule refused the change, e.g. editing an invoice that was sent. */
 export class InvoiceError extends Error {}

@@ -9,7 +9,8 @@ import { formatDate, today, todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
-import { amountPaid, invoiceStatus } from "@/modules/sales/invoice-math";
+import { amountPaid } from "@/modules/accounting/paid";
+import { invoiceStatus } from "@/modules/sales/invoice-math";
 import { getSettings } from "@/modules/settings/settings";
 
 async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["params"] }) {

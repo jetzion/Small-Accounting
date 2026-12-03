@@ -408,19 +408,20 @@ model CustomerRefund {
 
 /// Vendors are archived, never deleted.
 model Vendor {
-  id          String    @id @default(uuid(7)) @db.Uuid
+  id          String       @id @default(uuid(7)) @db.Uuid
   name        String
-  contactName String?   @map("contact_name")
+  contactName String?      @map("contact_name")
   email       String?
   phone       String?
   address     String?
-  taxId       String?   @map("tax_id")
+  taxId       String?      @map("tax_id")
   /// Null means use the default from business settings.
-  termsDays   Int?      @map("terms_days")
+  termsDays   Int?         @map("terms_days")
   notes       String?
-  archivedAt  DateTime? @map("archived_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  archivedAt  DateTime?    @map("archived_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  bills       VendorBill[]
 
   @@index([name])
   @@map("vendors")
@@ -441,8 +442,57 @@ model ExpenseCategory {
   isActive        Boolean           @default(true) @map("is_active")
   createdAt       DateTime          @default(now()) @map("created_at")
   updatedAt       DateTime          @updatedAt @map("updated_at")
+  billItems       VendorBillItem[]
 
   /// NULLS NOT DISTINCT is added in the migration SQL: top-level names are unique too.
   @@unique([parentId, name])
   @@map("expense_categories")
+}
+
+enum BillStatus {
+  draft
+  open
+  void
+}
+
+/// A bill received from a vendor. Subledger only: nothing posts until it is paid.
+model VendorBill {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  vendorId    String           @map("vendor_id") @db.Uuid
+  vendor      Vendor           @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  /// The vendor's own invoice number, if any.
+  billNumber  String?          @map("bill_number")
+  billDate    DateTime         @map("bill_date") @db.Date
+  dueDate     DateTime         @map("due_date") @db.Date
+  description String?
+  total       Decimal          @db.Decimal(19, 4)
+  /// Paid before go-live; no ledger entry (see ACCOUNTING-RULES.md).
+  priorPaid   Decimal          @default(0) @map("prior_paid") @db.Decimal(19, 4)
+  status      BillStatus       @default(draft)
+  openedAt    DateTime?        @map("opened_at")
+  voidedAt    DateTime?        @map("voided_at")
+  voidReason  String?          @map("void_reason")
+  notes       String?
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  items       VendorBillItem[]
+
+  @@unique([vendorId, billNumber])
+  @@index([dueDate])
+  @@map("vendor_bills")
+}
+
+model VendorBillItem {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  billId      String          @map("bill_id") @db.Uuid
+  bill        VendorBill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  position    Int
+  description String
+  categoryId  String          @map("category_id") @db.Uuid
+  category    ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  amount      Decimal         @db.Decimal(19, 4)
+
+  @@unique([billId, position])
+  @@index([categoryId])
+  @@map("vendor_bill_items")
 }

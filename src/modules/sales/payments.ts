@@ -6,7 +6,7 @@ import { money } from "@/lib/money";
 import { accountIdByKey } from "@/modules/accounting/chart";
 import { customerPaymentLines, customerRefundLines } from "@/modules/accounting/document-rules";
 import { post, reverse, type Tx } from "@/modules/accounting/engine";
-import { amountPaid, refundable } from "./invoice-math";
+import { amountPaid, refundable } from "@/modules/accounting/paid";
 import { InvoiceError } from "./invoices";
 
 const amount = decimalText(2, "Enter an amount, e.g. 250 or 249.99.").refine((v) => money(v).greaterThan(0), "Amount must be more than 0.");

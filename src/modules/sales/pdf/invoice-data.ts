@@ -2,7 +2,8 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { formatDate } from "@/lib/dates";
 import { formatUSD } from "@/lib/money";
 import { getSettings } from "@/modules/settings/settings";
-import { amountPaid, invoiceStatus, type InvoiceDisplayStatus } from "../invoice-math";
+import { amountPaid } from "@/modules/accounting/paid";
+import { invoiceStatus, type InvoiceDisplayStatus } from "../invoice-math";
 
 /** Everything the invoice PDF shows, already formatted. */
 export interface InvoicePdfData {

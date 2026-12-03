@@ -75,12 +75,22 @@ Invoices, bills, and their line items: no entry.
 
 ## Bill payment allocation
 
-A partial payment is split across the bill's lines by each line's share
-of the bill total, rounded to cents. The rounding remainder goes to the
-largest line so the entry balances exactly.
+A payment is split across the bill's lines by each line's share of the
+bill total, rounded to cents, with the remainder on the largest line.
+The split is cumulative: a payment posts split(net paid after) minus
+split(net paid before), where net paid includes `prior_paid` and is net of
+refunds. So once a bill is fully paid, each expense account has exactly
+its lines' total, however many payments it took. A refund posts the
+mirror: split(net paid) minus split(net paid - refund).
 
-Example: bill $300 = $200 Supplies + $100 Equipment. Payment $100 posts
-$66.67 Supplies, $33.33 Equipment.
+Example: bill $300 = $200 Supplies + $100 Equipment. Three $100 payments
+post $66.67 + $66.66 + $66.67 to Supplies and $33.33 + $33.34 + $33.33 to
+Equipment: $200 and $100 exactly. (Splitting each payment on its own would
+give $200.01 and $99.99.) A one-cent rounding shift can make a share
+negative; it then posts on the opposite side.
+
+Voiding a payment reverses its entry exactly, which can leave a cent of
+difference between accounts on that bill; the total is always exact.
 
 ## Document rules
 

@@ -3,7 +3,7 @@ import type { BankAccount, CustomerPayment, CustomerRefund } from "@/generated/p
 import { PaymentRowActions, RecordPaymentForm, RefundRowActions, type AccountOption } from "@/components/invoices/payment-forms";
 import { formatDate } from "@/lib/dates";
 import { formatUSD, type Decimal } from "@/lib/money";
-import { refundable } from "@/modules/sales/invoice-math";
+import { refundable } from "@/modules/accounting/paid";
 
 type Payment = CustomerPayment & { bankAccount: BankAccount; refunds: (CustomerRefund & { bankAccount: BankAccount })[] };
 

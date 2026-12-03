@@ -41,26 +41,47 @@ export function vendorRefundLines(p: { amount: Decimal; expenseAccountId: string
   ];
 }
 
-/**
- * Bill payment (full or partial). The amount is split across the bill's lines
- * in proportion to each line's amount. Lines sharing an expense account are
- * combined, and parts that round to zero are dropped.
- */
-export function billPaymentLines(p: {
+export interface BillItemAccount {
+  expenseAccountId: string;
   amount: Decimal;
-  paidFromAccountId: string;
-  items: { expenseAccountId: string; amount: Decimal }[];
-}): PostingLine[] {
-  const parts = splitProRata(
-    p.amount,
-    p.items.map((i) => i.amount),
-  );
-  const byAccount = new Map<string, Decimal>();
-  p.items.forEach((item, i) => {
-    byAccount.set(item.expenseAccountId, (byAccount.get(item.expenseAccountId) ?? new Decimal(0)).plus(parts[i]));
+}
+
+/**
+ * Each expense account's share of the bill between net paid `from` and `to`.
+ * Shares are cumulative pro-rata splits, so once the bill is fully paid every
+ * account has received exactly its lines' total, whatever the payments were.
+ */
+function sharesBetween(items: BillItemAccount[], from: Decimal, to: Decimal): Map<string, Decimal> {
+  const amounts = items.map((i) => i.amount);
+  const before = splitProRata(from, amounts);
+  const after = splitProRata(to, amounts);
+  const shares = new Map<string, Decimal>();
+  items.forEach((item, i) => {
+    shares.set(item.expenseAccountId, (shares.get(item.expenseAccountId) ?? new Decimal(0)).plus(after[i].minus(before[i])));
   });
-  const debits: PostingLine[] = [...byAccount]
+  return shares;
+}
+
+/** Lines on `side`; a negative share (a one-cent rounding shift) goes on the other side. Zero shares are dropped. */
+function shareLines(shares: Map<string, Decimal>, side: "debit" | "credit"): PostingLine[] {
+  const other = side === "debit" ? "credit" : "debit";
+  return [...shares]
     .filter(([, amount]) => !amount.isZero())
-    .map(([accountId, amount]) => ({ accountId, debit: amount }));
-  return [...debits, { accountId: p.paidFromAccountId, credit: p.amount }];
+    .map(([accountId, amount]) => ({ accountId, [amount.isNegative() ? other : side]: amount.abs() }));
+}
+
+/**
+ * Bill payment (full or partial): Dr each line's expense account, pro rata;
+ * Cr the account paid from. `paidBefore` is the bill's net paid before this
+ * payment, including any paid before go-live.
+ */
+export function billPaymentLines(p: { amount: Decimal; paidBefore: Decimal; paidFromAccountId: string; items: BillItemAccount[] }): PostingLine[] {
+  const shares = sharesBetween(p.items, p.paidBefore, p.paidBefore.plus(p.amount));
+  return [...shareLines(shares, "debit"), { accountId: p.paidFromAccountId, credit: p.amount }];
+}
+
+/** Money a vendor returned on a bill payment: the mirror of the last `amount` paid on the bill. */
+export function billRefundLines(p: { amount: Decimal; paidBefore: Decimal; depositAccountId: string; items: BillItemAccount[] }): PostingLine[] {
+  const shares = sharesBetween(p.items, p.paidBefore.minus(p.amount), p.paidBefore);
+  return [{ accountId: p.depositAccountId, debit: p.amount }, ...shareLines(shares, "credit")];
 }

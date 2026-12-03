@@ -6,7 +6,8 @@ import { LedgerError } from "@/modules/accounting/engine";
 import { createBankAccount } from "@/modules/banking/accounts";
 import { balanceSheet, profitAndLoss } from "@/modules/reporting/reports";
 import { createCustomer, customerSchema } from "@/modules/sales/customers";
-import { amountPaid, invoiceStatus } from "@/modules/sales/invoice-math";
+import { amountPaid } from "@/modules/accounting/paid";
+import { invoiceStatus } from "@/modules/sales/invoice-math";
 import { createDraft, InvoiceError, invoiceSchema, sendInvoice, voidInvoice } from "@/modules/sales/invoices";
 import {
   paymentSchema,

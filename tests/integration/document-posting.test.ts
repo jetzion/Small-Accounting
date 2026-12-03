@@ -72,6 +72,7 @@ beforeAll(async () => {
     "2026-03-01",
     billPaymentLines({
       amount: money("100"),
+      paidBefore: money("0"),
       paidFromAccountId: bank,
       items: [
         { expenseAccountId: operating, amount: money("200") },
