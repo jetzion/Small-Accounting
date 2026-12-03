@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 4 in progress (Phase 3 complete; 4.1 to 4.6 done; 4.7a security review done; 4.7c Vercel deploy and `DEPLOYMENT.md` done; next 4.7b backup and restore test).**
+Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Next: Phase 5.**
 
 ## Phase 1: Foundation
 

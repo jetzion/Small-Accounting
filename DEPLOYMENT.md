@@ -83,26 +83,43 @@ project, *Backup & Restore*). Check the window for the current plan there.
 
 **Manual export** (before risky changes, and monthly for a copy outside
 Neon). `pg_dump` runs from the Docker Postgres image, so no local install
-is needed:
+is needed. Only the `public` schema is the app's; `neon_auth` belongs to
+Neon and is left out, as are grants to Neon's roles:
 
 ```bash
-prod sh -c 'docker run --rm postgres:18-alpine pg_dump --format=custom --no-owner "$DATABASE_URL"' \
+prod sh -c 'docker run --rm postgres:18-alpine pg_dump --format=custom --no-owner --no-acl --schema=public "$DATABASE_URL"' \
   > backup-$(date +%F).dump
 ```
 
 Keep dumps out of the repository; they hold all the business's data.
 
-**Restore a dump** into an empty database. To check a dump locally, use the
-project's Docker database (`pnpm db:up`):
+**Restore a dump** into an empty database outside Neon, e.g. the project's
+Docker database (`pnpm db:up`). Neon tags columns with its own option
+`pg_attver`, which standard Postgres rejects, so those statements (one line
+each) are dropped on the way in:
 
 ```bash
 docker exec small-accounting-db-1 createdb -U postgres restore_check
-docker exec -i small-accounting-db-1 pg_restore -U postgres --no-owner -d restore_check < backup-YYYY-MM-DD.dump
+docker exec -i small-accounting-db-1 pg_restore --no-owner --clean --if-exists -f - < backup-YYYY-MM-DD.dump \
+  | grep -vE '^ALTER TABLE ONLY [^ ]+ ALTER COLUMN [^ ]+ SET \(pg_attver=[0-9]+\);$' \
+  | docker exec -i small-accounting-db-1 psql -U postgres -d restore_check -q -v ON_ERROR_STOP=1
 ```
 
-To restore production itself, first restore into a new Neon branch, check
-it, then point `DATABASE_URL` at it or use Neon's restore.
+To restore production itself, use Neon's restore (or restore into a new
+Neon branch, check it, then switch to it).
 
-**Integrity check** after a restore: the row counts of the main tables match
-the source, and the Balance Sheet on the restored copy balances and shows
-the same totals as production for the same date.
+**Integrity check** after a restore: `scripts/row-counts.sql` gives the row
+count of every table and the ledger's debits minus credits (0). Its output
+must be identical on the source and the copy, and the copy must have no
+schema drift:
+
+```bash
+prod sh -c 'docker run --rm -i postgres:18-alpine psql "$DATABASE_URL" -At -f -' < scripts/row-counts.sql > source.txt
+docker exec -i small-accounting-db-1 psql -U postgres -d restore_check -At -f - < scripts/row-counts.sql > copy.txt
+diff source.txt copy.txt && echo identical
+DATABASE_URL=postgresql://postgres:postgres@localhost:5442/restore_check \
+  pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script
+```
+
+Tested 2026-12-03 against production: 26 tables restored with identical
+counts, ledger balanced, no drift.
