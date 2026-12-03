@@ -1,0 +1,1 @@
+CREATE DATABASE small_accounting_test;

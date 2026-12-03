@@ -11,7 +11,7 @@ Status: **Phase 1 in progress.**
 | Step | Work | Verified by |
 | ---- | ---- | ----------- |
 | 1.1 ✓ | `git init`, Next.js app (TypeScript strict, Tailwind, ESLint), shadcn/ui, Vitest | App runs; `pnpm test` runs one sample test |
-| 1.2 | Local PostgreSQL (Docker), Prisma with `prisma.config.ts` and pg adapter, `src/lib/db.ts` | First migration applies; client connects |
+| 1.2 ✓ | Local PostgreSQL (Docker), Prisma with `prisma.config.ts` and pg adapter, `src/lib/db.ts` | Client connects (integration test); migrate CLI reaches DB. First migration is in 1.3 |
 | 1.3 | Ledger schema: `ledger_accounts`, `journal_entries`, `journal_entry_lines` + raw SQL checks and balance trigger | Integration test: unbalanced insert fails at commit |
 | 1.4 | Seed default chart of accounts | Seed is idempotent; accounts listed by test |
 | 1.5 | `money.ts` (Decimal helpers, cents rounding, pro rata split) | Unit tests incl. rounding remainder |
