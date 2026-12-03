@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { StatusBadge } from "@/components/invoices/status-badge";
+import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDate, today } from "@/lib/dates";
 import { prisma } from "@/lib/db";

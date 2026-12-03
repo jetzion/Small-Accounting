@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
-import { PaymentsSection } from "@/components/invoices/payments-section";
-import { StatusBadge } from "@/components/invoices/status-badge";
+import { StatusBadge } from "@/components/status-badge";
+import { PaymentsSection } from "@/components/payments/payments-section";
 import { formatDate, today, todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
@@ -12,6 +12,7 @@ import { requireSession } from "@/lib/session";
 import { amountPaid } from "@/modules/accounting/paid";
 import { invoiceStatus } from "@/modules/sales/invoice-math";
 import { getSettings } from "@/modules/settings/settings";
+import { recordPaymentAction, recordRefundAction, voidPaymentAction, voidRefundAction } from "../payment-actions";
 
 async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["params"] }) {
   await requireSession();
@@ -110,16 +111,24 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
         <dd className="text-right font-medium tabular-nums">{formatUSD(invoice.total)}</dd>
       </dl>
 
-      <PaymentsSection
-        invoiceId={invoice.id}
-        invoiceStatus={invoice.status}
-        balance={invoice.total.minus(paid)}
-        priorPaid={invoice.priorPaid}
-        payments={invoice.payments}
-        accounts={accounts}
-        defaultAccountId={defaultAccountId}
-        today={todayISO()}
-      />
+      {invoice.status !== "draft" && (
+        <PaymentsSection
+          direction="in"
+          canPay={invoice.status === "sent" && invoice.total.minus(paid).greaterThan(0)}
+          actions={{
+            record: recordPaymentAction.bind(null, id),
+            refund: (paymentId) => recordRefundAction.bind(null, id, paymentId),
+            voidPayment: (paymentId) => voidPaymentAction.bind(null, id, paymentId),
+            voidRefund: (refundId) => voidRefundAction.bind(null, id, refundId),
+          }}
+          balance={invoice.total.minus(paid)}
+          priorPaid={invoice.priorPaid}
+          payments={invoice.payments}
+          accounts={accounts}
+          defaultAccountId={defaultAccountId}
+          today={todayISO()}
+        />
+      )}
 
       {invoice.notes && <p className="whitespace-pre-line text-sm text-muted-foreground">{invoice.notes}</p>}
       {invoice.voidReason && <p className="text-sm text-destructive">Voided: {invoice.voidReason}</p>}

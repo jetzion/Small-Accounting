@@ -102,10 +102,10 @@ export async function openBill(db: PrismaClient, id: string, userId: string): Pr
   });
 }
 
-/** All bills, newest first, with vendor name. */
+/** All bills, newest first, with vendor name and payments. */
 export function listBills(db: PrismaClient) {
   return db.vendorBill.findMany({
-    include: { vendor: { select: { name: true } } },
+    include: { vendor: { select: { name: true } }, payments: { include: { refunds: true } } },
     orderBy: [{ billDate: "desc" }, { createdAt: "desc" }],
   });
 }

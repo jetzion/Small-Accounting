@@ -1,15 +1,12 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import {
-  recordPaymentAction,
-  recordRefundAction,
-  voidPaymentAction,
-  voidRefundAction,
-  type MoneyFormState,
-} from "@/app/(app)/invoices/payment-actions";
 import { Field, SelectField } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
+import type { MoneyFormState } from "@/lib/money-action";
+
+/** A server action bound to its record ids, as used with useActionState. */
+export type MoneyAction = (prev: MoneyFormState, formData: FormData) => Promise<MoneyFormState>;
 
 export interface AccountOption {
   id: string;
@@ -47,22 +44,40 @@ function Submit({ label, pending, state }: { label: string; pending: boolean; st
   );
 }
 
-const accountOptions = (accounts: AccountOption[]) => accounts.map((a) => ({ value: a.id, label: a.name }));
+function AccountSelect(props: { label: string; state: MoneyFormState; accounts: AccountOption[]; defaultAccountId: string }) {
+  return (
+    <SelectField
+      name="bankAccountId"
+      label={props.label}
+      defaultValue={props.state.values?.bankAccountId ?? props.defaultAccountId}
+      options={props.accounts.map((a) => ({ value: a.id, label: a.name }))}
+    />
+  );
+}
 
-export function RecordPaymentForm(props: { invoiceId: string; balance: string; today: string; accounts: AccountOption[]; defaultAccountId: string }) {
-  const [state, action, pending] = useActionState(recordPaymentAction.bind(null, props.invoiceId), INITIAL);
+export interface PaymentLabels {
+  /** "Deposit to" for money received, "Paid from" for money paid. */
+  paymentAccount: string;
+  /** Where refunded money left from or arrived in. */
+  refundAccount: string;
+}
+
+export function RecordPaymentForm(props: {
+  action: MoneyAction;
+  balance: string;
+  today: string;
+  accounts: AccountOption[];
+  defaultAccountId: string;
+  labels: PaymentLabels;
+}) {
+  const [state, action, pending] = useActionState(props.action, INITIAL);
   const field = useFieldProps(state);
   return (
     <form action={action} className="grid gap-4 rounded-lg border p-4 sm:grid-cols-3">
       <Field {...field("paymentDate", props.today)} label="Payment date" type="date" required />
       <Field {...field("amount", props.balance)} label="Amount" required />
       <SelectField name="method" label="Method" defaultValue={state.values?.method ?? "check"} options={METHODS} />
-      <SelectField
-        name="bankAccountId"
-        label="Deposit to"
-        defaultValue={state.values?.bankAccountId ?? props.defaultAccountId}
-        options={accountOptions(props.accounts)}
-      />
+      <AccountSelect label={props.labels.paymentAccount} state={state} accounts={props.accounts} defaultAccountId={props.defaultAccountId} />
       <Field {...field("reference")} label="Reference (check no., etc.)" />
       <Field {...field("notes")} label="Notes" />
       <Submit label="Record payment" pending={pending} state={state} />
@@ -70,26 +85,21 @@ export function RecordPaymentForm(props: { invoiceId: string; balance: string; t
   );
 }
 
-function RefundForm(props: { invoiceId: string; paymentId: string; refundable: string; today: string; accounts: AccountOption[]; defaultAccountId: string }) {
-  const [state, action, pending] = useActionState(recordRefundAction.bind(null, props.invoiceId, props.paymentId), INITIAL);
+function RefundForm(props: { action: MoneyAction; refundable: string; today: string; accounts: AccountOption[]; defaultAccountId: string; label: string }) {
+  const [state, action, pending] = useActionState(props.action, INITIAL);
   const field = useFieldProps(state);
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-4">
       <Field {...field("refundDate", props.today)} label="Refund date" type="date" required />
       <Field {...field("amount", props.refundable)} label="Amount" required />
-      <SelectField
-        name="bankAccountId"
-        label="Paid from"
-        defaultValue={state.values?.bankAccountId ?? props.defaultAccountId}
-        options={accountOptions(props.accounts)}
-      />
+      <AccountSelect label={props.label} state={state} accounts={props.accounts} defaultAccountId={props.defaultAccountId} />
       <Field {...field("reason")} label="Reason" required />
       <Submit label="Record refund" pending={pending} state={state} />
     </form>
   );
 }
 
-function VoidForm({ action: boundAction, today, label }: { action: (prev: MoneyFormState, formData: FormData) => Promise<MoneyFormState>; today: string; label: string }) {
+function VoidForm({ action: boundAction, today, label }: { action: MoneyAction; today: string; label: string }) {
   const [state, action, pending] = useActionState(boundAction, INITIAL);
   const field = useFieldProps(state);
   return (
@@ -103,13 +113,14 @@ function VoidForm({ action: boundAction, today, label }: { action: (prev: MoneyF
 
 /** Refund and Void buttons for one payment, each opening its form below. */
 export function PaymentRowActions(props: {
-  invoiceId: string;
-  paymentId: string;
+  refundAction: MoneyAction;
+  voidAction: MoneyAction;
   refundable: string;
   canRefund: boolean;
   today: string;
   accounts: AccountOption[];
   defaultAccountId: string;
+  refundAccountLabel: string;
 }) {
   const [open, setOpen] = useState<"refund" | "void" | null>(null);
   const toggle = (form: "refund" | "void") => setOpen((o) => (o === form ? null : form));
@@ -125,22 +136,29 @@ export function PaymentRowActions(props: {
           Void payment
         </Button>
       </div>
-      {open === "refund" && <RefundForm {...props} />}
-      {open === "void" && (
-        <VoidForm action={voidPaymentAction.bind(null, props.invoiceId, props.paymentId)} today={props.today} label="Void payment" />
+      {open === "refund" && (
+        <RefundForm
+          action={props.refundAction}
+          refundable={props.refundable}
+          today={props.today}
+          accounts={props.accounts}
+          defaultAccountId={props.defaultAccountId}
+          label={props.refundAccountLabel}
+        />
       )}
+      {open === "void" && <VoidForm action={props.voidAction} today={props.today} label="Void payment" />}
     </div>
   );
 }
 
-export function RefundRowActions({ invoiceId, refundId, today }: { invoiceId: string; refundId: string; today: string }) {
+export function RefundRowActions({ voidAction, today }: { voidAction: MoneyAction; today: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-3">
       <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setOpen((o) => !o)}>
         Void refund
       </Button>
-      {open && <VoidForm action={voidRefundAction.bind(null, invoiceId, refundId)} today={today} label="Void refund" />}
+      {open && <VoidForm action={voidAction} today={today} label="Void refund" />}
     </div>
   );
 }
