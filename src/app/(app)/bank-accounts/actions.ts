@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 import { submittedValues } from "@/lib/form";
 import { requireSession } from "@/lib/session";
 import { LedgerError } from "@/modules/accounting/engine";
-import { bankAccountSchema, createBankAccount } from "@/modules/banking/accounts";
+import { BankAccountError, bankAccountDetailsSchema, bankAccountSchema, createBankAccount, setBankAccountActive, updateBankAccount } from "@/modules/banking/accounts";
 
 export interface SaveBankAccountState {
   fieldErrors?: FieldErrors;
@@ -28,4 +28,32 @@ export async function saveBankAccount(_prev: SaveBankAccountState, formData: For
     throw e;
   }
   redirect("/bank-accounts");
+}
+
+/** Save an account's name, institution, and description, then show it. */
+export async function updateBankAccountAction(id: string, _prev: SaveBankAccountState, formData: FormData): Promise<SaveBankAccountState> {
+  const { user } = await requireSession();
+  const accountId = z.uuid().parse(id);
+  const values = submittedValues(formData);
+  const parsed = bankAccountDetailsSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  await updateBankAccount(prisma, accountId, parsed.data, user.id);
+  redirect(`/bank-accounts/${accountId}`);
+}
+
+export interface BankAccountActionState {
+  error?: string;
+}
+
+/** Deactivate or reactivate an account. Refused for the default deposit account. */
+export async function setBankAccountActiveAction(id: string, isActive: boolean): Promise<BankAccountActionState> {
+  const { user } = await requireSession();
+  const accountId = z.uuid().parse(id);
+  try {
+    await setBankAccountActive(prisma, accountId, isActive, user.id);
+  } catch (e) {
+    if (e instanceof BankAccountError) return { error: e.message };
+    throw e;
+  }
+  redirect(`/bank-accounts/${accountId}`);
 }

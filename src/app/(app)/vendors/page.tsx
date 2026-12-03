@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { SearchBox } from "@/components/forms/search-box";
 import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
@@ -7,15 +8,21 @@ import { listVendors } from "@/modules/purchases/vendors";
 
 async function VendorList({ searchParams }: { searchParams: PageProps<"/vendors">["searchParams"] }) {
   await requireSession();
-  const showArchived = (await searchParams).archived === "1";
-  const vendors = await listVendors(prisma, { includeArchived: showArchived });
+  const params = await searchParams;
+  const showArchived = params.archived === "1";
+  const q = typeof params.q === "string" ? params.q.trim() : "";
+  const vendors = await listVendors(prisma, { includeArchived: showArchived, q: q || undefined });
+  const toggle = new URLSearchParams({ ...(showArchived ? {} : { archived: "1" }), ...(q ? { q } : {}) });
   return (
     <>
-      <Link href={showArchived ? "/vendors" : "/vendors?archived=1"} className="text-sm text-muted-foreground underline">
-        {showArchived ? "Hide archived" : "Show archived"}
-      </Link>
+      <div className="flex max-w-4xl items-center justify-between gap-4">
+        <SearchBox path="/vendors" q={q} keep={showArchived ? { archived: "1" } : {}} placeholder="Name, contact, email, or phone" />
+        <Link href={`/vendors?${toggle}`} className="text-sm text-muted-foreground underline">
+          {showArchived ? "Hide archived" : "Show archived"}
+        </Link>
+      </div>
       {vendors.length === 0 ? (
-        <p className="text-muted-foreground">No vendors yet.</p>
+        <p className="text-muted-foreground">{q ? "No vendors match your search." : "No vendors yet."}</p>
       ) : (
         <table className="w-full max-w-4xl text-sm">
           <thead className="border-b text-left text-muted-foreground">
