@@ -20,3 +20,10 @@ export const termsDays = z.coerce.number().int("Enter whole days.").min(0).max(3
 
 /** Optional payment terms: empty means "use the default". Not a union, so errors keep their own message. */
 export const optionalTermsDays = z.preprocess((v) => (v === "" ? null : v), termsDays.nullable());
+
+/** Calendar date from an <input type="date">, as UTC midnight. */
+export const isoDate = z.iso.date("Enter a date.").transform((v) => new Date(v));
+
+/** Non-negative decimal text with up to `places` decimals, e.g. "1250.50". Kept as a string for exact money. */
+export const decimalText = (places: number, message: string) =>
+  z.string().trim().regex(new RegExp(`^\\d{1,13}(\\.\\d{1,${places}})?$`), message);

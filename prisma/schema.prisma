@@ -284,7 +284,66 @@ model Customer {
   archivedAt     DateTime?    @map("archived_at")
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
+  invoices       Invoice[]
 
   @@index([name])
   @@map("customers")
+}
+
+enum InvoiceStatus {
+  draft
+  sent
+  void
+}
+
+/// Subledger document: never posts. Partially paid, paid, and overdue are derived.
+model Invoice {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  /// Assigned when sent; drafts have none.
+  number      String?       @unique
+  customerId  String        @map("customer_id") @db.Uuid
+  customer    Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  invoiceDate DateTime      @map("invoice_date") @db.Date
+  dueDate     DateTime      @map("due_date") @db.Date
+  description String?
+  discount    Decimal       @default(0) @db.Decimal(19, 4)
+  /// Sum of item amounts minus discount.
+  total       Decimal       @db.Decimal(19, 4)
+  /// Paid before go-live (imported open invoices). Never posted.
+  priorPaid   Decimal       @default(0) @map("prior_paid") @db.Decimal(19, 4)
+  status      InvoiceStatus @default(draft)
+  sentAt      DateTime?     @map("sent_at")
+  voidedAt    DateTime?     @map("voided_at")
+  voidReason  String?       @map("void_reason")
+  notes       String?
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  items       InvoiceItem[]
+
+  @@index([customerId])
+  @@index([dueDate])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  invoiceId   String  @map("invoice_id") @db.Uuid
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  position    Int
+  description String
+  quantity    Decimal @db.Decimal(19, 4)
+  unitPrice   Decimal @map("unit_price") @db.Decimal(19, 4)
+  /// quantity x unit price, rounded to cents.
+  amount      Decimal @db.Decimal(19, 4)
+
+  @@unique([invoiceId, position])
+  @@map("invoice_items")
+}
+
+/// Next invoice number per year, advanced atomically when an invoice is sent.
+model InvoiceSequence {
+  year       Int @id
+  nextNumber Int @map("next_number")
+
+  @@map("invoice_sequences")
 }

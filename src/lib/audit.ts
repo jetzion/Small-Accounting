@@ -1,6 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 
-export type AuditAction = "create" | "update" | "void";
+export type AuditAction = "create" | "update" | "delete" | "void";
 
 export interface AuditEntry {
   userId: string;
