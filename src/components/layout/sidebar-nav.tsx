@@ -14,6 +14,7 @@ const NAV = [
   { href: "/expenses", label: "Expenses" },
   { href: "/categories", label: "Categories" },
   { href: "/bank-accounts", label: "Bank accounts" },
+  { href: "/transactions", label: "Transactions" },
   { href: "/settings", label: "Settings" },
 ];
 
