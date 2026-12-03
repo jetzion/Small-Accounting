@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 2 in progress (2.1 customers, 2.2 invoices, 2.3 customer payments done).**
+Status: **Phase 2 in progress (2.1-2.4 done: customers, invoices, customer payments, invoice PDF).**
 
 ## Phase 1: Foundation
 
@@ -36,7 +36,8 @@ refund rules are tested at the rule level here and end-to-end in Phase 2.
 2. Invoices: drafts, items, discount, numbering (`INV-YYYY-0001`), send,
    void; derived status and balance.
 3. Customer payments and refunds (posting).
-4. Invoice PDF (`@react-pdf/renderer`) with logo, footer, instructions.
+4. Invoice PDF (`@react-pdf/renderer`) with footer and payment instructions;
+   logo added with file storage in Phase 5.
 5. Vendors CRUD + archive.
 6. Expense category import (CSV/XLSX preview, mapping, validation) —
    needed before bills can be categorized.

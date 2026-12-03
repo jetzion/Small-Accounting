@@ -37,6 +37,9 @@ export function InvoiceActions({ id, status }: { id: string; status: "draft" | "
             </form>
           </>
         )}
+        <a href={`/invoices/${id}/pdf`} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
+          PDF
+        </a>
         <form action={duplicateInvoiceAction.bind(null, id)}>
           <Button type="submit" variant="outline">
             Duplicate
