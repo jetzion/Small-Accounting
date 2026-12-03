@@ -78,7 +78,7 @@ accounts; `credit_card` and `loan` map to `LIABILITY`.
 
 | Table                | Key columns |
 | -------------------- | ----------- |
-| `expense_categories` | name, parent_id (null), description, ledger_account_id (must be `EXPENSE`), is_active. Unique (parent_id, name). |
+| `expense_categories` | name, parent_id (null), description, ledger_account_id (must be `EXPENSE`), is_active. Two levels only. Unique (parent_id, name) NULLS NOT DISTINCT, so top-level names are unique too; the service also refuses names differing only in case. Never deleted. |
 
 ### Sales side
 

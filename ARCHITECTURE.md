@@ -98,7 +98,7 @@ checked against current docs (Context7) before use.
 | Forms          | Native forms + `useActionState`, Zod on the server; React Hook Form only where a form needs it (e.g. invoice lines) |
 | Charts         | Recharts (via shadcn/ui chart)                  |
 | Invoice PDF    | `@react-pdf/renderer`, rendered server-side     |
-| CSV / XLSX     | `papaparse`, `exceljs` (category import)        |
+| CSV / XLSX     | `papaparse`, `read-excel-file` (category import) |
 | Files          | Vercel Blob, private (Phase 5)                  |
 | Receipt AI     | OpenRouter vision model, JSON output (Phase 5)  |
 | Tests          | Vitest (unit, integration), Playwright (E2E)    |
