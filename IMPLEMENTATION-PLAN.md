@@ -15,7 +15,7 @@ Status: **Phase 1 in progress.**
 | 1.3 ✓ | Ledger schema: `ledger_accounts`, `journal_entries`, `journal_entry_lines` + raw SQL checks and balance trigger | Integration test: unbalanced insert fails at commit |
 | 1.4 ✓ | Seed default chart of accounts | Seed is idempotent; accounts listed by test |
 | 1.5 ✓ | `money.ts` (Decimal helpers, cents rounding, pro rata split) | Unit tests incl. rounding remainder |
-| 1.6 | Engine: `post()`, `reverse()`, closed-period check, double-post guard | Unit + integration tests |
+| 1.6 ✓ | Engine: `post()`, `reverse()`, closed-period check, double-post guard; minimal `business_settings` (closing date only) | Integration tests |
 | 1.7 | `bank_accounts` + opening balance posting | Test: Balance Sheet equation holds |
 | 1.8 | `manual_transactions` posting rules (transfer, loan, owner, card payment, other income) | Tests per PRD 12.1 rows |
 | 1.9 | Minimal reporting functions: trial balance, P&L, Balance Sheet (no UI) | Tests: P&L and BS on a scripted scenario |

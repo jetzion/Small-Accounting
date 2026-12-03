@@ -12,7 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d",
-    "db:migrate": "prisma migrate dev && prisma generate"
+    "db:migrate": "sh -c 'prisma migrate dev \"$@\" && prisma generate' --"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

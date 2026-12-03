@@ -8,6 +8,19 @@ datasource db {
 }
 
 // ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+
+/// Single row (id 1). Profile and invoice fields are added in step 1.11.
+model BusinessSettings {
+  id                 Int       @id @default(1)
+  booksClosedThrough DateTime? @map("books_closed_through") @db.Date
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@map("business_settings")
+}
+
+// ---------------------------------------------------------------------------
 // Ledger
 // Constraints Prisma cannot express (line CHECKs, one original posting per
 // source, the deferred balance trigger) live in the ledger migration SQL.

@@ -4,7 +4,7 @@ import { createPrismaClient } from "@/lib/db";
 /** Prisma client connected to the test database. */
 export const testDb = createPrismaClient(process.env.TEST_DATABASE_URL!);
 
-/** Remove all ledger rows so each test starts clean. */
+/** Remove all ledger and settings rows so each test starts clean. */
 export async function resetLedger() {
-  await testDb.$executeRaw`TRUNCATE journal_entry_lines, journal_entries, ledger_accounts`;
+  await testDb.$executeRaw`TRUNCATE journal_entry_lines, journal_entries, ledger_accounts, business_settings`;
 }

@@ -1,0 +1,104 @@
+import type { JournalEntry, JournalSourceType, Prisma } from "@/generated/prisma/client";
+import { Decimal, sum } from "@/lib/money";
+
+/** Prisma client inside an interactive transaction. */
+export type Tx = Prisma.TransactionClient;
+
+export interface PostingLine {
+  accountId: string;
+  debit?: Decimal;
+  credit?: Decimal;
+}
+
+export interface PostingInput {
+  /** Cash date, as UTC midnight (e.g. `new Date("2026-01-15")`). */
+  date: Date;
+  memo: string;
+  sourceType: JournalSourceType;
+  sourceId: string;
+  lines: PostingLine[];
+}
+
+/** A posting rule was violated. The message is safe to show to the user. */
+export class LedgerError extends Error {
+  name = "LedgerError";
+}
+
+const ZERO = new Decimal(0);
+
+/** Check line shapes and that debits equal credits. */
+export function validateLines(lines: PostingLine[]): void {
+  if (lines.length < 2) throw new LedgerError("A journal entry needs at least two lines.");
+  for (const { debit = ZERO, credit = ZERO } of lines) {
+    if (debit.isNegative() || credit.isNegative()) throw new LedgerError("Line amounts cannot be negative.");
+    if (debit.isZero() === credit.isZero()) throw new LedgerError("Each line must have either a debit or a credit.");
+  }
+  const debits = sum(lines.map((l) => l.debit ?? ZERO));
+  const credits = sum(lines.map((l) => l.credit ?? ZERO));
+  if (!debits.equals(credits)) {
+    throw new LedgerError(`Debits ${debits.toFixed(2)} do not equal credits ${credits.toFixed(2)}.`);
+  }
+}
+
+async function assertPeriodOpen(tx: Tx, date: Date): Promise<void> {
+  const settings = await tx.businessSettings.findUnique({ where: { id: 1 } });
+  const closed = settings?.booksClosedThrough;
+  if (closed && date.getTime() <= closed.getTime()) {
+    throw new LedgerError(`Books are closed through ${closed.toISOString().slice(0, 10)}.`);
+  }
+}
+
+/** Post a balanced journal entry. The only writer of journal entries. */
+export async function post(tx: Tx, input: PostingInput): Promise<JournalEntry> {
+  validateLines(input.lines);
+  await assertPeriodOpen(tx, input.date);
+
+  const existing = await tx.journalEntry.findFirst({
+    where: { sourceType: input.sourceType, sourceId: input.sourceId, reversesId: null },
+  });
+  if (existing) throw new LedgerError("This record has already been posted.");
+
+  return tx.journalEntry.create({
+    data: {
+      date: input.date,
+      memo: input.memo,
+      sourceType: input.sourceType,
+      sourceId: input.sourceId,
+      lines: {
+        create: input.lines.map((l) => ({
+          ledgerAccountId: l.accountId,
+          debit: l.debit ?? ZERO,
+          credit: l.credit ?? ZERO,
+        })),
+      },
+    },
+  });
+}
+
+/** Post the mirror image of an entry, dated `date`, linked to the original. */
+export async function reverse(tx: Tx, entryId: string, date: Date, reason: string): Promise<JournalEntry> {
+  const original = await tx.journalEntry.findUniqueOrThrow({
+    where: { id: entryId },
+    include: { lines: true, reversedBy: true },
+  });
+  if (original.reversedBy) throw new LedgerError("This entry has already been reversed.");
+  if (original.reversesId) throw new LedgerError("A reversal entry cannot itself be reversed.");
+  await assertPeriodOpen(tx, date);
+
+  return tx.journalEntry.create({
+    data: {
+      date,
+      memo: `Reversal: ${reason}`,
+      sourceType: original.sourceType,
+      sourceId: original.sourceId,
+      reversesId: original.id,
+      lines: {
+        create: original.lines.map((l) => ({
+          ledgerAccountId: l.ledgerAccountId,
+          debit: l.credit,
+          credit: l.debit,
+        })),
+      },
+    },
+  });
+}
