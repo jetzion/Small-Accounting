@@ -17,7 +17,7 @@ Status: **Phase 1 in progress.**
 | 1.5 ✓ | `money.ts` (Decimal helpers, cents rounding, pro rata split) | Unit tests incl. rounding remainder |
 | 1.6 ✓ | Engine: `post()`, `reverse()`, closed-period check, double-post guard; minimal `business_settings` (closing date only) | Integration tests |
 | 1.7 ✓ | `bank_accounts` + opening balance posting | Test: Balance Sheet equation holds |
-| 1.8 | `manual_transactions` posting rules (transfer, loan, owner, card payment, other income) | Tests per PRD 12.1 rows |
+| 1.8 ✓ | `manual_transactions` posting rules (transfer, loan, owner, card payment, other income) | Tests per PRD 12.1 rows |
 | 1.9 | Minimal reporting functions: trial balance, P&L, Balance Sheet (no UI) | Tests: P&L and BS on a scripted scenario |
 | 1.10 | Better Auth (email/password), first-run sign-up page that locks after the first user, login page, `proxy.ts` route protection | First sign-up works, second is rejected; unauthenticated requests redirected |
 | 1.11 | App shell (sidebar, top bar), business settings page, `audit_logs` + `audit.ts` | Settings save and are audited |

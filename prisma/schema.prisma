@@ -73,20 +73,54 @@ enum BankAccountKind {
 }
 
 model BankAccount {
-  id                 String          @id @default(uuid(7)) @db.Uuid
-  ledgerAccountId    String          @unique @map("ledger_account_id") @db.Uuid
-  ledgerAccount      LedgerAccount   @relation(fields: [ledgerAccountId], references: [id], onDelete: Restrict)
+  id                 String              @id @default(uuid(7)) @db.Uuid
+  ledgerAccountId    String              @unique @map("ledger_account_id") @db.Uuid
+  ledgerAccount      LedgerAccount       @relation(fields: [ledgerAccountId], references: [id], onDelete: Restrict)
   name               String
   kind               BankAccountKind
   institution        String?
   description        String?
-  openingBalance     Decimal         @default(0) @map("opening_balance") @db.Decimal(19, 4)
-  openingBalanceDate DateTime        @map("opening_balance_date") @db.Date
-  isActive           Boolean         @default(true) @map("is_active")
-  createdAt          DateTime        @default(now()) @map("created_at")
-  updatedAt          DateTime        @updatedAt @map("updated_at")
+  openingBalance     Decimal             @default(0) @map("opening_balance") @db.Decimal(19, 4)
+  openingBalanceDate DateTime            @map("opening_balance_date") @db.Date
+  isActive           Boolean             @default(true) @map("is_active")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+  outgoing           ManualTransaction[] @relation("FromAccount")
+  incoming           ManualTransaction[] @relation("ToAccount")
 
   @@map("bank_accounts")
+}
+
+enum ManualTransactionType {
+  transfer
+  card_payment
+  loan_received
+  loan_payment
+  owner_contribution
+  owner_distribution
+  other_income
+}
+
+/// Cash movements that are not invoices, bills, or expenses.
+model ManualTransaction {
+  id                String                @id @default(uuid(7)) @db.Uuid
+  type              ManualTransactionType
+  txnDate           DateTime              @map("txn_date") @db.Date
+  /// Total cash moved. For loan_payment this includes the interest.
+  amount            Decimal               @db.Decimal(19, 4)
+  interestAmount    Decimal               @default(0) @map("interest_amount") @db.Decimal(19, 4)
+  fromBankAccountId String?               @map("from_bank_account_id") @db.Uuid
+  fromBankAccount   BankAccount?          @relation("FromAccount", fields: [fromBankAccountId], references: [id], onDelete: Restrict)
+  toBankAccountId   String?               @map("to_bank_account_id") @db.Uuid
+  toBankAccount     BankAccount?          @relation("ToAccount", fields: [toBankAccountId], references: [id], onDelete: Restrict)
+  memo              String?
+  voidedAt          DateTime?             @map("voided_at")
+  voidReason        String?               @map("void_reason")
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+
+  @@index([txnDate])
+  @@map("manual_transactions")
 }
 
 model JournalEntry {
