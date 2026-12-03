@@ -2,13 +2,14 @@ import { Suspense } from "react";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
+import { DEPOSIT_KINDS } from "@/modules/banking/kinds";
 import { getSettings } from "@/modules/settings/settings";
 
 async function SettingsLoader() {
   await requireSession();
   const settings = await getSettings(prisma);
   const bankAccounts = await prisma.bankAccount.findMany({
-    where: { isActive: true, kind: { in: ["checking", "savings", "cash", "other"] } },
+    where: { isActive: true, kind: { in: DEPOSIT_KINDS } },
     select: { id: true, name: true },
     orderBy: { name: "asc" },
   });

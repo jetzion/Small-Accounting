@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 3 in progress (Phase 2 complete; 3.1 expenses done, with screens and vendor refunds; next 3.2 bank account management).**
+Status: **Phase 3 in progress (Phase 2 complete; 3.1 expenses done; 3.2a account balances, history, and search logic done, next 3.2b screens).**
 
 ## Phase 1: Foundation
 

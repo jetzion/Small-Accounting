@@ -4,7 +4,7 @@ import { money } from "@/lib/money";
 import { vendorRefundLines } from "@/modules/accounting/document-rules";
 import { post, reverse, type Tx } from "@/modules/accounting/engine";
 import { refundable } from "@/modules/accounting/paid";
-import { PAYING_KINDS } from "@/modules/banking/accounts";
+import { PAYING_KINDS } from "@/modules/banking/kinds";
 import type { BillVoidInput, VendorRefundInput } from "./bill-payments";
 import { ExpenseError, lockExpense } from "./expenses";
 

@@ -5,7 +5,7 @@ import { decimalText, isoDate, optionalText } from "@/lib/form";
 import { money } from "@/lib/money";
 import { billPaymentLines, billRefundLines } from "@/modules/accounting/document-rules";
 import { post, reverse, type Tx } from "@/modules/accounting/engine";
-import { PAYING_KINDS } from "@/modules/banking/accounts";
+import { PAYING_KINDS } from "@/modules/banking/kinds";
 import { amountPaid, refundable } from "@/modules/accounting/paid";
 import { BillError } from "./bills";
 

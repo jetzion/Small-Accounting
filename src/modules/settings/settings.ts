@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { BusinessSettings, PrismaClient } from "@/generated/prisma/client";
 import { audit } from "@/lib/audit";
 import { optional, optionalText, termsDays } from "@/lib/form";
+import { DEPOSIT_KINDS } from "@/modules/banking/kinds";
 
 const SETTINGS_ID = 1;
 
@@ -36,9 +37,16 @@ export async function getSettings(db: Pick<PrismaClient, "businessSettings">): P
   return db.businessSettings.findUniqueOrThrow({ where: { id: SETTINGS_ID } });
 }
 
+/** A setting that refers to something it may not, e.g. an inactive default account. */
+export class SettingsError extends Error {}
+
 /** Save the settings and record the change in the audit log. */
 export async function updateSettings(db: PrismaClient, input: SettingsInput, userId: string): Promise<BusinessSettings> {
   return db.$transaction(async (tx) => {
+    if (input.defaultBankAccountId) {
+      const account = await tx.bankAccount.findUnique({ where: { id: input.defaultBankAccountId } });
+      if (!account || !account.isActive || !DEPOSIT_KINDS.includes(account.kind)) throw new SettingsError("Choose an active bank or cash account.");
+    }
     const before = await getSettings(tx);
     const after = await tx.businessSettings.update({ where: { id: SETTINGS_ID }, data: input });
     await audit(tx, { userId, action: "update", recordType: "business_settings", recordId: String(SETTINGS_ID), before, after });

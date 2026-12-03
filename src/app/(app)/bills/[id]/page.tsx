@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
 import { amountPaid } from "@/modules/accounting/paid";
-import { PAYING_KINDS } from "@/modules/banking/accounts";
+import { PAYING_KINDS } from "@/modules/banking/kinds";
 import { billStatus } from "@/modules/purchases/bill-math";
 import { getSettings } from "@/modules/settings/settings";
 import { recordBillPaymentAction, recordVendorRefundAction, voidBillPaymentAction, voidVendorRefundAction } from "../payment-actions";

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { submittedValues } from "@/lib/form";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
-import { settingsSchema, updateSettings } from "@/modules/settings/settings";
+import { SettingsError, settingsSchema, updateSettings } from "@/modules/settings/settings";
 
 export interface SaveSettingsState {
   status: "idle" | "saved" | "invalid";
@@ -19,6 +19,11 @@ export async function saveSettings(_prev: SaveSettingsState, formData: FormData)
   const parsed = settingsSchema.safeParse(Object.fromEntries(formData));
   const values = submittedValues(formData);
   if (!parsed.success) return { status: "invalid", fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
-  await updateSettings(prisma, parsed.data, user.id);
+  try {
+    await updateSettings(prisma, parsed.data, user.id);
+  } catch (e) {
+    if (e instanceof SettingsError) return { status: "invalid", fieldErrors: { defaultBankAccountId: [e.message] }, values };
+    throw e;
+  }
   return { status: "saved", values };
 }

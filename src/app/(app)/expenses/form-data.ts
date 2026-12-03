@@ -1,7 +1,7 @@
 import "server-only";
 import type { ExpenseOptions } from "@/components/expenses/expense-form";
 import { prisma } from "@/lib/db";
-import { PAYING_KINDS } from "@/modules/banking/accounts";
+import { PAYING_KINDS } from "@/modules/banking/kinds";
 import { listCategories } from "@/modules/purchases/categories";
 import { getSettings } from "@/modules/settings/settings";
 

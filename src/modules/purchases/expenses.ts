@@ -5,7 +5,7 @@ import { decimalText, isoDate, optional, optionalText } from "@/lib/form";
 import { money, type Decimal } from "@/lib/money";
 import { expenseLines } from "@/modules/accounting/document-rules";
 import { post, reverse, type Tx } from "@/modules/accounting/engine";
-import { PAYING_KINDS } from "@/modules/banking/accounts";
+import { PAYING_KINDS } from "@/modules/banking/kinds";
 
 /** A business rule refused the change, e.g. editing a posted expense. */
 export class ExpenseError extends Error {}

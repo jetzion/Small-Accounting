@@ -62,7 +62,7 @@ describe("business settings", () => {
   it("rejects a default bank account that does not exist", async () => {
     await expect(
       updateSettings(testDb, { ...form, defaultBankAccountId: crypto.randomUUID() }, userId),
-    ).rejects.toThrow(/Foreign key|default_bank_account_id/);
+    ).rejects.toThrow("Choose an active bank or cash account.");
     expect(await testDb.auditLog.count()).toBe(0);
   });
 });

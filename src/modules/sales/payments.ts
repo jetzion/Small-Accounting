@@ -6,6 +6,7 @@ import { money } from "@/lib/money";
 import { accountIdByKey } from "@/modules/accounting/chart";
 import { customerPaymentLines, customerRefundLines } from "@/modules/accounting/document-rules";
 import { post, reverse, type Tx } from "@/modules/accounting/engine";
+import { DEPOSIT_KINDS } from "@/modules/banking/kinds";
 import { amountPaid, refundable } from "@/modules/accounting/paid";
 import { InvoiceError } from "./invoices";
 
@@ -36,12 +37,9 @@ export type PaymentInput = z.output<typeof paymentSchema>;
 export type RefundInput = z.output<typeof refundSchema>;
 export type VoidInput = z.output<typeof voidSchema>;
 
-/** Accounts customer money can go into or come out of: not credit cards or loans. */
-const CASH_KINDS = ["checking", "savings", "cash", "other"] as const;
-
 async function cashAccount(tx: Tx, id: string) {
   const account = await tx.bankAccount.findUnique({ where: { id } });
-  if (!account || !account.isActive || !(CASH_KINDS as readonly string[]).includes(account.kind)) {
+  if (!account || !account.isActive || !DEPOSIT_KINDS.includes(account.kind)) {
     throw new InvoiceError("Choose an active bank or cash account.");
   }
   return account;

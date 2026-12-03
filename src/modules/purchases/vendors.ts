@@ -17,10 +17,14 @@ export const vendorSchema = z.object({
 
 export type VendorInput = z.output<typeof vendorSchema>;
 
-/** Active vendors by name; archived ones only when asked. */
-export function listVendors(db: PrismaClient, opts: { includeArchived?: boolean } = {}): Promise<Vendor[]> {
+/** Active vendors by name; archived ones only when asked. `q` matches name, contact, email, or phone. */
+export function listVendors(db: PrismaClient, opts: { includeArchived?: boolean; q?: string } = {}): Promise<Vendor[]> {
+  const has = (text: string) => ({ contains: text, mode: "insensitive" as const });
   return db.vendor.findMany({
-    where: opts.includeArchived ? {} : { archivedAt: null },
+    where: {
+      ...(opts.includeArchived ? {} : { archivedAt: null }),
+      ...(opts.q ? { OR: [{ name: has(opts.q) }, { contactName: has(opts.q) }, { email: has(opts.q) }, { phone: has(opts.q) }] } : {}),
+    },
     orderBy: { name: "asc" },
   });
 }

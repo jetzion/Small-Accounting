@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
 import { refundable } from "@/modules/accounting/paid";
-import { PAYING_KINDS } from "@/modules/banking/accounts";
+import { PAYING_KINDS } from "@/modules/banking/kinds";
 
 const METHOD_LABELS = { check: "Check", ach: "ACH", wire: "Wire", card: "Card", cash: "Cash", other: "Other" } as const;
 

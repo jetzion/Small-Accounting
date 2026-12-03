@@ -9,6 +9,7 @@ import { formatDate, today, todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
+import { DEPOSIT_KINDS } from "@/modules/banking/kinds";
 import { amountPaid } from "@/modules/accounting/paid";
 import { invoiceStatus } from "@/modules/sales/invoice-math";
 import { getSettings } from "@/modules/settings/settings";
@@ -33,7 +34,7 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
   const paid = amountPaid(invoice);
   const [accounts, settings] = await Promise.all([
     prisma.bankAccount.findMany({
-      where: { isActive: true, kind: { in: ["checking", "savings", "cash", "other"] } },
+      where: { isActive: true, kind: { in: DEPOSIT_KINDS } },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),

@@ -18,10 +18,14 @@ export const customerSchema = z.object({
 
 export type CustomerInput = z.output<typeof customerSchema>;
 
-/** Active customers by name; archived ones only when asked. */
-export function listCustomers(db: PrismaClient, opts: { includeArchived?: boolean } = {}): Promise<Customer[]> {
+/** Active customers by name; archived ones only when asked. `q` matches name, contact, email, or phone. */
+export function listCustomers(db: PrismaClient, opts: { includeArchived?: boolean; q?: string } = {}): Promise<Customer[]> {
+  const has = (text: string) => ({ contains: text, mode: "insensitive" as const });
   return db.customer.findMany({
-    where: opts.includeArchived ? {} : { archivedAt: null },
+    where: {
+      ...(opts.includeArchived ? {} : { archivedAt: null }),
+      ...(opts.q ? { OR: [{ name: has(opts.q) }, { contactName: has(opts.q) }, { email: has(opts.q) }, { phone: has(opts.q) }] } : {}),
+    },
     orderBy: { name: "asc" },
   });
 }

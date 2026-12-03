@@ -62,6 +62,7 @@ export function SettingsForm({ values, bankAccounts }: { values: SettingsValues;
               label="Default deposit account"
               defaultValue={state.values?.defaultBankAccountId ?? values.defaultBankAccountId}
               options={[{ value: "", label: "None" }, ...bankAccounts.map((a) => ({ value: a.id, label: a.name }))]}
+              errors={state.fieldErrors}
             />
           </div>
           <div className="sm:col-span-2">
