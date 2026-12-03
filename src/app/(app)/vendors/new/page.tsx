@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { VendorForm, EMPTY_CUSTOMER } from "@/components/vendors/vendor-form";
+import { VendorForm, EMPTY_VENDOR } from "@/components/vendors/vendor-form";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { getSettings } from "@/modules/settings/settings";
@@ -7,7 +7,7 @@ import { getSettings } from "@/modules/settings/settings";
 async function NewVendor() {
   await requireSession();
   const settings = await getSettings(prisma);
-  return <VendorForm id={null} values={EMPTY_CUSTOMER} defaultTermsDays={settings.defaultTermsDays} />;
+  return <VendorForm id={null} values={EMPTY_VENDOR} defaultTermsDays={settings.defaultTermsDays} />;
 }
 
 export default function NewVendorPage() {

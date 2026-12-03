@@ -17,7 +17,7 @@ export interface VendorValues {
   notes: string;
 }
 
-export const EMPTY_CUSTOMER: VendorValues = {
+export const EMPTY_VENDOR: VendorValues = {
   name: "",
   contactName: "",
   email: "",
