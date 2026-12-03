@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type { BankAccountKind } from "@/generated/prisma/client";
 import { seedChartOfAccounts } from "@/modules/accounting/chart";
-import { createBankAccount } from "@/modules/banking/accounts";
+import { bankAccountSchema, createBankAccount } from "@/modules/banking/accounts";
 import { money, sum } from "@/lib/money";
 import { createTestUser, resetDb, testDb } from "../test-db";
 
@@ -79,5 +79,23 @@ describe("createBankAccount", () => {
     await expect(open("Checking", "checking", "100")).rejects.toThrow(/closed/);
     expect(await testDb.bankAccount.count()).toBe(0);
     expect(await testDb.ledgerAccount.count({ where: { code: "1000" } })).toBe(0);
+  });
+});
+
+describe("bankAccountSchema", () => {
+  const form = (fields: Record<string, string>) =>
+    bankAccountSchema.safeParse({ name: "Checking", kind: "checking", institution: "", description: "", openingBalance: "", openingBalanceDate: "2026-01-01", ...fields });
+
+  it("reads a blank opening balance as 0 and allows a negative one", () => {
+    expect(form({}).data?.openingBalance.toFixed(2)).toBe("0.00");
+    expect(form({ openingBalance: "-25.50" }).data?.openingBalance.toFixed(2)).toBe("-25.50");
+    expect(form({}).data?.institution).toBeNull();
+  });
+
+  it("rejects a blank name, an unknown type, and malformed amounts", () => {
+    expect(form({ name: " " }).success).toBe(false);
+    expect(form({ kind: "brokerage" }).success).toBe(false);
+    expect(form({ openingBalance: "1,500" }).success).toBe(false);
+    expect(form({ openingBalance: "10.555" }).success).toBe(false);
   });
 });

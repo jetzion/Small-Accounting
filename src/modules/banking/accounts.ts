@@ -1,18 +1,35 @@
+import { z } from "zod";
 import type { AccountType, BankAccount, BankAccountKind, PrismaClient } from "@/generated/prisma/client";
 import { accountIdByKey } from "@/modules/accounting/chart";
 import { post, type PostingLine, type Tx } from "@/modules/accounting/engine";
 import { audit } from "@/lib/audit";
-import type { Decimal } from "@/lib/money";
+import { isoDate, optionalText } from "@/lib/form";
+import { money, type Decimal } from "@/lib/money";
 
 export interface NewBankAccount {
   name: string;
   kind: BankAccountKind;
-  institution?: string;
-  description?: string;
+  institution?: string | null;
+  description?: string | null;
   /** Asset kinds: money held. Credit card and loan: amount owed. Negative allowed (e.g. overdrawn). */
   openingBalance: Decimal;
   openingBalanceDate: Date;
 }
+
+/** New account form. The opening balance may be negative (e.g. an overdrawn account). */
+export const bankAccountSchema = z
+  .object({
+    name: z.string().trim().min(1, "Name is required.").max(100),
+    kind: z.enum(["checking", "savings", "cash", "credit_card", "loan", "other"], "Choose a type."),
+    institution: optionalText(100),
+    description: optionalText(500),
+    openingBalance: z.preprocess(
+      (v) => (v === "" ? "0" : v),
+      z.string().trim().regex(/^-?\d{1,13}(\.\d{1,2})?$/, "Enter an amount, e.g. 1500 or -25.50."),
+    ),
+    openingBalanceDate: isoDate,
+  })
+  .transform((v) => ({ ...v, openingBalance: money(v.openingBalance) }));
 
 /** Credit cards and loans are liabilities; everything else is an asset. */
 export function ledgerTypeFor(kind: BankAccountKind): AccountType {

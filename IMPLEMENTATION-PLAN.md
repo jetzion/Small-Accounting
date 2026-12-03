@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 2 in progress (2.1 customers, 2.2 invoices done).**
+Status: **Phase 2 in progress (2.1 customers, 2.2 invoices, 2.3 customer payments done).**
 
 ## Phase 1: Foundation
 
@@ -51,7 +51,9 @@ balance; numbering is unique under concurrent creation.
 
 1. Expenses: draft, post, void, duplicate, search/filter,
    duplicate-warning (vendor + date + amount).
-2. Bank account management UI with balances and history.
+2. Bank account management UI with balances and history. (A minimal list and
+   create page was pulled forward into step 2.3 so payments have a deposit
+   account.)
 3. Manual transaction forms (transfer, loan, owner, card payment, other
    income).
 4. Categories management (add, edit, deactivate).

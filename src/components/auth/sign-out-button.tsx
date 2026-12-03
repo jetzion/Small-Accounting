@@ -10,6 +10,8 @@ import { authClient } from "@/lib/auth-client";
 export function SignOutButton() {
   async function signOut() {
     await authClient.signOut();
+    // Deliberate full load (Next "Preserving UI state" guide, logout): clears hidden Activity pages.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/login");
   }
   return (

@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
+import { PaymentsSection } from "@/components/invoices/payments-section";
 import { StatusBadge } from "@/components/invoices/status-badge";
-import { formatDate, today } from "@/lib/dates";
+import { formatDate, today, todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
 import { amountPaid, invoiceStatus } from "@/modules/sales/invoice-math";
+import { getSettings } from "@/modules/settings/settings";
 
 async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["params"] }) {
   await requireSession();
@@ -19,11 +21,23 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
     include: {
       customer: true,
       items: { orderBy: { position: "asc" } },
-      payments: { include: { refunds: true }, orderBy: { paymentDate: "asc" } },
+      payments: {
+        include: { bankAccount: true, refunds: { include: { bankAccount: true }, orderBy: { refundDate: "asc" } } },
+        orderBy: [{ paymentDate: "asc" }, { createdAt: "asc" }],
+      },
     },
   });
   if (!invoice) notFound();
   const paid = amountPaid(invoice);
+  const [accounts, settings] = await Promise.all([
+    prisma.bankAccount.findMany({
+      where: { isActive: true, kind: { in: ["checking", "savings", "cash", "other"] } },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    getSettings(prisma),
+  ]);
+  const defaultAccountId = accounts.find((a) => a.id === settings.defaultBankAccountId)?.id ?? accounts[0]?.id ?? "";
   const subtotal = invoice.total.plus(invoice.discount);
 
   return (
@@ -94,6 +108,17 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
         <dt className="font-medium">Total</dt>
         <dd className="text-right font-medium tabular-nums">{formatUSD(invoice.total)}</dd>
       </dl>
+
+      <PaymentsSection
+        invoiceId={invoice.id}
+        invoiceStatus={invoice.status}
+        balance={invoice.total.minus(paid)}
+        priorPaid={invoice.priorPaid}
+        payments={invoice.payments}
+        accounts={accounts}
+        defaultAccountId={defaultAccountId}
+        today={todayISO()}
+      />
 
       {invoice.notes && <p className="whitespace-pre-line text-sm text-muted-foreground">{invoice.notes}</p>}
       {invoice.voidReason && <p className="text-sm text-destructive">Voided: {invoice.voidReason}</p>}
