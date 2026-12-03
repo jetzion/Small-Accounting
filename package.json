@@ -12,7 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev && prisma generate"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -40,7 +40,6 @@
     "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.15.0"

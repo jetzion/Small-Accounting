@@ -58,7 +58,7 @@ account opening balance) has exactly one journal entry, linked by
 | Table                 | Key columns |
 | --------------------- | ----------- |
 | `ledger_accounts`     | code (unique), name, type (`ASSET`, `LIABILITY`, `EQUITY`, `INCOME`, `EXPENSE`), system_key (unique, null; e.g. `business_revenue`), is_active. |
-| `journal_entries`     | date, memo, source_type, source_id, reverses_id (unique, null), created_by. |
+| `journal_entries`     | date, memo, source_type, source_id, reverses_id (unique, null), created_by (added with the user table in step 1.10). |
 | `journal_entry_lines` | journal_entry_id, ledger_account_id, debit, credit. |
 
 `system_key` lets the engine find fixed accounts (Business Revenue,

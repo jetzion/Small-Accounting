@@ -6,3 +6,72 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ---------------------------------------------------------------------------
+// Ledger
+// Constraints Prisma cannot express (line CHECKs, one original posting per
+// source, the deferred balance trigger) live in the ledger migration SQL.
+// ---------------------------------------------------------------------------
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum JournalSourceType {
+  opening_balance
+  customer_payment
+  customer_refund
+  vendor_payment
+  vendor_refund
+  expense
+  manual_transaction
+}
+
+model LedgerAccount {
+  id        String             @id @default(uuid(7)) @db.Uuid
+  code      String             @unique
+  name      String
+  type      AccountType
+  systemKey String?            @unique @map("system_key")
+  isActive  Boolean            @default(true) @map("is_active")
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  lines     JournalEntryLine[]
+
+  @@map("ledger_accounts")
+}
+
+model JournalEntry {
+  id         String             @id @default(uuid(7)) @db.Uuid
+  date       DateTime           @db.Date
+  memo       String
+  sourceType JournalSourceType  @map("source_type")
+  sourceId   String             @map("source_id") @db.Uuid
+  reversesId String?            @unique @map("reverses_id") @db.Uuid
+  reverses   JournalEntry?      @relation("Reversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy JournalEntry?      @relation("Reversal")
+  createdAt  DateTime           @default(now()) @map("created_at")
+  lines      JournalEntryLine[]
+
+  @@index([date])
+  @@index([sourceType, sourceId])
+  @@map("journal_entries")
+}
+
+model JournalEntryLine {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  journalEntryId  String        @map("journal_entry_id") @db.Uuid
+  journalEntry    JournalEntry  @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  ledgerAccountId String        @map("ledger_account_id") @db.Uuid
+  ledgerAccount   LedgerAccount @relation(fields: [ledgerAccountId], references: [id], onDelete: Restrict)
+  debit           Decimal       @default(0) @db.Decimal(19, 4)
+  credit          Decimal       @default(0) @db.Decimal(19, 4)
+
+  @@index([journalEntryId])
+  @@index([ledgerAccountId])
+  @@map("journal_entry_lines")
+}
