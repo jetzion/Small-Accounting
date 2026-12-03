@@ -54,6 +54,7 @@ const importSchema = z.object({
   table: z.array(z.array(z.string().max(1000)).max(200)).min(2).max(MAX_ROWS + 1),
   mapping: z.object({ name: column, parent: column, description: column, account: column }),
   defaultAccountId: z.uuid().nullable(),
+  hasHeader: z.boolean(),
 });
 
 /**
@@ -62,10 +63,10 @@ const importSchema = z.object({
  */
 export async function importCategoriesAction(input: z.input<typeof importSchema>): Promise<{ errors: ImportPlan["errors"] }> {
   const { user } = await requireSession();
-  const { table, mapping, defaultAccountId } = importSchema.parse(input);
+  const { table, mapping, defaultAccountId, hasHeader } = importSchema.parse(input);
   if (mapping.name === null) return { errors: [{ line: 1, message: "Choose the column with category names." }] };
   try {
-    const plan = await importCategories(prisma, table, mapping, defaultAccountId, user.id);
+    const plan = await importCategories(prisma, table, mapping, defaultAccountId, user.id, hasHeader);
     if (plan.errors.length) return { errors: plan.errors };
   } catch (e) {
     if (e instanceof CategoryError) return { errors: [{ line: 0, message: e.message }] };

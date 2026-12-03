@@ -45,10 +45,11 @@ export interface ImportPlan {
 const key = (parent: string | null, name: string) => `${(parent ?? "").toLowerCase()}/${name.toLowerCase()}`;
 
 /**
- * Check every data row and list what would be created. Parents named only
+ * Check every data row and list what would be created. Line numbers count from the
+ * file's first line; `hasHeader` false means row 0 is a blank added header. Parents named only
  * as a parent are added, mapped to their first child's account.
  */
-export function planImport(table: Table, mapping: Mapping, defaultAccountId: string | null, ctx: ImportContext): ImportPlan {
+export function planImport(table: Table, mapping: Mapping, defaultAccountId: string | null, ctx: ImportContext, hasHeader = true): ImportPlan {
   const cell = (row: string[], field: ImportField) => (mapping[field] === null ? "" : (row[mapping[field]] ?? ""));
   const accountFor = (text: string) =>
     ctx.accounts.find((a) => a.code === text || a.name.toLowerCase() === text.toLowerCase())?.id;
@@ -61,7 +62,7 @@ export function planImport(table: Table, mapping: Mapping, defaultAccountId: str
   const seen = new Map<string, number>();
 
   table.slice(1).forEach((row, i) => {
-    const line = i + 2;
+    const line = i + (hasHeader ? 2 : 1);
     const fail = (message: string) => errors.push({ line, message });
     if (IMPORT_FIELDS.every((f) => cell(row, f) === "")) return;
 

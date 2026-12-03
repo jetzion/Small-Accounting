@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withBlankHeader } from "@/lib/import-table";
 import { guessMapping, planImport, type ImportContext, type Mapping } from "@/modules/purchases/category-import";
 
 const ctx: ImportContext = {
@@ -74,5 +75,17 @@ describe("planImport", () => {
     ]);
     expect(errors.map((e) => e.line)).toEqual([3, 4]);
     expect(errors[0].message).toBe('"Fuel" is a subcategory, so it cannot be a parent.');
+  });
+});
+
+describe("a file without a header row", () => {
+  it("keeps its first row as a category and reports lines as they are in the file", () => {
+    const file = [["Bank Fees"], ["Supplies"], ["bank fees"]];
+    const table = withBlankHeader(file);
+    const mapping = guessMapping(table[0]);
+    expect(mapping.name).toBe(0);
+    const result = planImport(table, mapping, "acct-ops", ctx, false);
+    expect(result.categories.map((c) => [c.line, c.name])).toEqual([[1, "Bank Fees"], [2, "Supplies"]]);
+    expect(result.errors).toEqual([{ line: 3, message: "Duplicate of line 1." }]);
   });
 });

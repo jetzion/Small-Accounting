@@ -47,3 +47,6 @@ export interface ImportProblem {
   line: number;
   message: string;
 }
+
+/** A file read without a header row: add a blank one, so row 0 is still the header. */
+export const withBlankHeader = (rows: Table): Table => [rows[0].map(() => ""), ...rows];

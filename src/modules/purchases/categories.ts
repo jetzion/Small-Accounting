@@ -113,9 +113,9 @@ export async function setCategoryActive(db: PrismaClient, id: string, isActive: 
  * everything in one transaction. With any error, nothing is created and the
  * plan comes back with its errors.
  */
-export function importCategories(db: PrismaClient, table: Table, mapping: Mapping, defaultAccountId: string | null, userId: string): Promise<ImportPlan> {
+export function importCategories(db: PrismaClient, table: Table, mapping: Mapping, defaultAccountId: string | null, userId: string, hasHeader = true): Promise<ImportPlan> {
   return inTransaction(db, async (tx) => {
-    const plan = planImport(table, mapping, defaultAccountId, await importContext(tx));
+    const plan = planImport(table, mapping, defaultAccountId, await importContext(tx), hasHeader);
     if (plan.errors.length) return plan;
     const parentIds = new Map(
       (await tx.expenseCategory.findMany({ where: { parentId: null } })).map((c) => [c.name.toLowerCase(), c.id]),

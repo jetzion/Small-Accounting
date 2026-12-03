@@ -24,7 +24,7 @@ export function FilePicker({ onTable, error }: { onTable: (table: Table | null, 
   }
   return (
     <section className="flex flex-col gap-2">
-      <Label htmlFor="file">1. Choose a .csv or .xlsx file (first sheet, header row first)</Label>
+      <Label htmlFor="file">1. Choose a .csv or .xlsx file (first sheet is used)</Label>
       <input id="file" type="file" accept=".csv,.xlsx" onChange={onChange} className="text-sm" />
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -35,8 +35,9 @@ export function FilePicker({ onTable, error }: { onTable: (table: Table | null, 
   );
 }
 
-/** The first rows of the file, with line numbers and column letters. */
-export function SourcePreview({ table }: { table: Table }) {
+/** The first rows of the file, with line numbers and column letters. Without a header, row 0 is a blank added one and is not shown. */
+export function SourcePreview({ table, hasHeader = true }: { table: Table; hasHeader?: boolean }) {
+  const shown = hasHeader ? table : table.slice(1);
   return (
     <section className="flex flex-col gap-2">
       <h2 className="font-medium">
@@ -55,8 +56,8 @@ export function SourcePreview({ table }: { table: Table }) {
             </tr>
           </thead>
           <tbody>
-            {table.slice(0, SOURCE_ROWS).map((row, r) => (
-              <tr key={r} className={r === 0 ? "border-b font-medium" : "border-b"}>
+            {shown.slice(0, SOURCE_ROWS).map((row, r) => (
+              <tr key={r} className={r === 0 && hasHeader ? "border-b font-medium" : "border-b"}>
                 <td className="py-1 pr-4 text-muted-foreground">{r + 1}</td>
                 {table[0].map((_, i) => (
                   <td key={i} className="py-1 pr-4">
