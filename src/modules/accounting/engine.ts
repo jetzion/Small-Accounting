@@ -8,6 +8,8 @@ export interface PostingLine {
   accountId: string;
   debit?: Decimal;
   credit?: Decimal;
+  /** Expense category, on expense-account lines. */
+  categoryId?: string;
 }
 
 export interface PostingInput {
@@ -72,6 +74,7 @@ export async function post(tx: Tx, input: PostingInput): Promise<JournalEntry> {
           ledgerAccountId: l.accountId,
           debit: l.debit ?? ZERO,
           credit: l.credit ?? ZERO,
+          categoryId: l.categoryId,
         })),
       },
     },
@@ -107,6 +110,7 @@ export async function reverse(
           ledgerAccountId: l.ledgerAccountId,
           debit: l.credit,
           credit: l.debit,
+          categoryId: l.categoryId,
         })),
       },
     },

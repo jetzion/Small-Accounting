@@ -57,7 +57,7 @@ async function requireActive(tx: Tx, expense: { vendorId: string | null; categor
   if (!account || !account.isActive || !PAYING_KINDS.includes(account.kind)) {
     throw new ExpenseError("Choose an active bank, cash, or credit card account.");
   }
-  return { expenseAccountId: category.ledgerAccountId, paidFromAccountId: account.ledgerAccountId };
+  return { expenseAccountId: category.ledgerAccountId, categoryId: category.id, paidFromAccountId: account.ledgerAccountId };
 }
 
 /** Post a locked draft: the category's expense account is debited and the paying account credited on the expense date. */

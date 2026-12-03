@@ -58,6 +58,7 @@ changes to).
 | Money accounts: balances as of a date, history with running balance and record links, edit, deactivate (not the default), settings default must be an active bank or cash account; customer and vendor search | `bank-history.test.ts`, `settings.test.ts` |
 | Manual transactions for the forms: form parsing, interest limit, plain-language refusals, inactive accounts, concurrent void, list filters, history links | `manual-transactions.test.ts` |
 | Category deactivation: an inactive parent hides its subcategories from expenses, bills, and go-live import; a subcategory cannot be reactivated before its parent | `categories.test.ts` |
+| Expense category on ledger lines: expenses, vendor refunds, voids, and bill payments split by category within one account | `ledger-categories.test.ts` |
 | Invoices: totals, status, due date, drafts, numbering under concurrency, void, duplicate | `invoice-math.test.ts`, `invoices.test.ts` |
 | Customer payments and refunds: revenue, balance, limits, voids, concurrent overpayment, closed period | `customer-payments.test.ts` |
 | Invoice PDF: data and rendered text | `invoice-pdf.test.ts` |

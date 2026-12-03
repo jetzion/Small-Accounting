@@ -26,48 +26,57 @@ export function customerRefundLines(p: { amount: Decimal; paidFromAccountId: str
 }
 
 /** Expense paid from a bank, cash, or credit card account. */
-export function expenseLines(p: { amount: Decimal; expenseAccountId: string; paidFromAccountId: string }): PostingLine[] {
+export function expenseLines(p: { amount: Decimal; expenseAccountId: string; categoryId?: string; paidFromAccountId: string }): PostingLine[] {
   return [
-    { accountId: p.expenseAccountId, debit: p.amount },
+    { accountId: p.expenseAccountId, debit: p.amount, categoryId: p.categoryId },
     { accountId: p.paidFromAccountId, credit: p.amount },
   ];
 }
 
 /** Money returned by a vendor: reduces the original expense. */
-export function vendorRefundLines(p: { amount: Decimal; expenseAccountId: string; depositAccountId: string }): PostingLine[] {
+export function vendorRefundLines(p: { amount: Decimal; expenseAccountId: string; categoryId?: string; depositAccountId: string }): PostingLine[] {
   return [
     { accountId: p.depositAccountId, debit: p.amount },
-    { accountId: p.expenseAccountId, credit: p.amount },
+    { accountId: p.expenseAccountId, credit: p.amount, categoryId: p.categoryId },
   ];
 }
 
 export interface BillItemAccount {
   expenseAccountId: string;
+  categoryId?: string;
+  amount: Decimal;
+}
+
+interface Share {
+  accountId: string;
+  categoryId?: string;
   amount: Decimal;
 }
 
 /**
- * Each expense account's share of the bill between net paid `from` and `to`.
+ * Each expense account and category's share of the bill between net paid `from` and `to`.
  * Shares are cumulative pro-rata splits, so once the bill is fully paid every
  * account has received exactly its lines' total, whatever the payments were.
  */
-function sharesBetween(items: BillItemAccount[], from: Decimal, to: Decimal): Map<string, Decimal> {
+function sharesBetween(items: BillItemAccount[], from: Decimal, to: Decimal): Share[] {
   const amounts = items.map((i) => i.amount);
   const before = splitProRata(from, amounts);
   const after = splitProRata(to, amounts);
-  const shares = new Map<string, Decimal>();
+  const shares = new Map<string, Share>();
   items.forEach((item, i) => {
-    shares.set(item.expenseAccountId, (shares.get(item.expenseAccountId) ?? new Decimal(0)).plus(after[i].minus(before[i])));
+    const key = `${item.expenseAccountId}|${item.categoryId ?? ""}`;
+    const share = shares.get(key) ?? { accountId: item.expenseAccountId, categoryId: item.categoryId, amount: new Decimal(0) };
+    shares.set(key, { ...share, amount: share.amount.plus(after[i].minus(before[i])) });
   });
-  return shares;
+  return [...shares.values()];
 }
 
 /** Lines on `side`; a negative share (a one-cent rounding shift) goes on the other side. Zero shares are dropped. */
-function shareLines(shares: Map<string, Decimal>, side: "debit" | "credit"): PostingLine[] {
+function shareLines(shares: Share[], side: "debit" | "credit"): PostingLine[] {
   const other = side === "debit" ? "credit" : "debit";
-  return [...shares]
-    .filter(([, amount]) => !amount.isZero())
-    .map(([accountId, amount]) => ({ accountId, [amount.isNegative() ? other : side]: amount.abs() }));
+  return shares
+    .filter((s) => !s.amount.isZero())
+    .map(({ accountId, categoryId, amount }) => ({ accountId, categoryId, [amount.isNegative() ? other : side]: amount.abs() }));
 }
 
 /**

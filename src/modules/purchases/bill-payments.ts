@@ -62,7 +62,7 @@ async function lockBill(tx: Tx, billId: string) {
 type LockedBill = Awaited<ReturnType<typeof lockBill>>;
 
 /** Each line's current expense account (from its category) and amount. */
-const itemAccounts = (bill: LockedBill) => bill.items.map((i) => ({ expenseAccountId: i.category.ledgerAccountId, amount: i.amount }));
+const itemAccounts = (bill: LockedBill) => bill.items.map((i) => ({ expenseAccountId: i.category.ledgerAccountId, categoryId: i.categoryId, amount: i.amount }));
 
 const label = (bill: LockedBill) => (bill.billNumber ? `bill ${bill.billNumber}` : "bill");
 

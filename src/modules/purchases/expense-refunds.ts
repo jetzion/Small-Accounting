@@ -30,7 +30,7 @@ export async function recordExpenseRefund(db: PrismaClient, expenseId: string, i
       sourceType: "vendor_refund",
       sourceId: refund.id,
       createdById: userId,
-      lines: vendorRefundLines({ amount: value, expenseAccountId: category.ledgerAccountId, depositAccountId: deposit.ledgerAccountId }),
+      lines: vendorRefundLines({ amount: value, expenseAccountId: category.ledgerAccountId, categoryId: category.id, depositAccountId: deposit.ledgerAccountId }),
     });
     await audit(tx, { userId, action: "create", recordType: "vendor_refund", recordId: refund.id, after: refund });
     return refund;

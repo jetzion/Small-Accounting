@@ -59,7 +59,7 @@ account opening balance) has exactly one journal entry, linked by
 | --------------------- | ----------- |
 | `ledger_accounts`     | code (unique), name, type (`ASSET`, `LIABILITY`, `EQUITY`, `INCOME`, `EXPENSE`), system_key (unique, null; e.g. `business_revenue`), is_active. |
 | `journal_entries`     | date, memo, source_type, source_id, reverses_id (unique, null), created_by (user who posted it). |
-| `journal_entry_lines` | journal_entry_id, ledger_account_id, debit, credit. |
+| `journal_entry_lines` | journal_entry_id, ledger_account_id, debit, credit, category_id (expense category on expense-account lines, for reports; copied by reversals). |
 
 `system_key` lets the engine find fixed accounts (Business Revenue,
 Opening Balance Equity, Interest Expense, ...) without hardcoding ids.

@@ -164,16 +164,20 @@ model JournalEntry {
 }
 
 model JournalEntryLine {
-  id              String        @id @default(uuid(7)) @db.Uuid
-  journalEntryId  String        @map("journal_entry_id") @db.Uuid
-  journalEntry    JournalEntry  @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
-  ledgerAccountId String        @map("ledger_account_id") @db.Uuid
-  ledgerAccount   LedgerAccount @relation(fields: [ledgerAccountId], references: [id], onDelete: Restrict)
-  debit           Decimal       @default(0) @db.Decimal(19, 4)
-  credit          Decimal       @default(0) @db.Decimal(19, 4)
+  id              String           @id @default(uuid(7)) @db.Uuid
+  journalEntryId  String           @map("journal_entry_id") @db.Uuid
+  journalEntry    JournalEntry     @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  ledgerAccountId String           @map("ledger_account_id") @db.Uuid
+  ledgerAccount   LedgerAccount    @relation(fields: [ledgerAccountId], references: [id], onDelete: Restrict)
+  debit           Decimal          @default(0) @db.Decimal(19, 4)
+  credit          Decimal          @default(0) @db.Decimal(19, 4)
+  /// Expense category behind an expense-account line, for reports by category.
+  categoryId      String?          @map("category_id") @db.Uuid
+  category        ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 
   @@index([journalEntryId])
   @@index([ledgerAccountId])
+  @@index([categoryId])
   @@map("journal_entry_lines")
 }
 
@@ -434,20 +438,21 @@ model Vendor {
 /// Imported from the owner's list. Deactivated, never deleted, so past
 /// assignments keep their category. Two levels: a parent and its children.
 model ExpenseCategory {
-  id              String            @id @default(uuid(7)) @db.Uuid
+  id              String             @id @default(uuid(7)) @db.Uuid
   name            String
-  parentId        String?           @map("parent_id") @db.Uuid
-  parent          ExpenseCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children        ExpenseCategory[] @relation("CategoryTree")
+  parentId        String?            @map("parent_id") @db.Uuid
+  parent          ExpenseCategory?   @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children        ExpenseCategory[]  @relation("CategoryTree")
   description     String?
   /// Must be an EXPENSE account (checked in the service).
-  ledgerAccountId String            @map("ledger_account_id") @db.Uuid
-  ledgerAccount   LedgerAccount     @relation(fields: [ledgerAccountId], references: [id])
-  isActive        Boolean           @default(true) @map("is_active")
-  createdAt       DateTime          @default(now()) @map("created_at")
-  updatedAt       DateTime          @updatedAt @map("updated_at")
+  ledgerAccountId String             @map("ledger_account_id") @db.Uuid
+  ledgerAccount   LedgerAccount      @relation(fields: [ledgerAccountId], references: [id])
+  isActive        Boolean            @default(true) @map("is_active")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
   billItems       VendorBillItem[]
   expenses        Expense[]
+  ledgerLines     JournalEntryLine[]
 
   /// NULLS NOT DISTINCT is added in the migration SQL: top-level names are unique too.
   @@unique([parentId, name])

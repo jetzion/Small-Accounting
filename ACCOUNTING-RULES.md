@@ -73,6 +73,12 @@ rule, then `post`.
 
 Invoices, bills, and their line items: no entry.
 
+Expense-account lines from expenses, bill payments, and vendor refunds also
+record the expense category (`category_id`), so reports can show expenses by
+category while still summing the ledger. A bill payment's pro rata split is
+per account and category. Reversals copy the category. Lines with no category
+(e.g. loan interest) report as "Uncategorized".
+
 ## Bill payment allocation
 
 A payment is split across the bill's lines by each line's share of the
