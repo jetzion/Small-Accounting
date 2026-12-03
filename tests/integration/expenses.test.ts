@@ -1,0 +1,191 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import type { BankAccount } from "@/generated/prisma/client";
+import { money } from "@/lib/money";
+import { seedChartOfAccounts } from "@/modules/accounting/chart";
+import { LedgerError } from "@/modules/accounting/engine";
+import { createBankAccount } from "@/modules/banking/accounts";
+import { categorySchema, createCategory, setCategoryActive } from "@/modules/purchases/categories";
+import {
+  createExpense,
+  deleteDraftExpense,
+  duplicateExpense,
+  ExpenseError,
+  expenseSchema,
+  expenseVoidSchema,
+  listExpenses,
+  possibleDuplicates,
+  postExpense,
+  updateDraftExpense,
+  voidExpense,
+} from "@/modules/purchases/expenses";
+import { createVendor, setVendorArchived, vendorSchema } from "@/modules/purchases/vendors";
+import { balanceSheet, profitAndLoss } from "@/modules/reporting/reports";
+import { createTestUser, resetDb, testDb } from "../test-db";
+
+let userId: string;
+let checking: BankAccount;
+let visa: BankAccount;
+let loan: BankAccount;
+let vendorId: string;
+let travelId: string;
+let airfareId: string;
+let suppliesId: string;
+
+const d = (iso: string) => new Date(iso);
+const input = (over: Record<string, string> = {}) =>
+  expenseSchema.parse({
+    expenseDate: "2026-03-05",
+    vendorId,
+    description: "Printer paper",
+    categoryId: suppliesId,
+    amount: "120.50",
+    method: "card",
+    bankAccountId: checking.id,
+    reference: "",
+    notes: "",
+    ...over,
+  });
+const voiding = (date = "2026-03-20") => expenseVoidSchema.parse({ date, reason: "Entered twice" });
+
+/** Q1 2026 expenses by account code. */
+async function expensesByCode() {
+  const pl = await profitAndLoss(testDb, d("2026-01-01"), d("2026-03-31"));
+  return Object.fromEntries(pl.expenses.map((e) => [e.code, e.amount.toFixed(2)]));
+}
+
+beforeEach(async () => {
+  await resetDb();
+  userId = await createTestUser();
+  await seedChartOfAccounts(testDb);
+  const open = (name: string, kind: BankAccount["kind"]) =>
+    createBankAccount(testDb, { name, kind, openingBalance: money("0"), openingBalanceDate: d("2026-01-01") }, userId);
+  checking = await open("Checking", "checking");
+  visa = await open("Visa", "credit_card");
+  loan = await open("Truck loan", "loan");
+  vendorId = (await createVendor(testDb, vendorSchema.parse({ name: "Office Depot", contactName: "", email: "", phone: "", address: "", taxId: "", termsDays: "", notes: "" }), userId)).id;
+  const account = async (code: string) => (await testDb.ledgerAccount.findUniqueOrThrow({ where: { code } })).id;
+  const category = async (name: string, code: string, parentId = "") =>
+    (await createCategory(testDb, categorySchema.parse({ name, parentId, description: "", ledgerAccountId: await account(code) }), userId)).id;
+  suppliesId = await category("Supplies", "6000");
+  travelId = await category("Travel", "6300");
+  airfareId = await category("Airfare", "6300", travelId);
+});
+
+afterAll(() => testDb.$disconnect());
+
+describe("posting", () => {
+  it("a draft posts nothing; posting debits the category's account and credits the paying account on the expense date", async () => {
+    const draft = await createExpense(testDb, input(), false, userId);
+    expect([draft.status, draft.postedAt]).toEqual(["draft", null]);
+    expect(await testDb.journalEntry.count()).toBe(0);
+
+    const posted = await postExpense(testDb, draft.id, userId);
+    expect(posted.status).toBe("posted");
+    expect(await expensesByCode()).toEqual({ "6000": "120.50" });
+    const entry = await testDb.journalEntry.findFirstOrThrow({ where: { sourceType: "expense", sourceId: draft.id } });
+    expect(entry.date.toISOString().slice(0, 10)).toBe("2026-03-05");
+    await expect(postExpense(testDb, draft.id, userId)).rejects.toThrow("already posted");
+  });
+
+  it("paid by credit card: the card balance owed goes up", async () => {
+    await createExpense(testDb, input({ bankAccountId: visa.id, amount: "80" }), true, userId);
+    const bs = await balanceSheet(testDb, d("2026-03-31"));
+    expect(bs.liabilities.map((l) => `${l.name} ${l.amount.toFixed(2)}`)).toEqual(["Visa 80.00"]);
+  });
+
+  it("refuses a loan account, an inactive category, an archived vendor; in a closed period nothing is saved", async () => {
+    await expect(createExpense(testDb, input({ bankAccountId: loan.id }), true, userId)).rejects.toThrow("Choose an active bank, cash, or credit card account.");
+    await setCategoryActive(testDb, suppliesId, false, userId);
+    await expect(createExpense(testDb, input(), false, userId)).rejects.toThrow("Choose an active category.");
+    await setCategoryActive(testDb, suppliesId, true, userId);
+    await setVendorArchived(testDb, vendorId, true, userId);
+    await expect(createExpense(testDb, input(), false, userId)).rejects.toThrow("Choose an active vendor.");
+    await setVendorArchived(testDb, vendorId, false, userId);
+
+    await testDb.businessSettings.upsert({ where: { id: 1 }, create: { booksClosedThrough: d("2026-03-31") }, update: { booksClosedThrough: d("2026-03-31") } });
+    await expect(createExpense(testDb, input(), true, userId)).rejects.toThrow(LedgerError);
+    expect(await testDb.expense.count()).toBe(0);
+  });
+
+  it("posts once when posted twice at the same time, telling the others it is already posted", async () => {
+    for (let round = 0; round < 5; round++) {
+      const draft = await createExpense(testDb, input(), false, userId);
+      const results = await Promise.allSettled(Array.from({ length: 4 }, () => postExpense(testDb, draft.id, userId)));
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      // The others get a clear message, not a database error.
+      expect(results.flatMap((r) => (r.status === "rejected" ? [r.reason] : [])).every((e) => e instanceof ExpenseError)).toBe(true);
+    }
+    expect(await testDb.journalEntry.count()).toBe(5);
+  });
+});
+
+describe("drafts", () => {
+  it("edit and delete only drafts", async () => {
+    const draft = await createExpense(testDb, input(), false, userId);
+    const edited = await updateDraftExpense(testDb, draft.id, input({ amount: "99", description: "Toner" }), true, userId);
+    expect([edited.status, edited.amount.toFixed(2), edited.description]).toEqual(["posted", "99.00", "Toner"]);
+    await expect(updateDraftExpense(testDb, draft.id, input(), false, userId)).rejects.toThrow("Only draft expenses can be edited.");
+    await expect(deleteDraftExpense(testDb, draft.id, userId)).rejects.toThrow(ExpenseError);
+
+    const other = await createExpense(testDb, input(), false, userId);
+    await deleteDraftExpense(testDb, other.id, userId);
+    expect(await testDb.expense.count()).toBe(1);
+  });
+
+  it("duplicate copies into a new draft dated today", async () => {
+    const posted = await createExpense(testDb, input({ reference: "R-1" }), true, userId);
+    const copy = await duplicateExpense(testDb, posted.id, d("2026-04-01"), userId);
+    expect([copy.status, copy.expenseDate.toISOString().slice(0, 10), copy.description, copy.amount.toFixed(2), copy.reference]).toEqual([
+      "draft", "2026-04-01", "Printer paper", "120.50", "R-1",
+    ]);
+  });
+});
+
+describe("voids", () => {
+  it("reverse the entry on the void date and keep the record", async () => {
+    const posted = await createExpense(testDb, input(), true, userId);
+    await voidExpense(testDb, posted.id, voiding("2026-04-02"), userId);
+    expect(await expensesByCode()).toEqual({ "6000": "120.50" });
+    const april = await profitAndLoss(testDb, d("2026-04-01"), d("2026-04-30"));
+    expect(april.totalExpenses.toFixed(2)).toBe("-120.50");
+    const voided = await testDb.expense.findUniqueOrThrow({ where: { id: posted.id } });
+    expect([voided.status, voided.voidReason]).toEqual(["void", "Entered twice"]);
+    await expect(voidExpense(testDb, posted.id, voiding(), userId)).rejects.toThrow("Only posted expenses can be voided");
+  });
+
+  it("audits create, post, and void", async () => {
+    const draft = await createExpense(testDb, input(), false, userId);
+    await postExpense(testDb, draft.id, userId);
+    await voidExpense(testDb, draft.id, voiding(), userId);
+    const logs = await testDb.auditLog.findMany({ where: { recordType: "expense" }, orderBy: { createdAt: "asc" } });
+    expect(logs.map((l) => l.action)).toEqual(["create", "update", "void"]);
+  });
+});
+
+describe("finding expenses", () => {
+  it("flags possible duplicates: same vendor, date, and amount, not void", async () => {
+    const first = await createExpense(testDb, input(), true, userId);
+    const e = { vendorId, expenseDate: d("2026-03-05"), amount: money("120.50") };
+    expect((await possibleDuplicates(testDb, e, null)).map((x) => x.id)).toEqual([first.id]);
+    expect(await possibleDuplicates(testDb, e, first.id)).toEqual([]);
+    expect(await possibleDuplicates(testDb, { ...e, amount: money("120.51") }, null)).toEqual([]);
+    expect(await possibleDuplicates(testDb, { ...e, vendorId: null }, null)).toEqual([]);
+    await voidExpense(testDb, first.id, voiding(), userId);
+    expect(await possibleDuplicates(testDb, e, null)).toEqual([]);
+  });
+
+  it("filters by date, vendor, category (with subcategories), account, and text", async () => {
+    await createExpense(testDb, input({ description: "Paper", expenseDate: "2026-01-10" }), false, userId);
+    await createExpense(testDb, input({ description: "Flight to Denver", categoryId: airfareId, vendorId: "", reference: "UA123", bankAccountId: visa.id }), false, userId);
+    await createExpense(testDb, input({ description: "Hotel", categoryId: travelId, expenseDate: "2026-03-20" }), false, userId);
+    const names = async (f: Parameters<typeof listExpenses>[1]) => (await listExpenses(testDb, f)).map((x) => x.description);
+    expect(await names({})).toEqual(["Hotel", "Flight to Denver", "Paper"]);
+    expect(await names({ from: d("2026-03-01"), to: d("2026-03-10") })).toEqual(["Flight to Denver"]);
+    expect(await names({ vendorId })).toEqual(["Hotel", "Paper"]);
+    expect(await names({ categoryId: travelId })).toEqual(["Hotel", "Flight to Denver"]);
+    expect(await names({ categoryId: airfareId })).toEqual(["Flight to Denver"]);
+    expect(await names({ bankAccountId: visa.id })).toEqual(["Flight to Denver"]);
+    expect(await names({ q: "ua1" })).toEqual(["Flight to Denver"]);
+    expect(await names({ q: "paper", vendorId })).toEqual(["Paper"]);
+  });
+});

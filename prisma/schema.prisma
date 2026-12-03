@@ -106,6 +106,7 @@ model BankAccount {
   customerRefunds    CustomerRefund[]
   vendorPayments     VendorPayment[]
   vendorRefunds      VendorRefund[]
+  expenses           Expense[]
 
   @@map("bank_accounts")
 }
@@ -424,6 +425,7 @@ model Vendor {
   createdAt   DateTime     @default(now()) @map("created_at")
   updatedAt   DateTime     @updatedAt @map("updated_at")
   bills       VendorBill[]
+  expenses    Expense[]
 
   @@index([name])
   @@map("vendors")
@@ -445,6 +447,7 @@ model ExpenseCategory {
   createdAt       DateTime          @default(now()) @map("created_at")
   updatedAt       DateTime          @updatedAt @map("updated_at")
   billItems       VendorBillItem[]
+  expenses        Expense[]
 
   /// NULLS NOT DISTINCT is added in the migration SQL: top-level names are unique too.
   @@unique([parentId, name])
@@ -539,4 +542,38 @@ model VendorRefund {
 
   @@index([vendorPaymentId])
   @@map("vendor_refunds")
+}
+
+enum ExpenseStatus {
+  draft
+  posted
+  void
+}
+
+/// Money paid out directly (not against a bill). Posted on the expense date.
+model Expense {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  expenseDate   DateTime        @map("expense_date") @db.Date
+  vendorId      String?         @map("vendor_id") @db.Uuid
+  vendor        Vendor?         @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  description   String
+  categoryId    String          @map("category_id") @db.Uuid
+  category      ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  amount        Decimal         @db.Decimal(19, 4)
+  method        PaymentMethod
+  bankAccountId String          @map("bank_account_id") @db.Uuid
+  bankAccount   BankAccount     @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  reference     String?
+  notes         String?
+  status        ExpenseStatus   @default(draft)
+  postedAt      DateTime?       @map("posted_at")
+  voidedAt      DateTime?       @map("voided_at")
+  voidReason    String?         @map("void_reason")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  @@index([expenseDate])
+  @@index([categoryId])
+  @@index([vendorId])
+  @@map("expenses")
 }

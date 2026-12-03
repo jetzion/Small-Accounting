@@ -5,6 +5,7 @@ import { decimalText, isoDate, optionalText } from "@/lib/form";
 import { money } from "@/lib/money";
 import { billPaymentLines, billRefundLines } from "@/modules/accounting/document-rules";
 import { post, reverse, type Tx } from "@/modules/accounting/engine";
+import { PAYING_KINDS } from "@/modules/banking/accounts";
 import { amountPaid, refundable } from "@/modules/accounting/paid";
 import { BillError } from "./bills";
 
@@ -35,12 +36,9 @@ export type BillPaymentInput = z.output<typeof billPaymentSchema>;
 export type VendorRefundInput = z.output<typeof vendorRefundSchema>;
 export type BillVoidInput = z.output<typeof billVoidSchema>;
 
-/** Accounts bills can be paid from (and vendor refunds go back to): not loans. */
-const PAYING_KINDS = ["checking", "savings", "cash", "credit_card", "other"] as const;
-
 async function payingAccount(tx: Tx, id: string) {
   const account = await tx.bankAccount.findUnique({ where: { id } });
-  if (!account || !account.isActive || !(PAYING_KINDS as readonly string[]).includes(account.kind)) {
+  if (!account || !account.isActive || !PAYING_KINDS.includes(account.kind)) {
     throw new BillError("Choose an active bank, cash, or credit card account.");
   }
   return account;

@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 2 complete (2.1-2.8: customers, invoices, customer payments, invoice PDF, vendors, expense categories, bills with payments and vendor refunds, go-live import of open invoices and bills); awaiting approval for Phase 3.**
+Status: **Phase 3 in progress (Phase 2 complete; 3.1a expense logic done, next 3.1b expense screens).**
 
 ## Phase 1: Foundation
 

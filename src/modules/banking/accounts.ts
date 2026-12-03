@@ -32,6 +32,9 @@ export const bankAccountSchema = z
   .transform((v) => ({ ...v, openingBalance: money(v.openingBalance) }));
 
 /** Credit cards and loans are liabilities; everything else is an asset. */
+/** Accounts money can be paid from, and vendor refunds returned to: every kind but loans. */
+export const PAYING_KINDS: BankAccountKind[] = ["checking", "savings", "cash", "credit_card", "other"];
+
 export function ledgerTypeFor(kind: BankAccountKind): AccountType {
   return kind === "credit_card" || kind === "loan" ? "LIABILITY" : "ASSET";
 }

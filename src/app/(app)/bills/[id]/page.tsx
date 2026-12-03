@@ -10,6 +10,7 @@ import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
 import { amountPaid } from "@/modules/accounting/paid";
+import { PAYING_KINDS } from "@/modules/banking/accounts";
 import { billStatus } from "@/modules/purchases/bill-math";
 import { getSettings } from "@/modules/settings/settings";
 import { recordBillPaymentAction, recordVendorRefundAction, voidBillPaymentAction, voidVendorRefundAction } from "../payment-actions";
@@ -33,7 +34,7 @@ async function BillDetail({ params }: { params: PageProps<"/bills/[id]">["params
   const paid = amountPaid(bill);
   const [accounts, settings] = await Promise.all([
     prisma.bankAccount.findMany({
-      where: { isActive: true, kind: { in: ["checking", "savings", "cash", "credit_card", "other"] } },
+      where: { isActive: true, kind: { in: PAYING_KINDS } },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),

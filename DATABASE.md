@@ -99,8 +99,8 @@ accounts; `credit_card` and `loan` map to `LIABILITY`.
 | `vendor_bills`      | vendor_id, bill_number (the vendor's, optional), bill_date, due_date, description, total (> 0), prior_paid (default 0, <= total), status (`draft`, `open`, `void`), opened_at (set iff not draft), voided_at, void_reason (set iff void), notes. Unique (vendor_id, bill_number). |
 | `vendor_bill_items` | bill_id, position, description, category_id, amount (> 0: payments are split pro rata by it). |
 | `vendor_payments`   | bill_id, payment_date, amount (> 0), method, bank_account_id (checking, savings, cash, credit card, or other; not a loan), reference, notes, voided_at, void_reason. |
-| `expenses`          | expense_date, vendor_id (null), description, category_id, amount, method, bank_account_id, reference, notes, status (`draft`, `posted`, `void`). |
-| `vendor_refunds`    | vendor_payment_id (null) or expense_id (null), exactly one set; refund_date, amount (> 0), bank_account_id, reason, voided_at, void_reason. Built so far: vendor_payment_id only (NOT NULL); expense_id and the CHECK arrive with expenses. |
+| `expenses`          | expense_date, vendor_id (null), description (not blank), category_id, amount (> 0), method, bank_account_id (not a loan), reference, notes, status (`draft`, `posted`, `void`), posted_at (set iff not draft), voided_at and void_reason (set iff void). Posting and voiding lock the row. |
+| `vendor_refunds`    | vendor_payment_id (null) or expense_id (null), exactly one set; refund_date, amount (> 0), bank_account_id, reason, voided_at, void_reason. Built so far: vendor_payment_id only (NOT NULL); expense_id and the CHECK arrive with expense refunds (step 3.1c). |
 
 ### Other cash movements
 
