@@ -52,6 +52,7 @@ changes to).
 | Customers and vendors: validation, create, edit, archive, audit | `customers.test.ts`, `vendors.test.ts` |
 | Expense categories: rules, two levels, duplicates, import from CSV/XLSX (all or nothing, concurrent) | `categories.test.ts`, `category-import.test.ts` |
 | Vendor bills: validation, drafts, unique vendor bill number, open once, status; bill payment allocation (cumulative pro rata, randomized) | `bills.test.ts`, `bill-math.test.ts`, `document-rules.test.ts` |
+| Bill payments and vendor refunds: pro rata expense, exact when paid, card payments, limits, voids, concurrent overpayment, closed period | `bill-payments.test.ts` |
 | Invoices: totals, status, due date, drafts, numbering under concurrency, void, duplicate | `invoice-math.test.ts`, `invoices.test.ts` |
 | Customer payments and refunds: revenue, balance, limits, voids, concurrent overpayment, closed period | `customer-payments.test.ts` |
 | Invoice PDF: data and rendered text | `invoice-pdf.test.ts` |

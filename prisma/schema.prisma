@@ -104,6 +104,8 @@ model BankAccount {
   incoming           ManualTransaction[] @relation("ToAccount")
   customerPayments   CustomerPayment[]
   customerRefunds    CustomerRefund[]
+  vendorPayments     VendorPayment[]
+  vendorRefunds      VendorRefund[]
 
   @@map("bank_accounts")
 }
@@ -476,6 +478,7 @@ model VendorBill {
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
   items       VendorBillItem[]
+  payments    VendorPayment[]
 
   @@unique([vendorId, billNumber])
   @@index([dueDate])
@@ -495,4 +498,45 @@ model VendorBillItem {
   @@unique([billId, position])
   @@index([categoryId])
   @@map("vendor_bill_items")
+}
+
+/// Money paid on an open bill. Posts Dr each line's expense account (pro rata), Cr the account paid from.
+model VendorPayment {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  billId        String         @map("bill_id") @db.Uuid
+  bill          VendorBill     @relation(fields: [billId], references: [id], onDelete: Restrict)
+  paymentDate   DateTime       @map("payment_date") @db.Date
+  amount        Decimal        @db.Decimal(19, 4)
+  method        PaymentMethod
+  bankAccountId String         @map("bank_account_id") @db.Uuid
+  bankAccount   BankAccount    @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  reference     String?
+  notes         String?
+  voidedAt      DateTime?      @map("voided_at")
+  voidReason    String?        @map("void_reason")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  refunds       VendorRefund[]
+
+  @@index([billId])
+  @@map("vendor_payments")
+}
+
+/// Money a vendor returned against one bill payment. Posts the mirror of the last amount paid.
+model VendorRefund {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  vendorPaymentId String        @map("vendor_payment_id") @db.Uuid
+  vendorPayment   VendorPayment @relation(fields: [vendorPaymentId], references: [id], onDelete: Restrict)
+  refundDate      DateTime      @map("refund_date") @db.Date
+  amount          Decimal       @db.Decimal(19, 4)
+  bankAccountId   String        @map("bank_account_id") @db.Uuid
+  bankAccount     BankAccount   @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  reason          String
+  voidedAt        DateTime?     @map("voided_at")
+  voidReason      String?       @map("void_reason")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@index([vendorPaymentId])
+  @@map("vendor_refunds")
 }
