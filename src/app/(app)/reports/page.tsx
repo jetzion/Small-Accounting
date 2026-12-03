@@ -2,6 +2,8 @@ import Link from "next/link";
 
 const REPORTS = [{ href: "/reports/profit-and-loss", name: "Profit & Loss", about: "Income and expenses for a year, quarter, month, or custom range, with expenses by category." },
   { href: "/reports/balance-sheet", name: "Balance Sheet", about: "What the business has and owes on a date: cash and bank, cards and loans, and owner's equity." },
+  { href: "/reports/receivables", name: "Accounts Receivable", about: "Unpaid invoices, customer balances, and aging." },
+  { href: "/reports/payables", name: "Accounts Payable", about: "Unpaid bills, vendor balances, and aging." },
 ];
 
 export default function ReportsPage() {

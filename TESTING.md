@@ -61,6 +61,7 @@ changes to).
 | Expense category on ledger lines: expenses, vendor refunds, voids, and bill payments split by category within one account | `ledger-categories.test.ts` |
 | P&L by category and drill-down: categories per expense account net of refunds, Uncategorized, entries with record links; report periods (year, quarter, month, custom) | `ledger-categories.test.ts`, `periods.test.ts` |
 | Balance Sheet groups: cash and bank, other assets, credit cards, loans and other liabilities; rows linked to their money account | `reports.test.ts`, `bank-history.test.ts` |
+| Receivables and payables: only sent invoices and open bills with a balance (net of voids, refunds, prior paid), days past due, aging buckets at their boundaries, totals per party | `aging.test.ts` (unit and integration) |
 | Invoices: totals, status, due date, drafts, numbering under concurrency, void, duplicate | `invoice-math.test.ts`, `invoices.test.ts` |
 | Customer payments and refunds: revenue, balance, limits, voids, concurrent overpayment, closed period | `customer-payments.test.ts` |
 | Invoice PDF: data and rendered text | `invoice-pdf.test.ts` |
