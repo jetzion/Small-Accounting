@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5: 5.1 to 5.3 done; next 5.4.**
+Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5: 5.1 to 5.4 done; next 5.5.**
 
 ## Phase 1: Foundation
 
@@ -89,7 +89,7 @@ a private Vercel Blob store (one for development, one for production).
    `receipt_extractions` keeps the raw response and the parsed result;
    structured JSON checked with Zod, nulls for missing values, totals
    checked, mismatches become warnings.
-4. Vendor matching and category suggestion, limited to active
+4. ✓ Vendor matching and category suggestion, limited to active
    categories and informed by the vendor's past categories; low
    confidence requires manual review.
 5. Review screen: receipt beside a pre-filled expense form; approve

@@ -66,3 +66,12 @@ export async function completeJson(req: JsonRequest): Promise<AiReply> {
   if (typeof content !== "string" || !content) throw new AiError("The AI service returned no answer.", raw);
   return { model: reply?.model ?? req.model, raw, content };
 }
+
+/** The reply's JSON, or undefined when it is not JSON (a schema check then rejects it). */
+export function parseReply(content: string): unknown {
+  try {
+    return JSON.parse(content);
+  } catch {
+    return undefined;
+  }
+}

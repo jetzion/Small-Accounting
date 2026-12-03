@@ -1,11 +1,16 @@
-import type { PrismaClient, ReceiptExtraction } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient, ReceiptExtraction } from "@/generated/prisma/client";
 import type { FileStore } from "@/lib/file-store";
 import { money } from "@/lib/money";
-import { AiError, completeJson, openRouterModel, type AiReply } from "@/lib/openrouter";
-import { checkExtraction, receiptExtractionSchema, receiptJsonSchema, SYSTEM_PROMPT } from "./extraction-schema";
+import { AiError, completeJson, openRouterModel, parseReply, type AiReply } from "@/lib/openrouter";
+import { categoryOptions, suggestFromHistory, suggestWithAi, type CategorySuggestion } from "./category-suggestion";
+import { checkExtraction, LOW_CONFIDENCE, receiptExtractionSchema, receiptJsonSchema, SYSTEM_PROMPT, type ReceiptExtractionResult } from "./extraction-schema";
+import { matchVendor } from "./vendor-match";
 
-/** Reads one receipt file with an AI model. Tests pass a fake. */
-export type ReceiptReader = (file: { bytes: Uint8Array<ArrayBuffer>; contentType: string }) => Promise<AiReply>;
+/** The AI calls: reading the file, and choosing a category when the vendor has no history. Tests pass fakes. */
+export interface ReceiptAi {
+  read: (file: { bytes: Uint8Array<ArrayBuffer>; contentType: string }) => Promise<AiReply>;
+  choose: (receipt: ReceiptExtractionResult, options: Awaited<ReturnType<typeof categoryOptions>>) => Promise<CategorySuggestion | null>;
+}
 
 /** The file as a chat content part: PDFs as files, images as data URLs. HEIC/HEIF cannot be sent. */
 export function filePart(bytes: Uint8Array<ArrayBuffer>, contentType: string): unknown {
@@ -15,30 +20,25 @@ export function filePart(bytes: Uint8Array<ArrayBuffer>, contentType: string): u
   throw new AiError("AI reading supports PDF, JPG and PNG receipts. Enter this one by hand, or upload it as JPG or PDF.");
 }
 
-/** The parsed JSON, or undefined when the text is not JSON (the schema check then fails). */
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
-/** Read with the configured OpenRouter model. */
-export const readWithOpenRouter: ReceiptReader = ({ bytes, contentType }) =>
-  completeJson({
-    model: openRouterModel(),
-    system: SYSTEM_PROMPT,
-    content: [{ type: "text", text: "Read this receipt." }, filePart(bytes, contentType)],
-    schemaName: "receipt",
-    schema: receiptJsonSchema,
-  });
+/** The configured OpenRouter model. */
+export const openRouterAi: ReceiptAi = {
+  read: ({ bytes, contentType }) =>
+    completeJson({
+      model: openRouterModel(),
+      system: SYSTEM_PROMPT,
+      content: [{ type: "text", text: "Read this receipt." }, filePart(bytes, contentType)],
+      schemaName: "receipt",
+      schema: receiptJsonSchema,
+    }),
+  choose: suggestWithAi,
+};
 
 /**
- * Read the receipt with AI and record the outcome. Failures are recorded too, with a
- * message to show; nothing else changes, and manual entry stays available.
+ * Read the receipt with AI, match its vendor and suggest a category, and record the outcome.
+ * Failures are recorded too, with a message to show; nothing else changes, and manual entry
+ * stays available.
  */
-export async function extractReceipt(db: PrismaClient, store: FileStore, receiptId: string, userId: string, today: Date, read: ReceiptReader = readWithOpenRouter): Promise<ReceiptExtraction> {
+export async function extractReceipt(db: PrismaClient, store: FileStore, receiptId: string, userId: string, today: Date, ai: ReceiptAi = openRouterAi): Promise<ReceiptExtraction> {
   const receipt = await db.receipt.findUniqueOrThrow({ where: { id: receiptId } });
   const record = { receiptId, createdById: userId, model: openRouterModel() };
   const failed = (error: string, raw: unknown = null, model = record.model) =>
@@ -50,15 +50,18 @@ export async function extractReceipt(db: PrismaClient, store: FileStore, receipt
 
   let reply: AiReply;
   try {
-    reply = await read({ bytes, contentType: receipt.contentType });
+    reply = await ai.read({ bytes, contentType: receipt.contentType });
   } catch (e) {
     if (e instanceof AiError) return failed(e.message, e.raw);
     throw e;
   }
-  const parsed = receiptExtractionSchema.safeParse(parseJson(reply.content));
+  const parsed = receiptExtractionSchema.safeParse(parseReply(reply.content));
   if (!parsed.success) return failed("The AI answer did not have the expected fields. Try again or enter the receipt by hand.", reply.raw, reply.model);
 
   const result = parsed.data;
+  const warnings = [...result.warnings, ...checkExtraction(result, today)];
+  const vendor = matchVendor(result.vendorName, await db.vendor.findMany({ where: { archivedAt: null }, select: { id: true, name: true } }));
+  const suggestion = await suggestCategory(db, ai, result, vendor?.id ?? null, warnings);
   return db.receiptExtraction.create({
     data: {
       ...record,
@@ -66,13 +69,40 @@ export async function extractReceipt(db: PrismaClient, store: FileStore, receipt
       status: "succeeded",
       raw: reply.raw ?? undefined,
       result,
-      warnings: [...result.warnings, ...checkExtraction(result, today)],
+      warnings,
       confidence: money(result.confidence.toFixed(2)),
+      vendorId: vendor?.id,
+      categoryId: suggestion?.categoryId,
+      categorySource: suggestion?.source,
+      categoryConfidence: suggestion && money(suggestion.confidence.toFixed(2)),
+      categoryReason: suggestion?.reason,
     },
   });
 }
 
-/** The receipt's most recent reading, if any. */
-export function latestExtraction(db: PrismaClient, receiptId: string): Promise<ReceiptExtraction | null> {
-  return db.receiptExtraction.findFirst({ where: { receiptId }, orderBy: { createdAt: "desc" } });
+/** From the vendor's history, else by AI. A failed or uncertain suggestion adds a warning. */
+async function suggestCategory(db: PrismaClient, ai: ReceiptAi, result: ReceiptExtractionResult, vendorId: string | null, warnings: string[]): Promise<CategorySuggestion | null> {
+  const options = await categoryOptions(db);
+  let suggestion = vendorId ? await suggestFromHistory(db, vendorId, options) : null;
+  if (!suggestion) {
+    try {
+      suggestion = await ai.choose(result, options);
+    } catch (e) {
+      if (!(e instanceof AiError)) throw e;
+      warnings.push(`No category suggested: ${e.message}`);
+      return null;
+    }
+  }
+  if (!suggestion) warnings.push("No category suggested: choose one.");
+  else if (suggestion.confidence < LOW_CONFIDENCE) warnings.push("Low confidence in the suggested category: check it.");
+  return suggestion;
+}
+
+const withSuggestions = { vendor: { select: { id: true, name: true } }, category: { include: { parent: true } } } as const;
+
+export type ExtractionWithSuggestions = Prisma.ReceiptExtractionGetPayload<{ include: typeof withSuggestions }>;
+
+/** The receipt's most recent reading, if any, with its matched vendor and suggested category. */
+export function latestExtraction(db: PrismaClient, receiptId: string): Promise<ExtractionWithSuggestions | null> {
+  return db.receiptExtraction.findFirst({ where: { receiptId }, include: withSuggestions, orderBy: { createdAt: "desc" } });
 }

@@ -442,6 +442,7 @@ model Vendor {
   updatedAt   DateTime     @updatedAt @map("updated_at")
   bills       VendorBill[]
   expenses    Expense[]
+  extractions ReceiptExtraction[]
 
   @@index([name])
   @@map("vendors")
@@ -465,6 +466,7 @@ model ExpenseCategory {
   billItems       VendorBillItem[]
   expenses        Expense[]
   ledgerLines     JournalEntryLine[]
+  extractions     ReceiptExtraction[]
 
   /// NULLS NOT DISTINCT is added in the migration SQL: top-level names are unique too.
   @@unique([parentId, name])
@@ -627,6 +629,14 @@ enum ExtractionStatus {
   failed
 }
 
+/// Where a suggested category came from.
+enum CategorySource {
+  /// The category used most for the vendor's earlier expenses and bills.
+  history
+  /// Chosen by the AI model from the active categories.
+  ai
+}
+
 /// One AI reading of a receipt. A receipt may be read more than once; the latest counts.
 model ReceiptExtraction {
   id          String           @id @default(uuid(7)) @db.Uuid
@@ -643,6 +653,15 @@ model ReceiptExtraction {
   confidence  Decimal?         @db.Decimal(3, 2)
   /// Why it failed, safe to show (succeeded: null).
   error       String?
+  /// The vendor record matched to the receipt's vendor name.
+  vendorId           String?          @map("vendor_id") @db.Uuid
+  vendor             Vendor?          @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  /// The suggested category, with where it came from, how sure, and why.
+  categoryId         String?          @map("category_id") @db.Uuid
+  category           ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  categorySource     CategorySource?  @map("category_source")
+  categoryConfidence Decimal?         @map("category_confidence") @db.Decimal(3, 2)
+  categoryReason     String?          @map("category_reason")
   createdById String           @map("created_by") @db.Uuid
   createdBy   User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
   createdAt   DateTime         @default(now()) @map("created_at")

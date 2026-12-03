@@ -1,12 +1,13 @@
-import type { ReceiptExtraction } from "@/generated/prisma/client";
+import Link from "next/link";
 import { formatDate, formatTimestamp } from "@/lib/dates";
 import { formatUSD } from "@/lib/money";
+import type { ExtractionWithSuggestions } from "@/modules/receipts/extraction";
 import { LOW_CONFIDENCE, type ReceiptExtractionResult } from "@/modules/receipts/extraction-schema";
 
 const usd = (value: string | null) => (value === null ? "-" : formatUSD(value));
 
 /** The latest AI reading: the fields found, the checks, or why it failed. */
-export function ExtractionPanel({ extraction }: { extraction: ReceiptExtraction }) {
+export function ExtractionPanel({ extraction }: { extraction: ExtractionWithSuggestions }) {
   const when = `${formatTimestamp(extraction.createdAt)}, ${extraction.model}`;
   if (extraction.status === "failed") {
     return (
@@ -63,6 +64,7 @@ export function ExtractionPanel({ extraction }: { extraction: ReceiptExtraction 
           </tbody>
         </table>
       )}
+      <Suggestions extraction={extraction} />
       {extraction.warnings.length > 0 && (
         <ul role="status" className="flex list-disc flex-col gap-1 rounded-lg border border-amber-300 bg-amber-50 py-2 pr-3 pl-7">
           {extraction.warnings.map((w) => (
@@ -72,5 +74,43 @@ export function ExtractionPanel({ extraction }: { extraction: ReceiptExtraction 
       )}
       <p className="text-muted-foreground">{when}</p>
     </section>
+  );
+}
+
+/** The vendor record matched to the receipt, and the suggested category with where it came from. */
+function Suggestions({ extraction: x }: { extraction: ExtractionWithSuggestions }) {
+  const percent = Math.round(Number(x.categoryConfidence) * 100);
+  const category = x.category && (x.category.parent ? `${x.category.parent.name} > ${x.category.name}` : x.category.name);
+  return (
+    <dl className="grid gap-3 sm:grid-cols-2">
+      <div>
+        <dt className="text-muted-foreground">Matched vendor</dt>
+        <dd>
+          {x.vendor ? (
+            <Link href={`/vendors/${x.vendor.id}`} className="underline">
+              {x.vendor.name}
+            </Link>
+          ) : (
+            "No matching vendor"
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt className="text-muted-foreground">Suggested category</dt>
+        <dd>
+          {category ? (
+            <>
+              {category}{" "}
+              <span className={percent < LOW_CONFIDENCE * 100 ? "text-destructive" : "text-muted-foreground"}>
+                ({x.categorySource === "history" ? "vendor history" : "AI"}, {percent}%)
+              </span>
+              <span className="block text-muted-foreground">{x.categoryReason}</span>
+            </>
+          ) : (
+            "None"
+          )}
+        </dd>
+      </div>
+    </dl>
   );
 }

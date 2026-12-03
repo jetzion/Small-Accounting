@@ -17,7 +17,7 @@ Browser
             -> modules/accounting   posting engine (the only writer of journal entries)
             -> Prisma Client        PostgreSQL on Neon
        -> lib/file-store   Vercel Blob, private (Phase 5)
-       -> lib/ai           OpenRouter (Phase 5)
+       -> lib/openrouter   OpenRouter, structured JSON replies (Phase 5)
 ```
 
 ## Layers
@@ -70,10 +70,11 @@ src/
     purchases/             vendors, expense categories and their import, bills, bill payments
     banking/               bank accounts, manual transactions
     golive/                import of open invoices and bills at go-live
+    receipts/              receipt files, AI reading, vendor matching, category suggestion
     reporting/             P&L, Balance Sheet, trial balance
     settings/
   lib/
-    db.ts auth.ts money.ts audit.ts form.ts import-table.ts
+    db.ts auth.ts money.ts audit.ts form.ts import-table.ts file-store.ts openrouter.ts
 prisma/
   schema.prisma
   migrations/
@@ -102,6 +103,14 @@ checked against current docs (Context7) before use.
 | CSV / XLSX     | `papaparse`, `read-excel-file` (category import) |
 | Files          | Vercel Blob, private (Phase 5)                  |
 | Receipt AI     | OpenRouter vision model, JSON output (Phase 5)  |
+
+Receipt reading (Phase 5): the file goes to the model once; the reply must
+follow a JSON schema (only providers that honour it are used) and is
+validated again with Zod. The vendor is matched by name without AI. The
+category comes from the vendor's history (most used category of posted
+expenses and open bills); only without history is a second, text-only
+call made, restricted to the ids of usable categories. Every attempt is
+stored with the provider's raw reply.
 | Tests          | Vitest (unit, integration), Playwright (E2E)    |
 | Package mgr    | pnpm                                            |
 
