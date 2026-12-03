@@ -1,7 +1,7 @@
 # Testing
 
 Accounting correctness comes first. Business rules are covered by unit and
-integration tests; end-to-end browser tests (Playwright, from Phase 4) are
+integration tests; end-to-end browser tests (Playwright) are
 reserved for the high-risk workflows in `PRD.md` section 12.3.
 
 ## Running
@@ -10,6 +10,7 @@ reserved for the high-risk workflows in `PRD.md` section 12.3.
 pnpm db:up        # the test database lives in the same Docker container
 pnpm test         # all tests, once
 pnpm test:watch   # re-run on change
+pnpm e2e          # browser workflows (builds the app; needs pnpm db:up)
 pnpm exec vitest run tests/integration/engine.test.ts   # one file
 ```
 
@@ -23,13 +24,17 @@ affect a run. Test files run one at a time because they share that database.
 | ------ | ------------- | -------- |
 | `tests/unit/` | Pure functions: money math, posting rules, form schemas | No |
 | `tests/integration/` | Services, the posting engine, database constraints, reports, auth | Yes |
-| `tests/e2e/` | Browser workflows (Phase 4) | Yes |
+| `e2e/` | Browser workflows (Playwright Test, not Vitest) | Own throwaway database |
 
-Until `tests/e2e/` exists, UI changes are checked with ad hoc Playwright
-scripts against a production build on port 3100 and a throwaway database,
+`pnpm e2e` recreates `small_accounting_e2e`, builds the app, serves it on
+port 3100, runs `e2e/owner.setup.ts` (sign up, a checking account, a loan, a
+category) and then the numbered specs in order, and drops the database. It
+never touches the dev server or dev database. Other UI changes are checked
+with ad hoc Playwright scripts against a production build on port 3100 and a throwaway database,
 never the dev server or dev database. With Cache Components, visited pages
-stay in the DOM hidden (React Activity): use `getByRole` or
-`.filter({ visible: true })` locators.
+stay in the DOM hidden (React Activity): use `.filter({ visible: true })`
+locators, and wait for something that only appears once an action has
+saved (e.g. the new payment line), not for text the page already had.
 
 Helpers in `tests/test-db.ts`: `testDb` (client for the test database),
 `resetDb()` (empty all tables), `createTestUser()` (a user to attribute
@@ -75,3 +80,11 @@ changes to).
 - Work out expected figures by hand before running, and note them in the test.
 - When a new test passes on the first run, break the code briefly to confirm
   the test can fail.
+
+## End-to-end workflows (PRD 12.3)
+
+| Workflow | File |
+| -------- | ---- |
+| 1. Create an invoice, record its payment, see the income in the P&L | `e2e/1-invoice-payment.spec.ts` |
+| 4. Bill with a partial payment: $250 left in payables, only the $150 paid is expense | `e2e/2-bill-partial-payment.spec.ts` |
+| 6. Balance Sheet balances; its cash agrees with the bank account; the loan is a liability | `e2e/3-balance-sheet.spec.ts` |
