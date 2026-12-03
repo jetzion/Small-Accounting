@@ -1,6 +1,7 @@
 import type { BankAccountKind, ManualTransactionType } from "@/generated/prisma/client";
 import type { Decimal } from "@/lib/money";
 import { LedgerError, type PostingLine } from "./engine";
+import { TRANSACTION_LABELS } from "@/modules/banking/labels";
 
 /** A money account as seen by posting rules. */
 export interface RuleAccount {
@@ -54,7 +55,7 @@ function checkAccounts(input: ManualTransactionInput): void {
   const expected = SIDES[input.type];
   for (const end of ["from", "to"] as const) {
     if (sideOf(input[end]) !== expected[end]) {
-      throw new LedgerError(`A ${input.type} needs ${LABELS[expected[end]]} as its "${end}" account.`);
+      throw new LedgerError(`A ${TRANSACTION_LABELS[input.type].toLowerCase()} needs ${LABELS[expected[end]]} as its "${end}" account.`);
     }
   }
   if (input.from && input.from.ledgerAccountId === input.to?.ledgerAccountId) {

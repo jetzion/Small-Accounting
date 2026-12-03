@@ -2,7 +2,9 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type { AccountType, BankAccount } from "@/generated/prisma/client";
 import { seedChartOfAccounts } from "@/modules/accounting/chart";
 import { createBankAccount } from "@/modules/banking/accounts";
-import { recordManualTransaction, voidManualTransaction, type NewManualTransaction } from "@/modules/banking/transactions";
+import { setBankAccountActive } from "@/modules/banking/accounts";
+import { accountHistory } from "@/modules/banking/history";
+import { listManualTransactions, manualTransactionSchema, recordManualTransaction, voidManualTransaction, type NewManualTransaction } from "@/modules/banking/transactions";
 import { money, sum } from "@/lib/money";
 import { createTestUser, resetDb, testDb } from "../test-db";
 
@@ -171,5 +173,43 @@ describe("attribution and audit", () => {
     const log = await testDb.auditLog.findFirstOrThrow({ where: { recordType: "bank_account", recordId: checking.id } });
     expect(log.action).toBe("create");
     expect(log.after).toMatchObject({ name: "Checking", openingBalance: "5000" });
+  });
+});
+
+describe("for the forms", () => {
+  it("parses the form: fields a type does not show may be missing; interest cannot exceed the payment", () => {
+    const parsed = manualTransactionSchema.parse({ type: "owner_contribution", txnDate: "2026-02-15", amount: "1000", toBankAccountId: checking.id });
+    expect([parsed.amount.toFixed(2), parsed.interestAmount?.toFixed(2), parsed.fromBankAccountId, parsed.memo]).toEqual(["1000.00", "0.00", undefined, undefined]);
+    const tooMuch = manualTransactionSchema.safeParse({ type: "loan_payment", txnDate: "2026-02-15", amount: "100", interestAmount: "100.01", fromBankAccountId: checking.id, toBankAccountId: loan.id });
+    expect(tooMuch.success ? [] : tooMuch.error.issues.map((i) => [i.path.join("."), i.message])).toEqual([["interestAmount", "Interest cannot be more than the payment."]]);
+  });
+
+  it("names the type in plain words and refuses an inactive account", async () => {
+    await expect(record({ type: "card_payment", amount: "50", fromBankAccountId: checking.id, toBankAccountId: loan.id })).rejects.toThrow(
+      'A credit card payment needs a credit card as its "to" account.',
+    );
+    await setBankAccountActive(testDb, savings.id, false, userId);
+    await expect(record({ type: "transfer", amount: "50", fromBankAccountId: checking.id, toBankAccountId: savings.id })).rejects.toThrow("Savings is inactive; reactivate it first.");
+  });
+
+  it("voids once when voided twice at the same time, with a clear message for the other", async () => {
+    for (let round = 0; round < 5; round++) {
+      const txn = await record({ type: "transfer", amount: "10", fromBankAccountId: checking.id, toBankAccountId: savings.id });
+      const results = await Promise.allSettled(Array.from({ length: 3 }, () => voidManualTransaction(testDb, txn.id, new Date("2026-02-20"), "twice", userId)));
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(results.flatMap((r) => (r.status === "rejected" ? [String(r.reason.message)] : []))).toEqual(["This transaction is already void.", "This transaction is already void."]);
+    }
+  });
+
+  it("lists by date and type, labels the entry, and links it from the account history", async () => {
+    const draw = await record({ type: "owner_distribution", amount: "200", fromBankAccountId: checking.id });
+    await record({ type: "transfer", amount: "50", fromBankAccountId: checking.id, toBankAccountId: savings.id });
+    expect((await listManualTransactions(testDb, { type: "owner_distribution" })).map((t) => t.id)).toEqual([draw.id]);
+    expect(await listManualTransactions(testDb, { from: new Date("2026-03-01") })).toEqual([]);
+    const { rows } = await accountHistory(testDb, checking.id);
+    expect(rows.slice(1).map((r) => [r.memo, r.href])).toEqual([
+      ["Owner draw", `/transactions/${draw.id}`],
+      ["Transfer between accounts", expect.stringMatching(/^\/transactions\//)],
+    ]);
   });
 });

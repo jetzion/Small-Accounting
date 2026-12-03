@@ -62,7 +62,7 @@ export async function accountHistory(db: PrismaClient, bankAccountId: string, ra
   return { account, opening, rows, closing: balance };
 }
 
-/** Page for each entry's source record: the invoice, bill, or expense it belongs to. Keyed by source id. */
+/** Page for each entry's source record: the invoice, bill, expense, or manual transaction it belongs to. Keyed by source id. */
 async function sourceLinks(db: PrismaClient, entries: { sourceType: JournalSourceType; sourceId: string }[]) {
   const ids = (type: JournalSourceType) => entries.filter((e) => e.sourceType === type).map((e) => e.sourceId);
   const [customerPayments, customerRefunds, vendorPayments, vendorRefunds] = await Promise.all([
@@ -73,6 +73,7 @@ async function sourceLinks(db: PrismaClient, entries: { sourceType: JournalSourc
   ]);
   const links = new Map<string, string>();
   for (const id of ids("expense")) links.set(id, `/expenses/${id}`);
+  for (const id of ids("manual_transaction")) links.set(id, `/transactions/${id}`);
   for (const p of customerPayments) links.set(p.id, `/invoices/${p.invoiceId}`);
   for (const r of customerRefunds) links.set(r.id, `/invoices/${r.customerPayment.invoiceId}`);
   for (const p of vendorPayments) links.set(p.id, `/bills/${p.billId}`);

@@ -35,3 +35,9 @@ export const decimalText = (places: number, message: string) =>
 export function submittedValues(formData: FormData): Record<string, string> {
   return Object.fromEntries([...formData].filter(([key, v]) => typeof v === "string" && !key.startsWith("$ACTION")) as [string, string][]);
 }
+
+/** Void form: the date the reversal posts on, and why. */
+export const voidFormSchema = z.object({
+  date: isoDate,
+  reason: z.string().trim().min(1, "Enter a reason for voiding.").max(500),
+});
