@@ -4,7 +4,7 @@ Cash-basis accounting web app for one small business: customers, invoices,
 bills, expenses, bank accounts, and financial reports on a balanced
 double-entry ledger.
 
-Status: Phase 1 (foundation) nearly complete. See `IMPLEMENTATION-PLAN.md`.
+Status: Phase 1 (foundation) complete. See `IMPLEMENTATION-PLAN.md`.
 
 ## Requirements
 

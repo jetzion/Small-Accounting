@@ -46,7 +46,8 @@ The database also enforces balance with a deferred constraint trigger
 (see `DATABASE.md`), so a bug in the engine cannot commit an unbalanced
 entry.
 
-Posting rules are pure functions, one per source type, e.g.
+Posting rules are pure functions (`rules.ts` for manual transactions,
+`document-rules.ts` for payments, refunds, expenses, and bills), e.g.
 `rules.customerPayment(payment, accounts) -> lines`. Services call the
 rule, then `post`.
 

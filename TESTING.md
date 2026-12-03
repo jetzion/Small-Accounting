@@ -39,6 +39,7 @@ changes to).
 | Chart of accounts seed | `chart.test.ts` |
 | Bank, card, and loan opening balances | `bank-accounts.test.ts` |
 | Transfers, loans, owner, card payments, other income (PRD 12.1) | `manual-rules.test.ts`, `manual-transactions.test.ts` |
+| Customer payments and refunds, expenses, card purchase, bill payment split | `document-rules.test.ts`, `document-posting.test.ts` |
 | P&L, Balance Sheet, trial balance on a two-year scenario | `reports.test.ts` |
 | First-run sign-up, sign-in | `auth.test.ts` |
 | Settings validation, saving, audit | `settings-schema.test.ts`, `settings.test.ts` |
