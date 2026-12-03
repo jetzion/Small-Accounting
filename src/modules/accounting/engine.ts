@@ -16,6 +16,8 @@ export interface PostingInput {
   memo: string;
   sourceType: JournalSourceType;
   sourceId: string;
+  /** User who caused the posting. */
+  createdById: string;
   lines: PostingLine[];
 }
 
@@ -64,6 +66,7 @@ export async function post(tx: Tx, input: PostingInput): Promise<JournalEntry> {
       memo: input.memo,
       sourceType: input.sourceType,
       sourceId: input.sourceId,
+      createdById: input.createdById,
       lines: {
         create: input.lines.map((l) => ({
           ledgerAccountId: l.accountId,
@@ -76,7 +79,13 @@ export async function post(tx: Tx, input: PostingInput): Promise<JournalEntry> {
 }
 
 /** Post the mirror image of an entry, dated `date`, linked to the original. */
-export async function reverse(tx: Tx, entryId: string, date: Date, reason: string): Promise<JournalEntry> {
+export async function reverse(
+  tx: Tx,
+  entryId: string,
+  date: Date,
+  reason: string,
+  createdById: string,
+): Promise<JournalEntry> {
   const original = await tx.journalEntry.findUniqueOrThrow({
     where: { id: entryId },
     include: { lines: true, reversedBy: true },
@@ -92,6 +101,7 @@ export async function reverse(tx: Tx, entryId: string, date: Date, reason: strin
       sourceType: original.sourceType,
       sourceId: original.sourceId,
       reversesId: original.id,
+      createdById,
       lines: {
         create: original.lines.map((l) => ({
           ledgerAccountId: l.ledgerAccountId,

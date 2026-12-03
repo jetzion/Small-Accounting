@@ -2,6 +2,7 @@ import type { ManualTransaction, ManualTransactionType, PrismaClient } from "@/g
 import { accountIdByKey } from "@/modules/accounting/chart";
 import { LedgerError, post, reverse, type Tx } from "@/modules/accounting/engine";
 import { manualTransactionLines, type ManualSystemAccounts } from "@/modules/accounting/rules";
+import { audit } from "@/lib/audit";
 import { Decimal } from "@/lib/money";
 
 export interface NewManualTransaction {
@@ -28,7 +29,11 @@ const findAccount = (tx: Tx, id?: string) =>
   id ? tx.bankAccount.findUniqueOrThrow({ where: { id } }) : Promise.resolve(undefined);
 
 /** Record a transfer, loan, owner, card payment, or other income transaction and post it. */
-export async function recordManualTransaction(db: PrismaClient, input: NewManualTransaction): Promise<ManualTransaction> {
+export async function recordManualTransaction(
+  db: PrismaClient,
+  input: NewManualTransaction,
+  userId: string,
+): Promise<ManualTransaction> {
   return db.$transaction(async (tx) => {
     const interestAmount = input.interestAmount ?? new Decimal(0);
     const lines = manualTransactionLines(
@@ -57,21 +62,30 @@ export async function recordManualTransaction(db: PrismaClient, input: NewManual
       memo: input.memo ?? input.type.replaceAll("_", " "),
       sourceType: "manual_transaction",
       sourceId: record.id,
+      createdById: userId,
       lines,
     });
+    await audit(tx, { userId, action: "create", recordType: "manual_transaction", recordId: record.id, after: record });
     return record;
   });
 }
 
 /** Void a manual transaction by reversing its entry on `date`. The record is kept. */
-export async function voidManualTransaction(db: PrismaClient, id: string, date: Date, reason: string): Promise<void> {
+export async function voidManualTransaction(
+  db: PrismaClient,
+  id: string,
+  date: Date,
+  reason: string,
+  userId: string,
+): Promise<void> {
   await db.$transaction(async (tx) => {
     const record = await tx.manualTransaction.findUniqueOrThrow({ where: { id } });
     if (record.voidedAt) throw new LedgerError("This transaction is already void.");
     const entry = await tx.journalEntry.findFirstOrThrow({
       where: { sourceType: "manual_transaction", sourceId: id, reversesId: null },
     });
-    await reverse(tx, entry.id, date, reason);
-    await tx.manualTransaction.update({ where: { id }, data: { voidedAt: new Date(), voidReason: reason } });
+    await reverse(tx, entry.id, date, reason, userId);
+    const voided = await tx.manualTransaction.update({ where: { id }, data: { voidedAt: new Date(), voidReason: reason } });
+    await audit(tx, { userId, action: "void", recordType: "manual_transaction", recordId: id, before: record, after: voided, reason });
   });
 }

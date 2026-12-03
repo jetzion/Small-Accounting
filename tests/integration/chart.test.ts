@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_ACCOUNTS, seedChartOfAccounts } from "@/modules/accounting/chart";
-import { resetLedger, testDb } from "../test-db";
+import { resetDb, testDb } from "../test-db";
 
-beforeEach(resetLedger);
+beforeEach(resetDb);
 afterAll(() => testDb.$disconnect());
 
 describe("seedChartOfAccounts", () => {

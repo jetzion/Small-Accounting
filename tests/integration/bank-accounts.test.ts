@@ -3,17 +3,20 @@ import type { BankAccountKind } from "@/generated/prisma/client";
 import { seedChartOfAccounts } from "@/modules/accounting/chart";
 import { createBankAccount } from "@/modules/banking/accounts";
 import { money, sum } from "@/lib/money";
-import { resetLedger, testDb } from "../test-db";
+import { createTestUser, resetDb, testDb } from "../test-db";
+
+let userId: string;
 
 beforeEach(async () => {
-  await resetLedger();
+  await resetDb();
+  userId = await createTestUser();
   await seedChartOfAccounts(testDb);
 });
 
 afterAll(() => testDb.$disconnect());
 
 const open = (name: string, kind: BankAccountKind, amount: string) =>
-  createBankAccount(testDb, { name, kind, openingBalance: money(amount), openingBalanceDate: new Date("2026-01-01") });
+  createBankAccount(testDb, { name, kind, openingBalance: money(amount), openingBalanceDate: new Date("2026-01-01") }, userId);
 
 /** Lines of the opening entry as "code debit credit" strings. */
 async function openingLines(bankAccountId: string) {

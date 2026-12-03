@@ -2,13 +2,16 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { LedgerError, post, reverse, type PostingLine } from "@/modules/accounting/engine";
 import { money } from "@/lib/money";
-import { resetLedger, testDb } from "../test-db";
+import { createTestUser, resetDb, testDb } from "../test-db";
+
+let userId: string;
 
 let bank: string;
 let revenue: string;
 
 beforeEach(async () => {
-  await resetLedger();
+  await resetDb();
+  userId = await createTestUser();
   bank = (await testDb.ledgerAccount.create({ data: { code: "1000", name: "Checking", type: "ASSET" } })).id;
   revenue = (await testDb.ledgerAccount.create({ data: { code: "4000", name: "Revenue", type: "INCOME" } })).id;
 });
@@ -27,13 +30,14 @@ function postPayment(opts: { date?: string; sourceId?: string; lines?: PostingLi
       memo: "Payment",
       sourceType: "customer_payment",
       sourceId: opts.sourceId ?? randomUUID(),
+      createdById: userId,
       lines: opts.lines ?? payment(),
     }),
   );
 }
 
 const reverseEntry = (id: string, date = "2026-03-20") =>
-  testDb.$transaction((tx) => reverse(tx, id, new Date(date), "entered twice"));
+  testDb.$transaction((tx) => reverse(tx, id, new Date(date), "entered twice", userId));
 
 /** Net debit minus credit per account code. */
 async function balances() {

@@ -95,7 +95,7 @@ checked against current docs (Context7) before use.
 | ORM            | Prisma ORM with `prisma.config.ts` and the `pg` driver adapter |
 | Auth           | Better Auth, email + password, Prisma adapter   |
 | Validation     | Zod                                             |
-| Forms          | React Hook Form + `@hookform/resolvers`         |
+| Forms          | Native forms + `useActionState`, Zod on the server; React Hook Form only where a form needs it (e.g. invoice lines) |
 | Charts         | Recharts (via shadcn/ui chart)                  |
 | Invoice PDF    | `@react-pdf/renderer`, rendered server-side     |
 | CSV / XLSX     | `papaparse`, `exceljs` (category import)        |

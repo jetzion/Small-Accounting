@@ -11,12 +11,24 @@ datasource db {
 // Settings
 // ---------------------------------------------------------------------------
 
-/// Single row (id 1). Profile and invoice fields are added in step 1.11.
-
+/// Single row (id 1). The logo is added with file storage in Phase 5.
 model BusinessSettings {
-  id                 Int       @id @default(1)
-  booksClosedThrough DateTime? @map("books_closed_through") @db.Date
-  updatedAt          DateTime  @updatedAt @map("updated_at")
+  id                   Int          @id @default(1)
+  legalName            String       @default("") @map("legal_name")
+  dbaName              String?      @map("dba_name")
+  address              String?
+  phone                String?
+  email                String?
+  website              String?
+  taxId                String?      @map("tax_id")
+  invoicePrefix        String       @default("INV") @map("invoice_prefix")
+  defaultTermsDays     Int          @default(30) @map("default_terms_days")
+  invoiceFooter        String?      @map("invoice_footer")
+  paymentInstructions  String?      @map("payment_instructions")
+  defaultBankAccountId String?      @map("default_bank_account_id") @db.Uuid
+  defaultBankAccount   BankAccount? @relation(fields: [defaultBankAccountId], references: [id], onDelete: Restrict)
+  booksClosedThrough   DateTime?    @map("books_closed_through") @db.Date
+  updatedAt            DateTime     @updatedAt @map("updated_at")
 
   @@map("business_settings")
 }
@@ -87,6 +99,7 @@ model BankAccount {
   createdAt          DateTime            @default(now()) @map("created_at")
   updatedAt          DateTime            @updatedAt @map("updated_at")
   outgoing           ManualTransaction[] @relation("FromAccount")
+  defaultFor         BusinessSettings[]
   incoming           ManualTransaction[] @relation("ToAccount")
 
   @@map("bank_accounts")
@@ -126,16 +139,18 @@ model ManualTransaction {
 }
 
 model JournalEntry {
-  id         String             @id @default(uuid(7)) @db.Uuid
-  date       DateTime           @db.Date
-  memo       String
-  sourceType JournalSourceType  @map("source_type")
-  sourceId   String             @map("source_id") @db.Uuid
-  reversesId String?            @unique @map("reverses_id") @db.Uuid
-  reverses   JournalEntry?      @relation("Reversal", fields: [reversesId], references: [id], onDelete: Restrict)
-  reversedBy JournalEntry?      @relation("Reversal")
-  createdAt  DateTime           @default(now()) @map("created_at")
-  lines      JournalEntryLine[]
+  id          String             @id @default(uuid(7)) @db.Uuid
+  date        DateTime           @db.Date
+  memo        String
+  sourceType  JournalSourceType  @map("source_type")
+  sourceId    String             @map("source_id") @db.Uuid
+  reversesId  String?            @unique @map("reverses_id") @db.Uuid
+  reverses    JournalEntry?      @relation("Reversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy  JournalEntry?      @relation("Reversal")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  createdById String             @map("created_by") @db.Uuid
+  createdBy   User               @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  lines       JournalEntryLine[]
 
   @@index([date])
   @@index([sourceType, sourceId])
@@ -157,23 +172,25 @@ model JournalEntryLine {
 }
 
 model User {
-  id            String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
-  name          String
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  role          String    @default("admin")
-  sessions      Session[]
-  accounts      Account[]
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String
+  email          String
+  emailVerified  Boolean        @default(false)
+  image          String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  role           String         @default("admin")
+  sessions       Session[]
+  accounts       Account[]
+  journalEntries JournalEntry[]
+  auditLogs      AuditLog[]
 
   @@unique([email])
   @@map("user")
 }
 
 model Session {
-  id        String   @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   expiresAt DateTime
   token     String
   createdAt DateTime @default(now())
@@ -189,7 +206,7 @@ model Session {
 }
 
 model Account {
-  id                    String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   accountId             String
   providerId            String
   userId                String    @db.Uuid
@@ -209,7 +226,7 @@ model Account {
 }
 
 model Verification {
-  id         String   @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   identifier String
   value      String
   expiresAt  DateTime
@@ -218,4 +235,26 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+// ---------------------------------------------------------------------------
+// Audit
+// ---------------------------------------------------------------------------
+
+/// Who changed which financial or settings record, with before/after values.
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  action     String
+  recordType String   @map("record_type")
+  recordId   String   @map("record_id")
+  before     Json?
+  after      Json?
+  reason     String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([recordType, recordId])
+  @@index([createdAt])
+  @@map("audit_logs")
 }

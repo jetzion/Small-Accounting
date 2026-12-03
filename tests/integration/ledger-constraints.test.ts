@@ -1,12 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { testDb, resetLedger } from "../test-db";
+import { createTestUser, resetDb, testDb } from "../test-db";
+
+let userId: string;
 
 let bank: string;
 let revenue: string;
 
 beforeEach(async () => {
-  await resetLedger();
+  await resetDb();
+  userId = await createTestUser();
   bank = (await testDb.ledgerAccount.create({ data: { code: "1000", name: "Checking", type: "ASSET" } })).id;
   revenue = (await testDb.ledgerAccount.create({ data: { code: "4000", name: "Revenue", type: "INCOME" } })).id;
 });
@@ -17,7 +20,7 @@ afterAll(() => testDb.$disconnect());
 function postEntry(lines: { accountId: string; debit: string; credit: string }[], sourceId = randomUUID(), reversesId?: string) {
   return testDb.$transaction(async (tx) => {
     const entry = await tx.journalEntry.create({
-      data: { date: new Date("2026-01-15"), memo: "test", sourceType: "customer_payment", sourceId, reversesId },
+      data: { date: new Date("2026-01-15"), memo: "test", sourceType: "customer_payment", sourceId, reversesId, createdById: userId },
     });
     for (const line of lines) {
       await tx.journalEntryLine.create({

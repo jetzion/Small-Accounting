@@ -20,7 +20,7 @@ Status: **Phase 1 in progress.**
 | 1.8 ✓ | `manual_transactions` posting rules (transfer, loan, owner, card payment, other income) | Tests per PRD 12.1 rows |
 | 1.9 ✓ | Minimal reporting functions: trial balance, P&L, Balance Sheet (no UI) | Tests: P&L and BS on a scripted scenario |
 | 1.10 ✓ | Better Auth (email/password), first-run sign-up page that locks after the first user, login page, `proxy.ts` route protection | First sign-up works, second is rejected; unauthenticated requests redirected |
-| 1.11 | App shell (sidebar, top bar), business settings page, `audit_logs` + `audit.ts`, `journal_entries.created_by` | Settings save and are audited |
+| 1.11 ✓ | App shell (sidebar, top bar), business settings page, `audit_logs` + `audit.ts`, `journal_entries.created_by` | Settings save and are audited |
 | 1.12 | Docs: `README.md`, `TESTING.md`, `.env.example` updated | Review |
 
 **Acceptance:** engine demo test suite passes for: partial payments,

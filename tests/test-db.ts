@@ -4,12 +4,15 @@ import { createPrismaClient } from "@/lib/db";
 /** Prisma client connected to the test database. */
 export const testDb = createPrismaClient(process.env.TEST_DATABASE_URL!);
 
-/** Remove all users, sessions, and auth records. */
-export async function resetUsers() {
-  await testDb.$executeRaw`TRUNCATE "user", session, account, verification`;
+/** Empty every table except Prisma's migration history. */
+export async function resetDb() {
+  const tables = await testDb.$queryRaw<{ tablename: string }[]>`
+    SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
+  await testDb.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} CASCADE`);
 }
 
-/** Remove all ledger and settings rows so each test starts clean. */
-export async function resetLedger() {
-  await testDb.$executeRaw`TRUNCATE journal_entry_lines, journal_entries, manual_transactions, bank_accounts, ledger_accounts, business_settings`;
+/** Create a user for tests that need someone to attribute changes to. Returns the user id. */
+export async function createTestUser(): Promise<string> {
+  const user = await testDb.user.create({ data: { name: "Test Admin", email: `admin-${crypto.randomUUID()}@example.com` } });
+  return user.id;
 }

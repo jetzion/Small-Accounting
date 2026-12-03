@@ -5,7 +5,9 @@ import { createBankAccount } from "@/modules/banking/accounts";
 import { recordManualTransaction, voidManualTransaction } from "@/modules/banking/transactions";
 import { balanceSheet, profitAndLoss, trialBalance, type ReportRow } from "@/modules/reporting/reports";
 import { money } from "@/lib/money";
-import { resetLedger, testDb } from "../test-db";
+import { createTestUser, resetDb, testDb } from "../test-db";
+
+let userId: string;
 
 /*
  * Scenario (expected figures worked out by hand):
@@ -33,14 +35,15 @@ async function txn(type: ManualTransactionType, date: string, amount: string, ac
     interestAmount: interest ? money(interest) : undefined,
     fromBankAccountId: accounts.from?.id,
     toBankAccountId: accounts.to?.id,
-  });
+  }, userId);
 }
 
 beforeAll(async () => {
-  await resetLedger();
+  await resetDb();
+  userId = await createTestUser();
   await seedChartOfAccounts(testDb);
   const open = (name: string, kind: BankAccount["kind"], amount: string) =>
-    createBankAccount(testDb, { name, kind, openingBalance: money(amount), openingBalanceDate: d("2025-01-01") });
+    createBankAccount(testDb, { name, kind, openingBalance: money(amount), openingBalanceDate: d("2025-01-01") }, userId);
   checking = await open("Checking", "checking", "5000");
   savings = await open("Savings", "savings", "0");
   await open("Visa", "credit_card", "1200");
@@ -51,7 +54,7 @@ beforeAll(async () => {
   await txn("loan_payment", "2025-12-01", "600", { from: checking, to: loan }, "100");
   await txn("other_income", "2026-02-01", "500", { to: checking });
   const mistake = await txn("other_income", "2026-02-05", "250", { to: checking });
-  await voidManualTransaction(testDb, mistake.id, d("2026-02-10"), "duplicate");
+  await voidManualTransaction(testDb, mistake.id, d("2026-02-10"), "duplicate", userId);
   await txn("loan_payment", "2026-03-01", "600", { from: checking, to: loan }, "90");
   await txn("owner_distribution", "2026-03-15", "1000", { from: checking });
   await txn("transfer", "2026-04-01", "2000", { from: checking, to: savings });

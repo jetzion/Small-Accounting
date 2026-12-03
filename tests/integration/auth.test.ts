@@ -1,11 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "@/lib/auth";
-import { resetUsers, testDb } from "../test-db";
+import { resetDb, testDb } from "../test-db";
 
 const auth = createAuth(testDb);
 const admin = { name: "Owner", email: "owner@example.com", password: "correct horse battery" };
 
-beforeEach(resetUsers);
+beforeEach(resetDb);
 afterAll(() => testDb.$disconnect());
 
 describe("first-run sign-up", () => {

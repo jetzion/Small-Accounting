@@ -1,6 +1,7 @@
 import type { AccountType, BankAccount, BankAccountKind, PrismaClient } from "@/generated/prisma/client";
 import { accountIdByKey } from "@/modules/accounting/chart";
 import { post, type PostingLine, type Tx } from "@/modules/accounting/engine";
+import { audit } from "@/lib/audit";
 import type { Decimal } from "@/lib/money";
 
 export interface NewBankAccount {
@@ -37,13 +38,23 @@ function openingLines(accountId: string, equityId: string, type: AccountType, am
 }
 
 /** Create a money account, its ledger account, and its opening balance entry. */
-export async function createBankAccount(db: PrismaClient, input: NewBankAccount): Promise<BankAccount> {
+export async function createBankAccount(db: PrismaClient, input: NewBankAccount, userId: string): Promise<BankAccount> {
   return db.$transaction(async (tx) => {
     const type = ledgerTypeFor(input.kind);
     const ledgerAccount = await tx.ledgerAccount.create({
       data: { code: await nextCode(tx, type), name: input.name, type },
     });
-    const bankAccount = await tx.bankAccount.create({ data: { ...input, ledgerAccountId: ledgerAccount.id } });
+    const bankAccount = await tx.bankAccount.create({
+      data: {
+        ledgerAccountId: ledgerAccount.id,
+        name: input.name,
+        kind: input.kind,
+        institution: input.institution,
+        description: input.description,
+        openingBalance: input.openingBalance,
+        openingBalanceDate: input.openingBalanceDate,
+      },
+    });
 
     if (!input.openingBalance.isZero()) {
       await post(tx, {
@@ -51,9 +62,11 @@ export async function createBankAccount(db: PrismaClient, input: NewBankAccount)
         memo: `Opening balance: ${input.name}`,
         sourceType: "opening_balance",
         sourceId: bankAccount.id,
+        createdById: userId,
         lines: openingLines(ledgerAccount.id, await accountIdByKey(tx, "opening_balance_equity"), type, input.openingBalance),
       });
     }
+    await audit(tx, { userId, action: "create", recordType: "bank_account", recordId: bankAccount.id, after: bankAccount });
     return bankAccount;
   });
 }

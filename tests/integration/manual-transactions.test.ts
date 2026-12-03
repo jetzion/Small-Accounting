@@ -4,7 +4,9 @@ import { seedChartOfAccounts } from "@/modules/accounting/chart";
 import { createBankAccount } from "@/modules/banking/accounts";
 import { recordManualTransaction, voidManualTransaction, type NewManualTransaction } from "@/modules/banking/transactions";
 import { money, sum } from "@/lib/money";
-import { resetLedger, testDb } from "../test-db";
+import { createTestUser, resetDb, testDb } from "../test-db";
+
+let userId: string;
 
 let checking: BankAccount;
 let savings: BankAccount;
@@ -12,10 +14,11 @@ let card: BankAccount;
 let loan: BankAccount;
 
 beforeEach(async () => {
-  await resetLedger();
+  await resetDb();
+  userId = await createTestUser();
   await seedChartOfAccounts(testDb);
   const open = (name: string, kind: BankAccount["kind"], amount: string) =>
-    createBankAccount(testDb, { name, kind, openingBalance: money(amount), openingBalanceDate: new Date("2026-01-01") });
+    createBankAccount(testDb, { name, kind, openingBalance: money(amount), openingBalanceDate: new Date("2026-01-01") }, userId);
   checking = await open("Checking", "checking", "5000");
   savings = await open("Savings", "savings", "0");
   card = await open("Visa", "credit_card", "1200");
@@ -30,7 +33,7 @@ const record = ({ amount, interest, ...rest }: Omit<NewManualTransaction, "txnDa
     txnDate: new Date("2026-02-15"),
     amount: money(amount),
     interestAmount: interest ? money(interest) : undefined,
-  });
+  }, userId);
 
 /** Balance of one money account, in its normal direction (owed for liabilities). */
 async function balance(account: BankAccount) {
@@ -130,12 +133,43 @@ describe("recordManualTransaction (PRD 12.1)", () => {
 describe("voidManualTransaction", () => {
   it("reverses the entry, keeps the record, and restores balances", async () => {
     const txn = await record({ type: "transfer", amount: "1500", fromBankAccountId: checking.id, toBankAccountId: savings.id });
-    await voidManualTransaction(testDb, txn.id, new Date("2026-02-20"), "wrong account");
+    await voidManualTransaction(testDb, txn.id, new Date("2026-02-20"), "wrong account", userId);
 
     const saved = await testDb.manualTransaction.findUniqueOrThrow({ where: { id: txn.id } });
     expect(saved.voidReason).toBe("wrong account");
     expect(saved.voidedAt).not.toBeNull();
     expect([await balance(checking), await balance(savings)]).toEqual(["5000.00", "0.00"]);
-    await expect(voidManualTransaction(testDb, txn.id, new Date("2026-02-21"), "again")).rejects.toThrow(/already void/);
+    await expect(voidManualTransaction(testDb, txn.id, new Date("2026-02-21"), "again", userId)).rejects.toThrow(/already void/);
+  });
+});
+
+describe("attribution and audit", () => {
+  it("records who posted the entry and audits the creation", async () => {
+    const txn = await record({ type: "transfer", amount: "1500", fromBankAccountId: checking.id, toBankAccountId: savings.id });
+    const entry = await testDb.journalEntry.findFirstOrThrow({ where: { sourceId: txn.id } });
+    expect(entry.createdById).toBe(userId);
+
+    const log = await testDb.auditLog.findFirstOrThrow({ where: { recordType: "manual_transaction", recordId: txn.id } });
+    expect([log.userId, log.action]).toEqual([userId, "create"]);
+    expect(log.after).toMatchObject({ type: "transfer", amount: "1500" });
+  });
+
+  it("audits a void with its reason and attributes the reversal", async () => {
+    const txn = await record({ type: "transfer", amount: "1500", fromBankAccountId: checking.id, toBankAccountId: savings.id });
+    await voidManualTransaction(testDb, txn.id, new Date("2026-02-20"), "wrong account", userId);
+
+    const log = await testDb.auditLog.findFirstOrThrow({ where: { recordId: txn.id, action: "void" } });
+    expect(log.reason).toBe("wrong account");
+    expect(log.before).toMatchObject({ voidedAt: null });
+    expect(log.after).toMatchObject({ voidReason: "wrong account" });
+
+    const reversal = await testDb.journalEntry.findFirstOrThrow({ where: { sourceId: txn.id, reversesId: { not: null } } });
+    expect(reversal.createdById).toBe(userId);
+  });
+
+  it("audits bank account creation", async () => {
+    const log = await testDb.auditLog.findFirstOrThrow({ where: { recordType: "bank_account", recordId: checking.id } });
+    expect(log.action).toBe("create");
+    expect(log.after).toMatchObject({ name: "Checking", openingBalance: "5000" });
   });
 });
