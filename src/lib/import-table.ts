@@ -41,3 +41,9 @@ export function findColumn(header: string[], re: RegExp): number | null {
   const i = header.findIndex((h) => re.test(h.trim()));
   return i === -1 ? null : i;
 }
+
+/** A problem found on one line of a file (line 0: the file as a whole). */
+export interface ImportProblem {
+  line: number;
+  message: string;
+}

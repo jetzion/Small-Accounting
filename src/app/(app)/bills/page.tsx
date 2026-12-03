@@ -59,9 +59,14 @@ export default function BillsPage() {
     <div className="flex flex-col gap-4">
       <div className="flex max-w-5xl items-center justify-between">
         <h1 className="text-2xl font-semibold">Bills</h1>
-        <Link href="/bills/new" className={buttonVariants()}>
-          New bill
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/bills/import" className={buttonVariants({ variant: "outline" })}>
+            Import open bills
+          </Link>
+          <Link href="/bills/new" className={buttonVariants()}>
+            New bill
+          </Link>
+        </div>
       </div>
       <Suspense>
         <BillList />

@@ -59,9 +59,14 @@ export default function InvoicesPage() {
     <div className="flex flex-col gap-4">
       <div className="flex max-w-5xl items-center justify-between">
         <h1 className="text-2xl font-semibold">Invoices</h1>
-        <Link href="/invoices/new" className={buttonVariants()}>
-          New invoice
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/invoices/import" className={buttonVariants({ variant: "outline" })}>
+            Import open invoices
+          </Link>
+          <Link href="/invoices/new" className={buttonVariants()}>
+            New invoice
+          </Link>
+        </div>
       </div>
       <Suspense>
         <InvoiceList />

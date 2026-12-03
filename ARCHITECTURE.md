@@ -63,7 +63,7 @@ src/
       invoices/[id]/pdf/   invoice PDF download
   components/
     ui/                    shadcn/ui
-    layout/ shared/
+    layout/ forms/ payments/ import/ and one folder per screen group
   modules/
     accounting/            engine, posting rules, chart of accounts, amount paid
     sales/                 customers, invoices, customer payments, invoice PDF
