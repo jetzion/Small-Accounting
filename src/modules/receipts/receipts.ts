@@ -78,6 +78,23 @@ export async function attachReceipt(db: PrismaClient, id: string, expenseId: str
   });
 }
 
+/**
+ * Delete a receipt uploaded by mistake (e.g. twice), with its AI readings; the audit log keeps a copy.
+ * Refused while it is attached to an expense. The file is removed after the records are.
+ */
+export async function deleteReceipt(db: PrismaClient, store: FileStore, id: string, userId: string): Promise<void> {
+  const receipt = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM receipts WHERE id = ${id}::uuid FOR UPDATE`;
+    const before = await tx.receipt.findUniqueOrThrow({ where: { id }, include: { extractions: true } });
+    if (before.expenseId) throw new ReceiptError("This receipt is attached to an expense. Detach it first.");
+    await tx.receiptExtraction.deleteMany({ where: { receiptId: id } });
+    await tx.receipt.delete({ where: { id } });
+    await audit(tx, { userId, action: "delete", recordType: "receipt", recordId: id, before, reason: "Uploaded by mistake" });
+    return before;
+  });
+  await store.delete(receipt.pathname);
+}
+
 /** Newest first, with the attached expense. */
 export function listReceipts(db: PrismaClient) {
   return db.receipt.findMany({

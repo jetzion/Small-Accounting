@@ -12,5 +12,8 @@ export function memoryStore(): FileStore & { files: Map<string, { body: Uint8Arr
       const f = files.get(pathname);
       return f ? { stream: new Blob([f.body]).stream(), contentType: f.contentType, size: f.body.length } : null;
     },
+    async delete(pathname) {
+      files.delete(pathname);
+    },
   };
 }

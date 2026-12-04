@@ -105,7 +105,9 @@ by owner" to see them all.
 4. **Reject** a receipt that is personal or not a receipt.
 
 The same file uploaded twice, or an expense that looks like one already
-entered, is flagged before you approve.
+entered, is flagged before you approve. Uploaded one by mistake, e.g. twice?
+**Delete receipt** on its page removes it. A receipt attached to an expense
+must be detached first (choose **Not attached**).
 
 ## Bank accounts and transactions
 

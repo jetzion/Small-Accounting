@@ -12,7 +12,7 @@ import { requireSession } from "@/lib/session";
 import { LedgerError } from "@/modules/accounting/engine";
 import { ExpenseError, expenseSchema } from "@/modules/purchases/expenses";
 import { extractReceipt } from "@/modules/receipts/extraction";
-import { attachReceipt, ReceiptError, uploadReceipt } from "@/modules/receipts/receipts";
+import { attachReceipt, deleteReceipt, ReceiptError, uploadReceipt } from "@/modules/receipts/receipts";
 import { approveReceipt, rejectReceipt } from "@/modules/receipts/review";
 
 export interface ReceiptActionState {
@@ -97,4 +97,16 @@ export async function rejectReceiptAction(id: string, _prev: ReceiptActionState,
     throw e;
   }
   redirect(`/receipts/${receiptId}`);
+}
+
+/** Delete a receipt uploaded by mistake, then return to the list. */
+export async function deleteReceiptAction(id: string): Promise<ReceiptActionState> {
+  const { user } = await requireSession();
+  try {
+    await deleteReceipt(prisma, blobStore, z.uuid().parse(id), user.id);
+  } catch (e) {
+    if (e instanceof ReceiptError) return { error: e.message };
+    throw e;
+  }
+  redirect("/receipts");
 }

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { DuplicateNotices } from "@/components/receipts/duplicate-notices";
 import { ExtractionPanel } from "@/components/receipts/extraction-panel";
 import { buttonVariants } from "@/components/ui/button";
-import { ReceiptAttach, ReceiptExtractButton, ReceiptReject } from "@/components/receipts/receipt-forms";
+import { ReceiptAttach, ReceiptDelete, ReceiptExtractButton, ReceiptReject } from "@/components/receipts/receipt-forms";
 import { ReceiptPreview } from "@/components/receipts/receipt-preview";
 import { formatDate, formatTimestamp } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -71,6 +71,7 @@ async function ReceiptDetail({ params }: { params: PageProps<"/receipts/[id]">["
       </div>
       <ReceiptAttach id={receipt.id} expenseId={receipt.expenseId} expenses={choices} />
       {!receipt.expenseId && !receipt.rejectedAt && <ReceiptReject id={receipt.id} />}
+      <ReceiptDelete id={receipt.id} />
       <ReceiptPreview id={receipt.id} contentType={receipt.contentType} fileName={receipt.fileName} />
     </div>
   );

@@ -5,7 +5,7 @@ import { createBankAccount } from "@/modules/banking/accounts";
 import { categorySchema, createCategory } from "@/modules/purchases/categories";
 import { createExpense, expenseSchema, expenseVoidSchema, voidExpense } from "@/modules/purchases/expenses";
 import { MAX_RECEIPT_BYTES } from "@/modules/receipts/file-type";
-import { attachReceipt, listReceipts, receiptFile, ReceiptError, sameFileReceipts, similarExpenses, uploadReceipt } from "@/modules/receipts/receipts";
+import { attachReceipt, deleteReceipt, listReceipts, receiptFile, ReceiptError, sameFileReceipts, similarExpenses, uploadReceipt } from "@/modules/receipts/receipts";
 import { memoryStore } from "../memory-store";
 import { createTestUser, resetDb, testDb } from "../test-db";
 
@@ -156,5 +156,32 @@ describe("similarExpenses", () => {
     for (const [date, amount] of [[null, "12"], ["2026-03-05", null], ["2026-03-05", "-12"], ["2026-03-05", "12.345"]]) {
       expect(await similarExpenses(testDb, date, amount)).toEqual([]);
     }
+  });
+});
+
+describe("deleteReceipt", () => {
+  it("removes a receipt uploaded twice, with its readings and file, and keeps a copy in the audit log", async () => {
+    const first = (await uploadReceipt(testDb, store, { name: "fuel.pdf", bytes: pdf("fuel") }, userId)).receipt;
+    const again = (await uploadReceipt(testDb, store, { name: "fuel.pdf", bytes: pdf("fuel") }, userId)).receipt;
+    await testDb.receiptExtraction.create({ data: { receiptId: again.id, model: "test", status: "failed", error: "Unreadable", warnings: [], createdById: userId } });
+
+    await deleteReceipt(testDb, store, again.id, userId);
+
+    expect((await testDb.receipt.findMany()).map((r) => r.id)).toEqual([first.id]);
+    expect(await testDb.receiptExtraction.count()).toBe(0);
+    expect([store.files.has(first.pathname), store.files.has(again.pathname)]).toEqual([true, false]);
+    const log = await testDb.auditLog.findFirstOrThrow({ where: { action: "delete", recordType: "receipt", recordId: again.id } });
+    expect(JSON.stringify(log.before)).toContain("Unreadable");
+  });
+
+  it("refuses a receipt attached to an expense, until it is detached", async () => {
+    const { posted } = await expenses();
+    const { receipt } = await uploadReceipt(testDb, store, { name: "paper.pdf", bytes: pdf("paper"), expenseId: posted.id }, userId);
+    await expect(deleteReceipt(testDb, store, receipt.id, userId)).rejects.toThrow("attached to an expense. Detach it first.");
+    expect(store.files.has(receipt.pathname)).toBe(true);
+
+    await attachReceipt(testDb, receipt.id, null, userId);
+    await deleteReceipt(testDb, store, receipt.id, userId);
+    expect(await testDb.receipt.count()).toBe(0);
   });
 });

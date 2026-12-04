@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState, type DragEvent } from "react";
-import { attachReceiptAction, extractReceiptAction, rejectReceiptAction, uploadReceiptAction, type ReceiptActionState } from "@/app/(app)/receipts/actions";
+import { attachReceiptAction, deleteReceiptAction, extractReceiptAction, rejectReceiptAction, uploadReceiptAction, type ReceiptActionState } from "@/app/(app)/receipts/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -110,6 +110,21 @@ export function ReceiptReject({ id }: { id: string }) {
         <Input id="reject-reason" name="reason" maxLength={500} className="max-w-sm" />
         <Button type="submit" variant="outline" disabled={pending}>
           Reject
+        </Button>
+      </div>
+      <Refusal error={state.error} />
+    </form>
+  );
+}
+
+/** Delete a receipt uploaded by mistake, e.g. twice. Asks first; a refusal shows below. */
+export function ReceiptDelete({ id }: { id: string }) {
+  const [state, action, pending] = useActionState(deleteReceiptAction.bind(null, id), INITIAL);
+  return (
+    <form action={action} onSubmit={(e) => confirm("Delete this receipt? Use this for a receipt uploaded by mistake, e.g. twice.") || e.preventDefault()} className="flex flex-col gap-2">
+      <div>
+        <Button type="submit" variant="destructive" disabled={pending}>
+          {pending ? "Deleting..." : "Delete receipt"}
         </Button>
       </div>
       <Refusal error={state.error} />
