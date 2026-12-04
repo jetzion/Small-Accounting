@@ -12,6 +12,7 @@ import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { METHOD_LABELS } from "@/lib/payment-methods";
 import { requireSession } from "@/lib/session";
+import { paidFromName } from "@/modules/purchases/paid-by-owner";
 import { refundable } from "@/modules/accounting/paid";
 import { PAYING_KINDS } from "@/modules/banking/kinds";
 
@@ -38,7 +39,7 @@ async function ExpenseDetail({ params }: { params: PageProps<"/expenses/[id]">["
     ["Date paid", formatDate(expense.expenseDate)],
     ["Amount", formatUSD(expense.amount)],
     ["Category", category],
-    ["Paid from", `${expense.bankAccount.name} (${METHOD_LABELS[expense.method]})`],
+    ["Paid from", `${paidFromName(expense.bankAccount)} (${METHOD_LABELS[expense.method]})`],
     ["Vendor", expense.vendor ? <Link href={`/vendors/${expense.vendor.id}`} className="hover:underline">{expense.vendor.name}</Link> : "-"],
     ["Reference", expense.reference ?? "-"],
   ];

@@ -4,9 +4,11 @@ import { audit } from "@/lib/audit";
 import { decimalText, isoDate, optional, optionalText } from "@/lib/form";
 import { money, type Decimal } from "@/lib/money";
 import { expenseLines } from "@/modules/accounting/document-rules";
+import { accountIdByKey } from "@/modules/accounting/chart";
 import { post, reverse, type Tx } from "@/modules/accounting/engine";
 import { PAYING_KINDS } from "@/modules/banking/kinds";
 import { usableCategory } from "./categories";
+import { PAID_BY_OWNER } from "./paid-by-owner";
 
 /** A business rule refused the change, e.g. editing a posted expense. */
 export class ExpenseError extends Error {}
@@ -18,7 +20,8 @@ export const expenseSchema = z.object({
   categoryId: z.uuid("Choose a category."),
   amount: decimalText(2, "Enter an amount, e.g. 250 or 249.99.").refine((v) => money(v).greaterThan(0), "Amount must be more than 0."),
   method: z.enum(["cash", "check", "ach", "wire", "card", "other"], "Choose a method."),
-  bankAccountId: z.uuid("Choose the account it was paid from."),
+  // "owner" (paid by the owner personally) is stored as no account.
+  bankAccountId: z.union([z.literal(PAID_BY_OWNER).transform(() => null), z.uuid("Choose the account it was paid from.")]),
   reference: optionalText(100),
   notes: optionalText(2000),
 });
@@ -45,14 +48,20 @@ async function requireStatus(tx: Tx, id: string, status: Expense["status"], mess
   return expense;
 }
 
-/** Vendor (if any) and category active; paid from an active account that is not a loan. Returns the two ledger accounts. */
-async function requireActive(tx: Tx, expense: { vendorId: string | null; categoryId: string; bankAccountId: string }) {
+/**
+ * Vendor (if any) and category active; paid from an active account that is not a loan, or by the owner.
+ * Returns the two ledger accounts: an owner-paid expense credits Owner Contributions.
+ */
+async function requireActive(tx: Tx, expense: { vendorId: string | null; categoryId: string; bankAccountId: string | null }) {
   if (expense.vendorId) {
     const vendor = await tx.vendor.findUnique({ where: { id: expense.vendorId } });
     if (!vendor || vendor.archivedAt) throw new ExpenseError("Choose an active vendor.");
   }
   const category = await tx.expenseCategory.findFirst({ where: { id: expense.categoryId, ...usableCategory } });
   if (!category) throw new ExpenseError("Choose an active category.");
+  if (!expense.bankAccountId) {
+    return { expenseAccountId: category.ledgerAccountId, categoryId: category.id, paidFromAccountId: await accountIdByKey(tx, "owner_contributions") };
+  }
   const account = await tx.bankAccount.findUnique({ where: { id: expense.bankAccountId } });
   if (!account || !account.isActive || !PAYING_KINDS.includes(account.kind)) {
     throw new ExpenseError("Choose an active bank, cash, or credit card account.");
@@ -60,7 +69,7 @@ async function requireActive(tx: Tx, expense: { vendorId: string | null; categor
   return { expenseAccountId: category.ledgerAccountId, categoryId: category.id, paidFromAccountId: account.ledgerAccountId };
 }
 
-/** Post a locked draft: the category's expense account is debited and the paying account credited on the expense date. */
+/** Post a locked draft: the category's expense account is debited and the paying account (or Owner Contributions) credited on the expense date. */
 async function postLocked(tx: Tx, before: Expense, userId: string): Promise<Expense> {
   const accounts = await requireActive(tx, before);
   await post(tx, {
@@ -156,7 +165,8 @@ export interface ExpenseFilter {
   vendorId?: string;
   /** A top-level category includes its subcategories. */
   categoryId?: string;
-  bankAccountId?: string;
+  /** An account id, or null for expenses paid by the owner. */
+  bankAccountId?: string | null;
   /** Text in the description, reference, or notes. */
   q?: string;
 }

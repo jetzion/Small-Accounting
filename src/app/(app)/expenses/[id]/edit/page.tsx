@@ -5,6 +5,7 @@ import { ExpenseForm } from "@/components/expenses/expense-form";
 import { toISODate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
+import { PAID_BY_OWNER } from "@/modules/purchases/paid-by-owner";
 import { expenseFormData } from "../../form-data";
 
 async function EditExpense({ params }: { params: PageProps<"/expenses/[id]/edit">["params"] }) {
@@ -22,7 +23,7 @@ async function EditExpense({ params }: { params: PageProps<"/expenses/[id]/edit"
     categoryId: expense.categoryId,
     amount: expense.amount.toFixed(2),
     method: expense.method,
-    bankAccountId: expense.bankAccountId,
+    bankAccountId: expense.bankAccountId ?? PAID_BY_OWNER,
     reference: expense.reference ?? "",
     notes: expense.notes ?? "",
   };

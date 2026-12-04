@@ -586,8 +586,9 @@ model Expense {
   category      ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   amount        Decimal         @db.Decimal(19, 4)
   method        PaymentMethod
-  bankAccountId String          @map("bank_account_id") @db.Uuid
-  bankAccount   BankAccount     @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  /// Null: paid by the owner personally, posted as an owner contribution.
+  bankAccountId String?         @map("bank_account_id") @db.Uuid
+  bankAccount   BankAccount?    @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
   reference     String?
   notes         String?
   status        ExpenseStatus   @default(draft)

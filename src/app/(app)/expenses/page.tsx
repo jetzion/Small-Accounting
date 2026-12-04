@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD, sum } from "@/lib/money";
 import { requireSession } from "@/lib/session";
+import { PAID_BY_OWNER, paidFromName } from "@/modules/purchases/paid-by-owner";
 import { listExpenses, type ExpenseFilter } from "@/modules/purchases/expenses";
 import { expenseFormData } from "./form-data";
 
@@ -19,7 +20,8 @@ function readFilter(params: Params): ExpenseFilter {
   const text = (key: string) => (typeof params[key] === "string" ? (params[key] as string).trim() : "");
   const date = (key: string) => (z.iso.date().safeParse(text(key)).success ? new Date(text(key)) : undefined);
   const id = (key: string) => (z.uuid().safeParse(text(key)).success ? text(key) : undefined);
-  return { from: date("from"), to: date("to"), vendorId: id("vendor"), categoryId: id("category"), bankAccountId: id("account"), q: text("q") || undefined };
+  const bankAccountId = text("account") === PAID_BY_OWNER ? null : id("account");
+  return { from: date("from"), to: date("to"), vendorId: id("vendor"), categoryId: id("category"), bankAccountId, q: text("q") || undefined };
 }
 
 const selectClass = "h-8 rounded-lg border border-input bg-card px-2.5 text-sm";
@@ -58,7 +60,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
         </div>
         {select("vendor", "Vendor", filter.vendorId, options.vendors)}
         {select("category", "Category", filter.categoryId, options.categories)}
-        {select("account", "Paid from", filter.bankAccountId, options.accounts)}
+        {select("account", "Paid from", filter.bankAccountId === null ? PAID_BY_OWNER : filter.bankAccountId, options.accounts)}
         <div className="flex flex-col gap-1">
           <Label htmlFor="f-q">Search</Label>
           <Input id="f-q" name="q" defaultValue={filter.q ?? ""} placeholder="Description, reference, notes" />
@@ -97,7 +99,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
                 </td>
                 <td className="py-2">{e.vendor?.name}</td>
                 <td className="py-2">{e.category.parent ? `${e.category.parent.name} > ${e.category.name}` : e.category.name}</td>
-                <td className="py-2">{e.bankAccount.name}</td>
+                <td className="py-2">{paidFromName(e.bankAccount)}</td>
                 <td className={e.status === "void" ? "py-2 text-right tabular-nums line-through" : "py-2 text-right tabular-nums"}>{formatUSD(e.amount)}</td>
                 <td className="py-2 pl-4">
                   <StatusBadge status={e.status} />

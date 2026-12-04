@@ -57,6 +57,7 @@ beforeAll(async () => {
   await openBill(testDb, bill.id, userId);
   await recordBillPayment(testDb, bill.id, billPaymentSchema.parse({ paymentDate: "2026-03-10", amount: "300", method: "card", bankAccountId: visa, reference: "", notes: "" }), userId);
   await recordManualTransaction(testDb, { type: "loan_payment", txnDate: new Date("2026-04-01"), amount: money("100"), interestAmount: money("30"), fromBankAccountId: checking, toBankAccountId: loan }, userId);
+  await createExpense(testDb, expenseSchema.parse({ expenseDate: "2026-04-02", vendorId: shell, description: "Fuel on personal card", categoryId: fuel, amount: "40", method: "card", bankAccountId: "owner", reference: "", notes: "" }), true, userId);
 });
 
 afterAll(() => testDb.$disconnect());
@@ -72,6 +73,7 @@ describe("expenseLines", () => {
       ["2026-03-10", "200.00", "Tools", "Home Depot", "Visa"],
       ["2026-03-10", "100.00", "Fuel", "Home Depot", "Visa"],
       ["2026-04-01", "30.00", "Uncategorized", "No vendor", "Checking"],
+      ["2026-04-02", "40.00", "Fuel", "Shell", "Paid by owner"],
     ]);
     expect(lines[1].href).toBe(`/expenses/${expenseId}`);
   });

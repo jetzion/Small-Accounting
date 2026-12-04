@@ -95,6 +95,25 @@ describe("posting", () => {
     expect(bs.liabilities.map((l) => `${l.name} ${l.amount.toFixed(2)}`)).toEqual(["Visa 80.00"]);
   });
 
+  it("paid by owner: the expense is an owner contribution, no bank balance moves, and voiding reverses both", async () => {
+    const paid = await createExpense(testDb, input({ bankAccountId: "owner", amount: "75" }), true, userId);
+    expect(paid.bankAccountId).toBeNull();
+    expect(await expensesByCode()).toEqual({ "6000": "75.00" });
+    const bs = await balanceSheet(testDb, d("2026-03-31"));
+    expect(bs.equity.map((e) => `${e.name} ${e.amount.toFixed(2)}`)).toEqual(["Owner Contributions 75.00"]);
+    expect(bs.assets.every((a) => a.amount.isZero())).toBe(true);
+    expect(bs.totalAssets.equals(bs.totalLiabilities.plus(bs.totalEquity))).toBe(true);
+
+    await voidExpense(testDb, paid.id, voiding(), userId);
+    expect(await expensesByCode()).toEqual({});
+    const after = await balanceSheet(testDb, d("2026-03-31"));
+    expect(after.equity.every((e) => e.amount.isZero())).toBe(true);
+
+    // The list filter finds owner-paid expenses only.
+    await createExpense(testDb, input(), true, userId);
+    expect((await listExpenses(testDb, { bankAccountId: null })).map((e) => e.id)).toEqual([paid.id]);
+  });
+
   it("refuses a loan account, an inactive category, an archived vendor; in a closed period nothing is saved", async () => {
     await expect(createExpense(testDb, input({ bankAccountId: loan.id }), true, userId)).rejects.toThrow("Choose an active bank, cash, or credit card account.");
     await setCategoryActive(testDb, suppliesId, false, userId);

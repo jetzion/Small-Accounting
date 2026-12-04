@@ -1,6 +1,8 @@
 import type { JournalSourceType, PrismaClient } from "@/generated/prisma/client";
 import type { Decimal } from "@/lib/money";
+import { accountIdByKey } from "@/modules/accounting/chart";
 import { sourceLinks } from "@/modules/banking/history";
+import { PAID_BY_OWNER_LABEL } from "@/modules/purchases/paid-by-owner";
 
 /** One expense-account ledger line with who was paid, from which account, and for which category. */
 export interface ExpenseLine {
@@ -47,12 +49,14 @@ export async function expenseLines(db: PrismaClient, from: Date, to: Date): Prom
   });
   const entries = lines.map((l) => l.journalEntry);
   const ledgerIds = [...new Set(entries.flatMap((e) => e.lines.map((x) => x.ledgerAccountId)))];
-  const [vendors, links, banks] = await Promise.all([
+  const [vendors, links, banks, ownerContributions] = await Promise.all([
     vendorNames(db, entries),
     sourceLinks(db, entries),
     db.bankAccount.findMany({ where: { ledgerAccountId: { in: ledgerIds } }, select: { name: true, ledgerAccountId: true } }),
+    accountIdByKey(db, "owner_contributions"),
   ]);
-  const bankByLedger = new Map(banks.map((b) => [b.ledgerAccountId, b.name]));
+  // An expense the owner paid personally credits Owner Contributions instead of a money account.
+  const bankByLedger = new Map([[ownerContributions, PAID_BY_OWNER_LABEL], ...banks.map((b) => [b.ledgerAccountId, b.name] as const)]);
   return lines.map((l) => {
     const e = l.journalEntry;
     // The money line on the other side: credited for a purchase, debited for a refund or reversal.
