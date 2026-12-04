@@ -97,4 +97,4 @@ changes to).
 | Receipts (PRD 3.8): upload, preview (the app may frame the file), attach to an expense, same-file warning, unsupported file refused, file refused without a session | `e2e/4-receipts.spec.ts` |
 | Receipt review (PRD 3.8 steps 8 to 10): a failed reading must be confirmed as checked; approve into a posted expense with the receipt attached; the same file's review warns it is already an expense; reject with a reason | `e2e/5-receipt-review.spec.ts` |
 | Opening balance correction: no-change refused; the corrected balance and its correction entry show on the account; the correction cannot be voided | `e2e/6-opening-balance.spec.ts` |
-| Report exports (PRD 3.12): Balance Sheet, P&L and payables CSVs, and the P&L Excel workbook, download with the page's totals; no cookie is redirected, a forged one refused | `e2e/7-exports.spec.ts` |
+| Report exports (PRD 3.12): Balance Sheet, P&L and payables CSVs, the P&L Excel workbook, and the Balance Sheet PDF download with the page's totals; no cookie is redirected, a forged one refused | `e2e/7-exports.spec.ts` |

@@ -7,7 +7,7 @@ import { balanceSheetTable } from "@/modules/exports/report-tables";
 import { balanceSheet } from "@/modules/reporting/reports";
 import { exportResponse } from "../../export-response";
 
-/** The Balance Sheet as of the query's date (default today), as CSV or Excel. */
+/** The Balance Sheet as of the query's date (default today), as CSV, Excel, or PDF. */
 export async function GET(req: NextRequest) {
   if (!(await getSession())) return new Response("Unauthorized", { status: 401 });
   const raw = req.nextUrl.searchParams.get("asOf");

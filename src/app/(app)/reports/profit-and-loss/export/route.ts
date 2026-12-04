@@ -7,7 +7,7 @@ import { readPeriod } from "@/modules/reporting/periods";
 import { profitAndLoss } from "@/modules/reporting/reports";
 import { exportResponse } from "../../export-response";
 
-/** The P&L for the period in the query, as CSV or Excel. Checks the session itself: the proxy only redirects pages. */
+/** The P&L for the period in the query, as CSV, Excel, or PDF. Checks the session itself: the proxy only redirects pages. */
 export async function GET(req: NextRequest) {
   if (!(await getSession())) return new Response("Unauthorized", { status: 401 });
   const period = readPeriod(Object.fromEntries(req.nextUrl.searchParams), today());

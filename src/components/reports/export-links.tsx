@@ -9,6 +9,9 @@ export function ExportLinks({ path, query = {} }: { path: string; query?: Record
       <a href={href("xlsx")} className="underline">
         Download Excel
       </a>
+      <a href={href("pdf")} className="underline">
+        Download PDF
+      </a>
     </p>
   );
 }

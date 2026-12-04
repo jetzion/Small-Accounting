@@ -6,7 +6,7 @@ import { agingTable } from "@/modules/exports/report-tables";
 import { payables } from "@/modules/reporting/aging";
 import { exportResponse } from "../../export-response";
 
-/** Open bills as of today, as CSV or Excel. */
+/** Open bills as of today, as CSV, Excel, or PDF. */
 export async function GET(req: NextRequest) {
   if (!(await getSession())) return new Response("Unauthorized", { status: 401 });
   const now = today();

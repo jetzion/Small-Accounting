@@ -1,5 +1,6 @@
 import { expect, request, test, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
+import { extractText, getDocumentProxy } from "unpdf";
 import { rowAmount, visible } from "./helpers";
 
 /** Click one of the page's download links and return the file's name and bytes. */
@@ -66,4 +67,17 @@ test("the P&L downloads as an Excel workbook with the page's net income", async 
   });
   expect(typeof net).toBe("number");
   expect(net as number).toBeCloseTo(await rowAmount(page, "Net income"), 2);
+});
+
+/** PRD 3.12: reports export to PDF, with the same figures as the page. */
+test("the Balance Sheet downloads as a PDF with the page's totals", async ({ page }) => {
+  await page.goto("/reports/balance-sheet?asOf=2026-12-31");
+  const file = await fetchFile(page, "Download PDF");
+  expect(file.name).toBe("balance-sheet_2026-12-31.pdf");
+  const { text } = await extractText(await getDocumentProxy(new Uint8Array(file.bytes)), { mergePages: true });
+  expect(text).toContain("Balance Sheet (Cash Basis)");
+  for (const name of ["Total assets", "Total liabilities and equity"]) {
+    const shown = await visible(page, "tr").filter({ has: page.locator("td:first-child", { hasText: new RegExp(`^${name}$`) }) }).locator("td").last().innerText();
+    expect(text).toContain(`${name} ${shown}`);
+  }
 });
