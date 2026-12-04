@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { saveExpense, type ExpenseFormState } from "@/app/(app)/expenses/actions";
 import { Field, SelectField } from "@/components/forms/field";
@@ -62,7 +63,20 @@ export function ExpenseForm({ id, values, options, save, verb = "Save", extra }:
       <Field {...field("description")} label="Description" required />
       <SelectField {...field("vendorId")} label="Vendor (optional)" options={[{ value: "", label: "No vendor" }, ...options.vendors]} />
       <SelectField {...field("categoryId")} label="Category" options={[{ value: "", label: "Choose a category" }, ...options.categories]} />
-      <SelectField {...field("bankAccountId")} label="Paid from" options={options.accounts} />
+      {options.accounts.length > 0 ? (
+        <SelectField {...field("bankAccountId")} label="Paid from" options={options.accounts} />
+      ) : (
+        <div className="flex flex-col gap-2 text-sm">
+          <span className="font-medium">Paid from</span>
+          <p role="alert">
+            No account to pay from.{" "}
+            <Link href="/bank-accounts/new" className="underline">
+              Add a bank account first
+            </Link>
+            .
+          </p>
+        </div>
+      )}
       <SelectField {...field("method")} label="Method" options={METHODS} />
       <Field {...field("reference")} label="Reference (check no., etc.)" />
       <div className="sm:col-span-2">
