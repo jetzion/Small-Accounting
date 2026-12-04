@@ -5,7 +5,8 @@ import { createBankAccount } from "@/modules/banking/accounts";
 import { categorySchema, createCategory } from "@/modules/purchases/categories";
 import { createExpense, expenseSchema, expenseVoidSchema, voidExpense } from "@/modules/purchases/expenses";
 import { MAX_RECEIPT_BYTES } from "@/modules/receipts/file-type";
-import { attachReceipt, deleteReceipt, listReceipts, receiptFile, ReceiptError, sameFileReceipts, similarExpenses, uploadReceipt } from "@/modules/receipts/receipts";
+import { attachReceipt, deleteReceipt, listReceipts, parseTarget, receiptFile, ReceiptError, targetValue, sameFileReceipts, similarExpenses, uploadReceipt } from "@/modules/receipts/receipts";
+import { recordManualTransaction, voidManualTransaction } from "@/modules/banking/transactions";
 import { memoryStore } from "../memory-store";
 import { createTestUser, resetDb, testDb } from "../test-db";
 
@@ -101,11 +102,11 @@ async function expenses() {
 describe("attaching", () => {
   it("attaches on upload or later, detaches, and audits each change", async () => {
     const { posted } = await expenses();
-    const onUpload = await uploadReceipt(testDb, store, { name: "a.pdf", bytes: pdf("a"), expenseId: posted.id }, userId);
+    const onUpload = await uploadReceipt(testDb, store, { name: "a.pdf", bytes: pdf("a"), attachTo: { expenseId: posted.id } }, userId);
     expect(onUpload.receipt.expenseId).toBe(posted.id);
 
     const { receipt } = await uploadReceipt(testDb, store, { name: "b.pdf", bytes: pdf("b") }, userId);
-    expect((await attachReceipt(testDb, receipt.id, posted.id, userId)).expenseId).toBe(posted.id);
+    expect((await attachReceipt(testDb, receipt.id, { expenseId: posted.id }, userId)).expenseId).toBe(posted.id);
     expect((await attachReceipt(testDb, receipt.id, null, userId)).expenseId).toBeNull();
     expect(await testDb.auditLog.count({ where: { recordType: "receipt", recordId: receipt.id, action: "update" } })).toBe(2);
   });
@@ -113,19 +114,19 @@ describe("attaching", () => {
   it("refuses a voided or unknown expense, on upload and later", async () => {
     const { voided } = await expenses();
     const refused = new ReceiptError("Choose a draft or posted expense.");
-    await expect(uploadReceipt(testDb, store, { name: "a.pdf", bytes: pdf("a"), expenseId: voided.id }, userId)).rejects.toThrow(refused);
+    await expect(uploadReceipt(testDb, store, { name: "a.pdf", bytes: pdf("a"), attachTo: { expenseId: voided.id } }, userId)).rejects.toThrow(refused);
     expect(store.files.size).toBe(0);
 
     const { receipt } = await uploadReceipt(testDb, store, { name: "b.pdf", bytes: pdf("b") }, userId);
-    await expect(attachReceipt(testDb, receipt.id, voided.id, userId)).rejects.toThrow(refused);
-    await expect(attachReceipt(testDb, receipt.id, crypto.randomUUID(), userId)).rejects.toThrow(refused);
+    await expect(attachReceipt(testDb, receipt.id, { expenseId: voided.id }, userId)).rejects.toThrow(refused);
+    await expect(attachReceipt(testDb, receipt.id, { expenseId: crypto.randomUUID() }, userId)).rejects.toThrow(refused);
   });
 });
 
 describe("listing", () => {
   it("lists newest first with the expense, and finds other copies of the same file", async () => {
     const { posted } = await expenses();
-    const first = await uploadReceipt(testDb, store, { name: "a.pdf", bytes: pdf("same"), expenseId: posted.id }, userId);
+    const first = await uploadReceipt(testDb, store, { name: "a.pdf", bytes: pdf("same"), attachTo: { expenseId: posted.id } }, userId);
     const other = await uploadReceipt(testDb, store, { name: "b.pdf", bytes: pdf("other") }, userId);
     const copy = await uploadReceipt(testDb, store, { name: "c.pdf", bytes: pdf("same") }, userId);
 
@@ -176,12 +177,40 @@ describe("deleteReceipt", () => {
 
   it("refuses a receipt attached to an expense, until it is detached", async () => {
     const { posted } = await expenses();
-    const { receipt } = await uploadReceipt(testDb, store, { name: "paper.pdf", bytes: pdf("paper"), expenseId: posted.id }, userId);
-    await expect(deleteReceipt(testDb, store, receipt.id, userId)).rejects.toThrow("attached to an expense. Detach it first.");
+    const { receipt } = await uploadReceipt(testDb, store, { name: "paper.pdf", bytes: pdf("paper"), attachTo: { expenseId: posted.id } }, userId);
+    await expect(deleteReceipt(testDb, store, receipt.id, userId)).rejects.toThrow("attached to an expense or transaction. Detach it first.");
     expect(store.files.has(receipt.pathname)).toBe(true);
 
     await attachReceipt(testDb, receipt.id, null, userId);
     await deleteReceipt(testDb, store, receipt.id, userId);
     expect(await testDb.receipt.count()).toBe(0);
+  });
+});
+
+describe("receipts on transactions", () => {
+  async function transaction() {
+    await seedChartOfAccounts(testDb);
+    const checking = await createBankAccount(testDb, { name: "Checking", kind: "checking", openingBalance: money("0"), openingBalanceDate: new Date("2026-01-01") }, userId);
+    return recordManualTransaction(testDb, { type: "owner_contribution", txnDate: new Date("2026-02-01"), amount: money("500"), toBankAccountId: checking.id }, userId);
+  }
+
+  it("attaches on upload or later, moves between an expense and a transaction, and blocks delete until detached", async () => {
+    const txn = await transaction();
+    const { posted } = await expenses();
+    const onUpload = (await uploadReceipt(testDb, store, { name: "deposit.pdf", bytes: pdf("deposit"), attachTo: { manualTransactionId: txn.id } }, userId)).receipt;
+    expect([onUpload.manualTransactionId, onUpload.expenseId]).toEqual([txn.id, null]);
+    await expect(deleteReceipt(testDb, store, onUpload.id, userId)).rejects.toThrow("Detach it first.");
+
+    const moved = await attachReceipt(testDb, onUpload.id, { expenseId: posted.id }, userId);
+    expect([moved.manualTransactionId, moved.expenseId]).toEqual([null, posted.id]);
+    const back = await attachReceipt(testDb, onUpload.id, parseTarget(`transaction:${txn.id}`), userId);
+    expect([back.manualTransactionId, back.expenseId, targetValue(back)]).toEqual([txn.id, null, `transaction:${txn.id}`]);
+  });
+
+  it("refuses a voided transaction", async () => {
+    const txn = await transaction();
+    await voidManualTransaction(testDb, txn.id, new Date("2026-02-05"), "Mistake", userId);
+    const { receipt } = await uploadReceipt(testDb, store, { name: "a.pdf", bytes: pdf("a") }, userId);
+    await expect(attachReceipt(testDb, receipt.id, { manualTransactionId: txn.id }, userId)).rejects.toThrow("Choose a transaction that is not void.");
   });
 });

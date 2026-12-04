@@ -2,7 +2,7 @@ import type { Expense, PrismaClient, Receipt, ReceiptExtraction } from "@/genera
 import { audit } from "@/lib/audit";
 import { createExpenseIn, type ExpenseInput } from "@/modules/purchases/expenses";
 import type { ReceiptExtractionResult } from "./extraction-schema";
-import { ReceiptError } from "./receipts";
+import { isAttached, ReceiptError } from "./receipts";
 
 /** Turning a receipt into an expense: pre-filled values, approval, rejection. */
 
@@ -53,7 +53,7 @@ export function approveReceipt(db: PrismaClient, receiptId: string, input: Expen
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM receipts WHERE id = ${receiptId}::uuid FOR UPDATE`;
     const before = await tx.receipt.findUniqueOrThrow({ where: { id: receiptId } });
-    if (before.expenseId) throw new ReceiptError("This receipt is already attached to an expense.");
+    if (isAttached(before)) throw new ReceiptError("This receipt is already attached to an expense or transaction.");
     const reading = await tx.receiptExtraction.findFirst({ where: { receiptId }, orderBy: { createdAt: "desc" } });
     if (needsReview(reading) && !checked) throw new ReceiptError("Check every field against the receipt, then tick the box to confirm.");
 
@@ -69,7 +69,7 @@ export function rejectReceipt(db: PrismaClient, receiptId: string, reason: strin
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM receipts WHERE id = ${receiptId}::uuid FOR UPDATE`;
     const before = await tx.receipt.findUniqueOrThrow({ where: { id: receiptId } });
-    if (before.expenseId) throw new ReceiptError("Detach the receipt from its expense before rejecting it.");
+    if (isAttached(before)) throw new ReceiptError("Detach the receipt before rejecting it.");
     const after = await tx.receipt.update({ where: { id: receiptId }, data: { rejectedAt: new Date(), rejectReason: reason } });
     await audit(tx, { userId, action: "update", recordType: "receipt", recordId: receiptId, before, after, reason: reason ?? "Rejected" });
     return after;

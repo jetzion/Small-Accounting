@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { voidManualTransactionAction } from "@/app/(app)/transactions/actions";
 import { VoidForm } from "@/components/payments/payment-forms";
+import { AttachedReceipts } from "@/components/receipts/attached-receipts";
 import { formatDate, todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
@@ -14,7 +15,7 @@ async function TransactionDetail({ params }: { params: PageProps<"/transactions/
   await requireSession();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const t = await prisma.manualTransaction.findUnique({ where: { id }, include: { fromBankAccount: true, toBankAccount: true } });
+  const t = await prisma.manualTransaction.findUnique({ where: { id }, include: { fromBankAccount: true, toBankAccount: true, receipts: { orderBy: { createdAt: "asc" } } } });
   if (!t) notFound();
   const account = (a: { id: string; name: string } | null) =>
     a && (
@@ -63,6 +64,7 @@ async function TransactionDetail({ params }: { params: PageProps<"/transactions/
           </div>
         </details>
       )}
+      <AttachedReceipts receipts={t.receipts} target={`transaction:${t.id}`} canUpload={!t.voidedAt} />
     </div>
   );
 }

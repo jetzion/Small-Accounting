@@ -5,14 +5,14 @@ import { z } from "zod";
 import { DuplicateNotices } from "@/components/receipts/duplicate-notices";
 import { ExtractionPanel } from "@/components/receipts/extraction-panel";
 import { buttonVariants } from "@/components/ui/button";
-import { ReceiptAttach, ReceiptDelete, ReceiptExtractButton, ReceiptReject } from "@/components/receipts/receipt-forms";
+import { ReceiptAttach, ReceiptDelete, ReceiptExtractButton, ReceiptReject, type OptionGroup } from "@/components/receipts/receipt-forms";
 import { ReceiptPreview } from "@/components/receipts/receipt-preview";
-import { formatDate, formatTimestamp } from "@/lib/dates";
+import { formatTimestamp } from "@/lib/dates";
 import { prisma } from "@/lib/db";
-import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
 import { latestExtraction } from "@/modules/receipts/extraction";
-import { sameFileReceipts } from "@/modules/receipts/receipts";
+import { isAttached, sameFileReceipts, targetValue } from "@/modules/receipts/receipts";
+import { expenseLabel, transactionLabel } from "@/modules/receipts/target-labels";
 
 const sizeLabel = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
@@ -22,15 +22,20 @@ async function ReceiptDetail({ params }: { params: PageProps<"/receipts/[id]">["
   if (!z.uuid().safeParse(id).success) notFound();
   const receipt = await prisma.receipt.findUnique({ where: { id }, include: { uploadedBy: { select: { name: true } } } });
   if (!receipt) notFound();
-  const [copies, recent, attached, extraction] = await Promise.all([
+  const [copies, recent, recentTxns, attached, attachedTxn, extraction] = await Promise.all([
     sameFileReceipts(prisma, receipt),
     prisma.expense.findMany({ where: { status: { not: "void" } }, orderBy: [{ expenseDate: "desc" }, { createdAt: "desc" }], take: 200 }),
+    prisma.manualTransaction.findMany({ where: { voidedAt: null }, orderBy: [{ txnDate: "desc" }, { createdAt: "desc" }], take: 200 }),
     receipt.expenseId ? prisma.expense.findUnique({ where: { id: receipt.expenseId } }) : null,
+    receipt.manualTransactionId ? prisma.manualTransaction.findUnique({ where: { id: receipt.manualTransactionId } }) : null,
     latestExtraction(prisma, receipt.id),
   ]);
-  // The attached expense stays selectable even when it is older than the recent ones.
-  const expenses = attached && !recent.some((e) => e.id === attached.id) ? [attached, ...recent] : recent;
-  const choices = expenses.map((e) => ({ value: e.id, label: `${formatDate(e.expenseDate)} - ${e.description} - ${formatUSD(e.amount)}` }));
+  // What it is attached to stays selectable even when older than the recent ones.
+  const withCurrent = <T extends { id: string }>(list: T[], current: T | null) => (current && !list.some((x) => x.id === current.id) ? [current, ...list] : list);
+  const groups: OptionGroup[] = [
+    { label: "Expenses", options: withCurrent(recent, attached).map((e) => ({ value: `expense:${e.id}`, label: expenseLabel(e) })) },
+    { label: "Transactions", options: withCurrent(recentTxns, attachedTxn).map((t) => ({ value: `transaction:${t.id}`, label: transactionLabel(t) })) },
+  ];
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
@@ -44,11 +49,11 @@ async function ReceiptDetail({ params }: { params: PageProps<"/receipts/[id]">["
         </p>
       </div>
       <DuplicateNotices copies={copies} />
-      {attached && (
+      {(attached || attachedTxn) && (
         <p className="text-sm">
           Attached to{" "}
-          <Link href={`/expenses/${attached.id}`} className="font-medium underline">
-            {attached.description} ({formatDate(attached.expenseDate)}, {formatUSD(attached.amount)})
+          <Link href={attached ? `/expenses/${attached.id}` : `/transactions/${attachedTxn!.id}`} className="font-medium underline">
+            {attached ? expenseLabel(attached) : transactionLabel(attachedTxn!)}
           </Link>
         </p>
       )}
@@ -61,7 +66,7 @@ async function ReceiptDetail({ params }: { params: PageProps<"/receipts/[id]">["
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           <ReceiptExtractButton id={receipt.id} again={extraction !== null} />
-          {!receipt.expenseId && (
+          {!isAttached(receipt) && (
             <Link href={`/receipts/${receipt.id}/review`} className={buttonVariants({ variant: extraction?.status === "succeeded" ? "default" : "outline" })}>
               Review and create expense
             </Link>
@@ -69,8 +74,8 @@ async function ReceiptDetail({ params }: { params: PageProps<"/receipts/[id]">["
         </div>
         {extraction && <ExtractionPanel extraction={extraction} />}
       </div>
-      <ReceiptAttach id={receipt.id} expenseId={receipt.expenseId} expenses={choices} />
-      {!receipt.expenseId && !receipt.rejectedAt && <ReceiptReject id={receipt.id} />}
+      <ReceiptAttach id={receipt.id} value={targetValue(receipt)} groups={groups} />
+      {!isAttached(receipt) && !receipt.rejectedAt && <ReceiptReject id={receipt.id} />}
       <ReceiptDelete id={receipt.id} />
       <ReceiptPreview id={receipt.id} contentType={receipt.contentType} fileName={receipt.fileName} />
     </div>

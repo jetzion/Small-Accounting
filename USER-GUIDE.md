@@ -103,7 +103,8 @@ by owner" to see them all.
 ## Receipts
 
 1. **Receipts**: upload a photo or PDF of the receipt, or attach one from
-   an expense's page. You can also drag the file onto the upload box.
+   an expense's or a transaction's page (e.g. a deposit slip or loan
+   statement). You can also drag the file onto the upload box.
 2. **Read with AI** fills in the vendor, date, amount, and a suggested
    category. If the reading fails, enter the details yourself.
 3. **Review**: correct anything that differs from the receipt, then
@@ -114,7 +115,7 @@ by owner" to see them all.
 The same file uploaded twice, or an expense that looks like one already
 entered, is flagged before you approve. Uploaded one by mistake, e.g. twice?
 **Delete receipt** on its page removes it. A receipt attached to an expense
-must be detached first (choose **Not attached**).
+or transaction must be detached first (choose **Not attached**).
 
 ## Bank accounts and transactions
 

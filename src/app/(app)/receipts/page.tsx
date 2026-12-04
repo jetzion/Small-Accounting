@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
 import { requireSession } from "@/lib/session";
 import { listReceipts } from "@/modules/receipts/receipts";
+import { transactionLabel } from "@/modules/receipts/target-labels";
 
 async function Receipts() {
   await requireSession();
@@ -20,7 +21,7 @@ async function Receipts() {
         <tr>
           <th className="py-2 font-medium">Uploaded</th>
           <th className="py-2 font-medium">File</th>
-          <th className="py-2 font-medium">Expense</th>
+          <th className="py-2 font-medium">Attached to</th>
         </tr>
       </thead>
       <tbody>
@@ -37,6 +38,10 @@ async function Receipts() {
               {r.expense ? (
                 <Link href={`/expenses/${r.expense.id}`} className="hover:underline">
                   {formatDate(r.expense.expenseDate)} - {r.expense.description} - {formatUSD(r.expense.amount)}
+                </Link>
+              ) : r.manualTransaction ? (
+                <Link href={`/transactions/${r.manualTransaction.id}`} className="hover:underline">
+                  {transactionLabel(r.manualTransaction)}
                 </Link>
               ) : r.rejectedAt ? (
                 <span className="text-destructive">Rejected</span>

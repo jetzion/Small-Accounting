@@ -36,7 +36,7 @@ test("receipt review: approve into a posted expense, or reject", async ({ page }
   await expect(page.getByRole("heading", { name: "Parking" })).toContainText("Posted");
   await expect(visible(page, "a").filter({ hasText: "parking.heic" })).toBeVisible();
   await page.goto(receiptUrl);
-  await expect(visible(page, "a").filter({ hasText: "Parking (Dec 1, 2026, $12.34)" })).toBeVisible();
+  await expect(visible(page, "a").filter({ hasText: "Dec 1, 2026 - Parking - $12.34" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Review and create expense" })).toHaveCount(0);
 
   // The same file again: its review warns that the first copy is already an expense.

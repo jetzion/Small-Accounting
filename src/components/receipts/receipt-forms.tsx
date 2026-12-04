@@ -17,9 +17,9 @@ function Refusal({ error }: { error?: string }) {
   ) : null;
 }
 
-/** Upload one receipt, chosen or dragged onto the form; with expenseId it is attached to that expense. */
-export function ReceiptUpload({ expenseId = null }: { expenseId?: string | null }) {
-  const [state, action, pending] = useActionState(uploadReceiptAction.bind(null, expenseId), INITIAL);
+/** Upload one receipt, chosen or dragged onto the form; with `target` ("expense:<id>" or "transaction:<id>") it is attached there. */
+export function ReceiptUpload({ target = null }: { target?: string | null }) {
+  const [state, action, pending] = useActionState(uploadReceiptAction.bind(null, target), INITIAL);
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -64,19 +64,25 @@ export function ReceiptUpload({ expenseId = null }: { expenseId?: string | null 
   );
 }
 
-/** Choose the expense this receipt belongs to, or none. */
-export function ReceiptAttach({ id, expenseId, expenses }: { id: string; expenseId: string | null; expenses: { value: string; label: string }[] }) {
+export type OptionGroup = { label: string; options: { value: string; label: string }[] };
+
+/** Choose the expense or transaction this receipt belongs to, or none. `value` is the current choice. */
+export function ReceiptAttach({ id, value, groups }: { id: string; value: string; groups: OptionGroup[] }) {
   const [state, action, pending] = useActionState(attachReceiptAction.bind(null, id), INITIAL);
   return (
     <form action={action} className="flex flex-col gap-2">
-      <Label htmlFor="expenseId">Expense</Label>
+      <Label htmlFor="attachTo">Attached to</Label>
       <div className="flex flex-wrap items-center gap-2">
-        <select key={expenseId ?? ""} id="expenseId" name="expenseId" defaultValue={expenseId ?? ""} className="h-8 max-w-md rounded-lg border border-input bg-card px-2.5 text-sm">
+        <select key={value} id="attachTo" name="attachTo" defaultValue={value} className="h-8 max-w-md rounded-lg border border-input bg-card px-2.5 text-sm">
           <option value="">Not attached</option>
-          {expenses.map((e) => (
-            <option key={e.value} value={e.value}>
-              {e.label}
-            </option>
+          {groups.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <Button type="submit" variant="outline" disabled={pending}>

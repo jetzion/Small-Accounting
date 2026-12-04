@@ -44,9 +44,9 @@ test("receipts: upload, preview, attach, duplicate warning, private file", async
   await anonymous.dispose();
 
   await page.waitForLoadState("networkidle");
-  await visible(page, "select#expenseId").selectOption({ label: "Dec 2, 2026 - Toner - $45.00" });
+  await visible(page, "select#attachTo").selectOption({ label: "Dec 2, 2026 - Toner - $45.00" });
   await page.getByRole("button", { name: "Save" }).click();
-  await visible(page, "a").filter({ hasText: "Toner (Dec 2, 2026, $45.00)" }).click();
+  await visible(page, "a").filter({ hasText: "Dec 2, 2026 - Toner - $45.00" }).click();
   await page.waitForURL(expenseUrl);
   await expect(visible(page, "a").filter({ hasText: "toner.pdf" })).toHaveCount(1);
   await expect(visible(page, "iframe[title='toner.pdf']")).toHaveAttribute("src", `${new URL(receiptUrl).pathname}/file#toolbar=0&navpanes=0&view=FitH`);

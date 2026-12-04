@@ -142,6 +142,7 @@ model ManualTransaction {
   voidedAt          DateTime?             @map("voided_at")
   voidReason        String?               @map("void_reason")
   createdAt         DateTime              @default(now()) @map("created_at")
+  receipts          Receipt[]
   updatedAt         DateTime              @updatedAt @map("updated_at")
 
   @@index([txnDate])
@@ -374,17 +375,17 @@ model SalesItem {
 }
 
 model InvoiceItem {
-  id          String  @id @default(uuid(7)) @db.Uuid
-  invoiceId   String  @map("invoice_id") @db.Uuid
-  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  id          String    @id @default(uuid(7)) @db.Uuid
+  invoiceId   String    @map("invoice_id") @db.Uuid
+  invoice     Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   position    Int
   description String
-  quantity    Decimal @db.Decimal(19, 4)
-  unitPrice   Decimal @map("unit_price") @db.Decimal(19, 4)
+  quantity    Decimal   @db.Decimal(19, 4)
+  unitPrice   Decimal   @map("unit_price") @db.Decimal(19, 4)
   /// Null: no unit shown.
   unit        ItemUnit?
   /// quantity x unit price, rounded to cents.
-  amount      Decimal @db.Decimal(19, 4)
+  amount      Decimal   @db.Decimal(19, 4)
 
   @@unique([invoiceId, position])
   @@map("invoice_items")
@@ -626,25 +627,29 @@ model Expense {
 
 /// An uploaded receipt file. The bytes live in private Blob storage at `pathname`.
 model Receipt {
-  id           String              @id @default(uuid(7)) @db.Uuid
-  fileName     String              @map("file_name")
-  contentType  String              @map("content_type")
-  size         Int
+  id                  String              @id @default(uuid(7)) @db.Uuid
+  fileName            String              @map("file_name")
+  contentType         String              @map("content_type")
+  size                Int
   /// SHA-256 of the file, hex. Not unique: duplicates are flagged, not refused.
-  sha256       String
-  pathname     String              @unique
-  uploadedById String              @map("uploaded_by") @db.Uuid
-  uploadedBy   User                @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
-  expenseId    String?             @map("expense_id") @db.Uuid
-  expense      Expense?            @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  sha256              String
+  pathname            String              @unique
+  uploadedById        String              @map("uploaded_by") @db.Uuid
+  uploadedBy          User                @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  expenseId           String?             @map("expense_id") @db.Uuid
+  expense             Expense?            @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  /// Or attached to a transaction instead (never both).
+  manualTransactionId String?             @map("manual_transaction_id") @db.Uuid
+  manualTransaction   ManualTransaction?  @relation(fields: [manualTransactionId], references: [id], onDelete: SetNull)
   /// Set when the reviewer rejected it; cleared when it is attached to an expense.
-  rejectedAt   DateTime?           @map("rejected_at")
-  rejectReason String?             @map("reject_reason")
-  createdAt    DateTime            @default(now()) @map("created_at")
-  extractions  ReceiptExtraction[]
+  rejectedAt          DateTime?           @map("rejected_at")
+  rejectReason        String?             @map("reject_reason")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  extractions         ReceiptExtraction[]
 
   @@index([sha256])
   @@index([expenseId])
+  @@index([manualTransactionId])
   @@map("receipts")
 }
 

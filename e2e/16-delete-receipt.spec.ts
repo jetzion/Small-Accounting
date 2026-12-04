@@ -35,12 +35,12 @@ test("delete a receipt uploaded twice", async ({ page }) => {
   await rows(page).getByRole("link").first().click();
   await page.waitForURL(/\/receipts\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
-  const expense = visible(page, "select#expenseId");
+  const expense = visible(page, "select#attachTo");
   await expense.selectOption({ label: "Dec 3, 2026 - Parking - $12.00" });
   await page.getByRole("button", { name: "Save" }).click();
   // The select changes at once; wait for the page to show the saved attachment.
   await expect(visible(page, "main a").filter({ hasText: "Parking" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Delete receipt" }).click();
-  await expect(visible(page, "main [role=alert]")).toHaveText("This receipt is attached to an expense. Detach it first.");
+  await expect(visible(page, "main [role=alert]")).toHaveText("This receipt is attached to an expense or transaction. Detach it first.");
 });

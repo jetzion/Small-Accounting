@@ -71,7 +71,7 @@ describe("approveReceipt", () => {
     const receipt = await upload();
     const results = await Promise.allSettled([1, 2].map(() => approveReceipt(testDb, receipt.id, input, true, false, userId)));
     expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
-    expect((results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason).toEqual(new ReceiptError("This receipt is already attached to an expense."));
+    expect((results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason).toEqual(new ReceiptError("This receipt is already attached to an expense or transaction."));
     expect(await testDb.expense.count()).toBe(1);
   });
 });
@@ -87,12 +87,12 @@ describe("rejectReceipt", () => {
 
     const other = await upload("other");
     await rejectReceipt(testDb, other.id, null, userId);
-    expect(await attachReceipt(testDb, other.id, expense.id, userId)).toMatchObject({ rejectedAt: null });
+    expect(await attachReceipt(testDb, other.id, { expenseId: expense.id }, userId)).toMatchObject({ rejectedAt: null });
   });
 
   it("refuses an attached receipt", async () => {
     const receipt = await upload();
     await approveReceipt(testDb, receipt.id, input, false, false, userId);
-    await expect(rejectReceipt(testDb, receipt.id, null, userId)).rejects.toThrow(new ReceiptError("Detach the receipt from its expense before rejecting it."));
+    await expect(rejectReceipt(testDb, receipt.id, null, userId)).rejects.toThrow(new ReceiptError("Detach the receipt before rejecting it."));
   });
 });

@@ -266,7 +266,7 @@ describe("deleting a posted expense", () => {
   it("removes a posted expense and its entry, keeping its receipt detached and a copy in the audit log", async () => {
     const store = memoryStore();
     const posted = await createExpense(testDb, input(), true, userId);
-    const { receipt } = await uploadReceipt(testDb, store, { name: "paper.pdf", bytes: new TextEncoder().encode("%PDF-1.7 paper"), expenseId: posted.id }, userId);
+    const { receipt } = await uploadReceipt(testDb, store, { name: "paper.pdf", bytes: new TextEncoder().encode("%PDF-1.7 paper"), attachTo: { expenseId: posted.id } }, userId);
 
     await deletePostedExpense(testDb, posted.id, admin());
 
