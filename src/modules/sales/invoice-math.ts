@@ -18,9 +18,9 @@ export function dueDateFor(invoiceDate: Date, termsDays: number): Date {
   return due;
 }
 
-/** e.g. INV-2026-0001 */
-export function formatInvoiceNumber(prefix: string, year: number, sequence: number): string {
-  return `${prefix}-${year}-${String(sequence).padStart(4, "0")}`;
+/** e.g. INV-1001 */
+export function formatInvoiceNumber(prefix: string, sequence: number): string {
+  return `${prefix}-${sequence}`;
 }
 
 export type InvoiceDisplayStatus = "draft" | "sent" | "partially_paid" | "paid" | "overdue" | "void";

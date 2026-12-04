@@ -11,6 +11,7 @@ import {
   updateDraft,
   voidInvoice,
 } from "@/modules/sales/invoices";
+import { renumberInvoice } from "@/modules/sales/invoice-number";
 import { createTestUser, resetDb, testDb } from "../test-db";
 
 let userId: string;
@@ -104,21 +105,21 @@ describe("drafts", () => {
 });
 
 describe("sending and numbering", () => {
-  it("numbers by the invoice date's year with the settings prefix", async () => {
+  it("numbers from 1001 in one count across years, with the settings prefix", async () => {
     const a = await createDraft(testDb, form(), userId);
     const b = await createDraft(testDb, form(), userId);
     const c = await createDraft(testDb, form({ invoiceDate: "2027-01-05", dueDate: "2027-02-04" }), userId);
-    expect((await sendInvoice(testDb, a.id, userId)).number).toBe("INV-2026-0001");
-    expect((await sendInvoice(testDb, c.id, userId)).number).toBe("INV-2027-0001");
+    expect((await sendInvoice(testDb, a.id, userId)).number).toBe("INV-1001");
+    expect((await sendInvoice(testDb, c.id, userId)).number).toBe("INV-1002");
     await testDb.businessSettings.update({ where: { id: 1 }, data: { invoicePrefix: "ACM" } });
-    expect((await sendInvoice(testDb, b.id, userId)).number).toBe("ACM-2026-0002");
+    expect((await sendInvoice(testDb, b.id, userId)).number).toBe("ACM-1003");
   });
 
   it("gives 20 drafts sent at the same time 20 different numbers, with no gaps", async () => {
     const drafts = await Promise.all(Array.from({ length: 20 }, () => createDraft(testDb, form(), userId)));
     const sent = await Promise.all(drafts.map((d) => sendInvoice(testDb, d.id, userId)));
     const numbers = sent.map((s) => s.number!).sort();
-    expect(numbers).toEqual(Array.from({ length: 20 }, (_, i) => `INV-2026-${String(i + 1).padStart(4, "0")}`));
+    expect(numbers).toEqual(Array.from({ length: 20 }, (_, i) => `INV-${1001 + i}`));
   });
 
   it("sends the same draft only once when sent twice at the same time, without using up a number", async () => {
@@ -126,7 +127,7 @@ describe("sending and numbering", () => {
     const results = await Promise.allSettled([sendInvoice(testDb, draft.id, userId), sendInvoice(testDb, draft.id, userId)]);
     expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
     const next = await createDraft(testDb, form(), userId);
-    expect((await sendInvoice(testDb, next.id, userId)).number).toBe("INV-2026-0002");
+    expect((await sendInvoice(testDb, next.id, userId)).number).toBe("INV-1002");
   });
 
   it("locks a sent invoice against edit and delete", async () => {
@@ -151,7 +152,7 @@ describe("void and duplicate", () => {
     await expect(voidInvoice(testDb, invoice.id, "  ", userId)).rejects.toThrow("Enter a reason for voiding.");
 
     const voided = await voidInvoice(testDb, invoice.id, "Billed the wrong customer", userId);
-    expect([voided.status, voided.voidReason, voided.number]).toEqual(["void", "Billed the wrong customer", "INV-2026-0001"]);
+    expect([voided.status, voided.voidReason, voided.number]).toEqual(["void", "Billed the wrong customer", "INV-1001"]);
     const log = await testDb.auditLog.findFirstOrThrow({ where: { recordId: invoice.id, action: "void" } });
     expect(log.reason).toBe("Billed the wrong customer");
   });
@@ -171,5 +172,32 @@ describe("void and duplicate", () => {
     expect([saved.status, saved.number, saved.description, saved.total.toFixed(2)]).toEqual(["draft", null, "March work", "940.00"]);
     expect(saved.dueDate.toISOString().slice(0, 10)).toBe("2026-07-10"); // default terms 30 days
     expect(saved.items.map((i) => `${i.description} ${i.quantity} x ${i.unitPrice}`)).toEqual(["Consulting 10 x 95"]);
+  });
+});
+
+describe("renumberInvoice", () => {
+  const admin = () => ({ id: userId, role: "admin" });
+
+  it("changes a sent invoice's number, keeps it in the audit log, and moves the count past a number ahead of it", async () => {
+    const sent = await sendInvoice(testDb, (await createDraft(testDb, form(), userId)).id, userId);
+    const renamed = await renumberInvoice(testDb, sent.id, "INV-1050", admin());
+    expect(renamed.number).toBe("INV-1050");
+    const log = await testDb.auditLog.findFirstOrThrow({ where: { recordId: sent.id, reason: { startsWith: "Renumbered" } } });
+    expect(log.reason).toBe("Renumbered from INV-1001 to INV-1050");
+    expect((await sendInvoice(testDb, (await createDraft(testDb, form(), userId)).id, userId)).number).toBe("INV-1051");
+
+    // A number in another form does not move the count.
+    await renumberInvoice(testDb, sent.id, "A-77", admin());
+    expect((await sendInvoice(testDb, (await createDraft(testDb, form(), userId)).id, userId)).number).toBe("INV-1052");
+  });
+
+  it("refuses a number in use, a draft, the same number, and non-administrators", async () => {
+    const first = await sendInvoice(testDb, (await createDraft(testDb, form(), userId)).id, userId);
+    const second = await sendInvoice(testDb, (await createDraft(testDb, form(), userId)).id, userId);
+    await expect(renumberInvoice(testDb, second.id, first.number!, admin())).rejects.toThrow("Another invoice is already numbered INV-1001.");
+    await expect(renumberInvoice(testDb, second.id, "INV-1002", admin())).rejects.toThrow("already this invoice's number");
+    const draft = await createDraft(testDb, form(), userId);
+    await expect(renumberInvoice(testDb, draft.id, "INV-9000", admin())).rejects.toThrow("A draft gets its number when it is sent.");
+    await expect(renumberInvoice(testDb, second.id, "INV-9000", { id: userId, role: "user" })).rejects.toThrow(InvoiceError);
   });
 });

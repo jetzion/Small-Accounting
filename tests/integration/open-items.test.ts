@@ -63,14 +63,14 @@ describe("open invoices at go-live", () => {
   });
 
   it("moves the numbering past an imported number in this app's format", async () => {
-    await importInvoices(file(["Acme", "INV-2026-0007", "2026-02-15", "", "100", "", "", ""]));
+    await importInvoices(file(["Acme", "INV-1007", "2026-02-15", "", "100", "", "", ""]));
     const customerId = (await testDb.customer.findFirstOrThrow()).id;
     const draft = await createDraft(
       testDb,
       invoiceSchema.parse({ customerId, invoiceDate: "2026-03-01", dueDate: "2026-03-31", description: "", discount: "", notes: "", items: [{ description: "Work", quantity: "1", unitPrice: "50" }] }),
       userId,
     );
-    expect((await sendInvoice(testDb, draft.id, userId)).number).toBe("INV-2026-0008");
+    expect((await sendInvoice(testDb, draft.id, userId)).number).toBe("INV-1008");
   });
 
   it("creates nothing when any row has an error", async () => {

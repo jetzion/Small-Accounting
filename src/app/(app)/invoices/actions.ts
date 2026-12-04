@@ -6,6 +6,7 @@ import { itemFormErrors, parseItems, type ItemFormErrors } from "@/lib/item-form
 import { today } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
+import { invoiceNumberSchema, renumberInvoice } from "@/modules/sales/invoice-number";
 import {
   createDraft,
   deleteDraft,
@@ -77,4 +78,14 @@ export async function duplicateInvoiceAction(id: string): Promise<void> {
   const { user } = await requireSession();
   const copy = await duplicateInvoice(prisma, z.uuid().parse(id), today(), user.id);
   redirect(`/invoices/${copy.id}/edit`);
+}
+
+/** Overwrite a sent or void invoice's number (administrators only); the rules are in renumberInvoice. */
+export async function renumberInvoiceAction(id: string, _prev: InvoiceActionState, formData: FormData): Promise<InvoiceActionState> {
+  const { user } = await requireSession();
+  const parsed = invoiceNumberSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: z.flattenError(parsed.error).fieldErrors.number?.[0] };
+  const refused = await attempt(() => renumberInvoice(prisma, z.uuid().parse(id), parsed.data.number, user));
+  if (refused) return refused;
+  redirect(`/invoices/${id}`);
 }

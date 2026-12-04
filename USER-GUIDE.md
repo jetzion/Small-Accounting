@@ -42,7 +42,10 @@ How to keep the books in Small Accounting. Setup and hosting are in
 1. Add the customer, then **Invoices > New**. Enter the items (quantity
    and unit price) and an optional discount for the whole invoice.
 2. **Save draft.** A draft can be edited or deleted.
-3. **Mark as sent** gives it its number. A sent invoice can no longer be
+3. **Mark as sent** gives it its number: INV-1001, then INV-1002, and so on
+   (the prefix is set in Settings). An administrator can overwrite a sent
+   invoice's number with **Change number** on its page, e.g. to match a
+   paper copy; the number must not be in use. A sent invoice can no longer be
    edited; use **Duplicate** to start a new one from it.
 4. **PDF** opens the invoice to print or save. **Email invoice** sends it to the
    customer with the PDF attached; each send is listed on the invoice.

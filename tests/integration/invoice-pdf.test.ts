@@ -75,7 +75,7 @@ describe("invoice PDF data", () => {
       userId,
     );
     data = await invoicePdfData(testDb, invoiceId, today);
-    expect([data.title, data.status, data.paid, data.balance]).toEqual(["INV-2026-0001", "partially_paid", "$400.00", "$600.00"]);
+    expect([data.title, data.status, data.paid, data.balance]).toEqual(["INV-1001", "partially_paid", "$400.00", "$600.00"]);
   });
 });
 
@@ -85,7 +85,7 @@ describe("rendered PDF", () => {
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     const { text } = await extractText(await getDocumentProxy(new Uint8Array(pdf)), { mergePages: true });
     for (const expected of [
-      "Acme Services LLC", "INVOICE", "INV-2026-0001", "PARTIALLY PAID", "Globex", "Hank Scorpio",
+      "Acme Services LLC", "INVOICE", "INV-1001", "PARTIALLY PAID", "Globex", "Hank Scorpio",
       "Mar 1, 2026", "Mar 31, 2026", "March services", "Consulting", "$950.00", "Travel",
       "Subtotal", "$1,050.00", "-$50.00", "$1,000.00", "$400.00", "Balance due", "$600.00",
       "ACH to account 0001, routing 0002", "PO 7781", "Thank you for your business.",

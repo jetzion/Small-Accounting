@@ -5,6 +5,7 @@ import { money } from "@/lib/money";
 import type { Tx } from "@/modules/accounting/engine";
 import { usableCategory } from "@/modules/purchases/categories";
 import { getSettings } from "@/modules/settings/settings";
+import { reserveInvoiceNumber } from "@/modules/sales/invoice-number";
 import { planOpenItems, type OpenItemContext, type OpenItemKind, type OpenItemMapping, type OpenItemPlan, type PlannedOpenItem } from "./open-items-import";
 
 export class OpenItemError extends Error {}
@@ -58,18 +59,8 @@ async function createInvoice(tx: Tx, item: PlannedOpenItem, prefix: string, user
       items: { create: [{ position: 0, description: lineDescription(item), quantity: 1, unitPrice: total, amount: total }] },
     },
   });
-  await reserveNumber(tx, item.number!, prefix);
+  await reserveInvoiceNumber(tx, item.number!, prefix);
   await audit(tx, { userId, action: "create", recordType: "invoice", recordId: invoice.id, after: invoice, reason: REASON });
-}
-
-/** An imported number in this app's own format moves that year's sequence past it, so a later send cannot reuse it. */
-async function reserveNumber(tx: Tx, number: string, prefix: string) {
-  const match = new RegExp(`^${prefix}-(\\d{4})-(\\d+)$`).exec(number);
-  if (!match) return;
-  const [year, n] = [Number(match[1]), Number(match[2])];
-  await tx.$executeRaw`
-    INSERT INTO invoice_sequences (year, next_number) VALUES (${year}, ${n + 1})
-    ON CONFLICT (year) DO UPDATE SET next_number = GREATEST(invoice_sequences.next_number, EXCLUDED.next_number)`;
 }
 
 async function createBill(tx: Tx, item: PlannedOpenItem, userId: string) {

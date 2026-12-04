@@ -135,7 +135,7 @@ difference between accounts on that bill; the total is always exact.
   invoices are `sent` and keep their original number; bills are `open`
   with one category. Only items with a balance are imported
   (0 <= prior_paid < total). An imported number in this app's own format
-  (`INV-2026-0007`) moves that year's sequence past it.
+  (`INV-1007`) moves the next invoice number past it.
 
 ## Periods and retained earnings
 

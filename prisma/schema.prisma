@@ -22,6 +22,8 @@ model BusinessSettings {
   website              String?
   taxId                String?      @map("tax_id")
   invoicePrefix        String       @default("INV") @map("invoice_prefix")
+  /// The number the next sent invoice gets, as PREFIX-NUMBER; one count that does not restart yearly.
+  nextInvoiceNumber    Int          @default(1001) @map("next_invoice_number")
   defaultTermsDays     Int          @default(30) @map("default_terms_days")
   invoiceFooter        String?      @map("invoice_footer")
   paymentInstructions  String?      @map("payment_instructions")
@@ -363,14 +365,6 @@ model InvoiceItem {
 
   @@unique([invoiceId, position])
   @@map("invoice_items")
-}
-
-/// Next invoice number per year, advanced atomically when an invoice is sent.
-model InvoiceSequence {
-  year       Int @id
-  nextNumber Int @map("next_number")
-
-  @@map("invoice_sequences")
 }
 
 enum PaymentMethod {

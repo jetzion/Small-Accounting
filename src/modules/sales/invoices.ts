@@ -98,22 +98,20 @@ export async function deleteDraft(db: PrismaClient, id: string, userId: string):
   });
 }
 
-/** Next number for the year. One atomic statement, so concurrent sends never share a number. */
-async function nextSequence(tx: Tx, year: number): Promise<number> {
+/** Take the next invoice number. One atomic statement on the settings row, so concurrent sends never share a number. */
+async function nextSequence(tx: Tx): Promise<number> {
   const [row] = await tx.$queryRaw<{ n: number }[]>`
-    INSERT INTO invoice_sequences (year, next_number) VALUES (${year}, 2)
-    ON CONFLICT (year) DO UPDATE SET next_number = invoice_sequences.next_number + 1
-    RETURNING next_number - 1 AS n`;
+    UPDATE business_settings SET next_invoice_number = next_invoice_number + 1 WHERE id = 1
+    RETURNING next_invoice_number - 1 AS n`;
   return row.n;
 }
 
-/** Issue a draft: assign its number (year of the invoice date) and mark it sent. */
+/** Issue a draft: assign the next number and mark it sent. */
 export async function sendInvoice(db: PrismaClient, id: string, userId: string): Promise<Invoice> {
   return db.$transaction(async (tx) => {
     const before = await requireStatus(tx, id, "draft", "This invoice was already sent.");
     const { invoicePrefix } = await getSettings(tx);
-    const year = before.invoiceDate.getUTCFullYear();
-    const number = formatInvoiceNumber(invoicePrefix, year, await nextSequence(tx, year));
+    const number = formatInvoiceNumber(invoicePrefix, await nextSequence(tx));
     // The status condition makes a second, concurrent send fail instead of renumbering.
     const after = await tx.invoice.update({ where: { id, status: "draft" }, data: { number, status: "sent", sentAt: new Date() } });
     await audit(tx, { userId, action: "update", recordType: "invoice", recordId: id, before, after });

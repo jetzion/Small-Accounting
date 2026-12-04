@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
 import { EmailInvoiceProvider, InvoiceEmailForm } from "@/components/invoices/invoice-email-form";
+import { InvoiceNumberForm } from "@/components/invoices/invoice-number-form";
 import { StatusBadge } from "@/components/status-badge";
 import { PaymentsSection } from "@/components/payments/payments-section";
 import { formatDate, formatTimestamp, today, todayISO } from "@/lib/dates";
@@ -19,7 +20,7 @@ import { getSettings } from "@/modules/settings/settings";
 import { recordPaymentAction, recordRefundAction, voidPaymentAction, voidRefundAction } from "../payment-actions";
 
 async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["params"] }) {
-  await requireSession();
+  const { user } = await requireSession();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const invoice = await prisma.invoice.findUnique({
@@ -59,7 +60,10 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
               {invoice.customer.name}
             </Link>
           </div>
-          <InvoiceActions id={invoice.id} status={invoice.status} />
+          <div className="flex flex-col items-end gap-2">
+            <InvoiceActions id={invoice.id} status={invoice.status} />
+            {user.role === "admin" && invoice.number && <InvoiceNumberForm id={invoice.id} number={invoice.number} />}
+          </div>
         </div>
 
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">

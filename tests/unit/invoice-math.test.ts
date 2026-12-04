@@ -30,9 +30,9 @@ describe("dueDateFor", () => {
 });
 
 describe("formatInvoiceNumber", () => {
-  it("pads to four digits and grows past 9999", () => {
-    expect(formatInvoiceNumber("INV", 2026, 1)).toBe("INV-2026-0001");
-    expect(formatInvoiceNumber("ACM", 2027, 12345)).toBe("ACM-2027-12345");
+  it("joins the prefix and the number", () => {
+    expect(formatInvoiceNumber("INV", 1001)).toBe("INV-1001");
+    expect(formatInvoiceNumber("ACM", 12345)).toBe("ACM-12345");
   });
 });
 
