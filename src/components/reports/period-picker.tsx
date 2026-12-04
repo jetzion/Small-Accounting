@@ -17,8 +17,8 @@ export interface PeriodValues {
   to: string;
 }
 
-/** GET form choosing a report period; only the fields the chosen kind uses are shown and sent. */
-export function PeriodPicker({ values, years }: { values: PeriodValues; years: number[] }) {
+/** GET form choosing a report period; only the fields the chosen kind uses are shown and sent, plus `keep` (other report choices). */
+export function PeriodPicker({ values, years, keep = {} }: { values: PeriodValues; years: number[]; keep?: Record<string, string> }) {
   const [kind, setKind] = useState(values.kind);
   const select = (name: string, label: string, value: number, options: [number, string][]) => (
     <div className="flex flex-col gap-1">
@@ -35,6 +35,9 @@ export function PeriodPicker({ values, years }: { values: PeriodValues; years: n
 
   return (
     <form className="flex flex-wrap items-end gap-3">
+      {Object.entries(keep).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <div className="flex flex-col gap-1">
         <Label htmlFor="p-period">Period</Label>
         <select id="p-period" name="period" value={kind} onChange={(e) => setKind(e.target.value as PeriodValues["kind"])} className={selectClass}>

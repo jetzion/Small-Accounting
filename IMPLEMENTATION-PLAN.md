@@ -118,7 +118,11 @@ writes that table, so exports show the same figures as the pages.
 1. ✓ CSV export of the P&L, Balance Sheet, and AR and AP schedules.
 2. ✓ XLSX export (ExcelJS): amounts as numbers in a money format, bold sections and totals.
 3. ✓ PDF export: letter size, landscape for wide tables, headings repeated on each page, page numbers.
-4. Income and expense detail reports (PRD 3.12 C and D).
+4. Income and expense detail reports (PRD 3.12 C and D):
+   a. ✓ Expense report: by category, vendor, month, or account paid from,
+      beside the same period last year; or every line. Built from ledger
+      lines, so its total is the P&L's total expenses.
+   b. Income report: by customer, month, invoice, and payment method.
 5. Emailing invoices.
 6. User documentation.
 

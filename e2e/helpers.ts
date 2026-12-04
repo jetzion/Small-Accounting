@@ -20,3 +20,20 @@ export async function openForm(page: Page, path: string) {
   await page.goto(path);
   await page.waitForLoadState("networkidle");
 }
+
+/** Click one of the page's download links and return the file's name and bytes. */
+export async function fetchFile(page: Page, link: string) {
+  const [file] = await Promise.all([page.waitForEvent("download"), visible(page, "a").filter({ hasText: link }).click()]);
+  return { name: file.suggestedFilename(), bytes: Buffer.concat(await (await file.createReadStream()).toArray()) };
+}
+
+/** Download the page's CSV and return its name and lines. */
+export async function download(page: Page) {
+  const file = await fetchFile(page, "Download CSV");
+  const text = file.bytes.toString("utf8");
+  return { name: file.name, lines: text.replace(/^\uFEFF/, "").trimEnd().split("\r\n") };
+}
+
+/** The amount in the CSV row whose first cell is `name`. */
+export const csvAmount = (lines: string[], name: string) => Number(lines.find((l) => l.startsWith(`${name},`))!.split(",").at(-1));
+

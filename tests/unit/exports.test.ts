@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { money } from "@/lib/money";
 import { toCsv } from "@/modules/exports/csv";
-import { agingTable, balanceSheetTable, profitAndLossTable } from "@/modules/exports/report-tables";
+import { agingTable, balanceSheetTable, breakdownTable, expenseLinesTable, profitAndLossTable } from "@/modules/exports/report-tables";
 import { BUCKETS } from "@/modules/reporting/aging";
 
 const lines = (csv: string) => csv.replace(/^\uFEFF/, "").split("\r\n");
@@ -102,5 +102,22 @@ describe("agingTable", () => {
     const table = agingTable(schedule, "Accounts Payable", { doc: "Bill", party: "Vendor" }, new Date("2026-06-30"));
     expect(table.columns).toEqual(["Bill", "Vendor", "Date", "Due", "Days overdue", "Aging", "Total", "Paid", "Balance"]);
     expect(texts(table)).toEqual(["|Acme|2026-05-01|2026-05-31|30|1-30 days|100|40|60", "Total||||||||60"]);
+  });
+});
+
+describe("breakdownTable and expenseLinesTable", () => {
+  it("shows each group beside last year with the change, and a total", () => {
+    const b = { groups: [{ name: "Fuel", amount: money("150"), prior: money("100") }, { name: "Meals", amount: money("0"), prior: money("40") }, { name: "Tools", amount: money("25"), prior: money("0") }], total: money("175"), priorTotal: money("140") };
+    const table = breakdownTable("Expenses", b, "category", { period: "2026", prior: "2025" });
+    expect(table.subtitle).toBe("2026, by category, compared with 2025");
+    expect(table.columns).toEqual(["Category", "2026", "2025", "Change", "Change %"]);
+    expect(table.numberColumns).toEqual([4]);
+    expect(texts(table)).toEqual(["Fuel|150|100|50|50.0%", "Meals|0|40|-40|-100.0%", "Tools|25|0|25|", "Total|175|140|35|25.0%"]);
+  });
+
+  it("lists every expense line and their total", () => {
+    const line = { date: new Date("2026-02-01"), memo: "Expense: Buy", amount: money("60"), category: "Fuel", vendor: "Shell", paidFrom: "Checking", href: null };
+    const table = expenseLinesTable([line, { ...line, amount: money("-10") }], "2026");
+    expect(texts(table)).toEqual(["2026-02-01|Shell|Fuel|Checking|Expense: Buy|60", "2026-02-01|Shell|Fuel|Checking|Expense: Buy|-10", "Total|||||50"]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { periodQuery, readPeriod } from "@/modules/reporting/periods";
+import { periodQuery, priorYear, readPeriod } from "@/modules/reporting/periods";
 
 const today = new Date("2026-05-20");
 const range = (q: Parameters<typeof readPeriod>[0]) => {
@@ -37,5 +37,19 @@ describe("periodQuery", () => {
       const p = readPeriod(q, today);
       expect(readPeriod(periodQuery(p), today)).toEqual(p);
     }
+  });
+});
+
+describe("priorYear", () => {
+  const today = new Date("2026-12-03");
+  it("is the same year, quarter, month, or range a year earlier", () => {
+    const shown = (q: Record<string, string>) => {
+      const p = priorYear(readPeriod(q, today));
+      return [p.label, p.from.toISOString().slice(0, 10), p.to.toISOString().slice(0, 10)];
+    };
+    expect(shown({ period: "year", year: "2026" })).toEqual(["2025", "2025-01-01", "2025-12-31"]);
+    expect(shown({ period: "quarter", year: "2026", quarter: "1" })).toEqual(["Q1 2025", "2025-01-01", "2025-03-31"]);
+    expect(shown({ period: "month", year: "2028", month: "2" })).toEqual(["February 2027", "2027-02-01", "2027-02-28"]);
+    expect(shown({ period: "custom", from: "2028-02-29", to: "2028-06-15" })).toEqual(["Feb 28, 2027 - Jun 15, 2027", "2027-02-28", "2027-06-15"]);
   });
 });

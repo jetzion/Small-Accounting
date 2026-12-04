@@ -20,7 +20,7 @@ const s = StyleSheet.create({
 /** Amount columns are a fixed width, right-aligned; text columns share the rest by their longest value. */
 function columnStyles(table: ReportTable) {
   return table.columns.map((name, i) => {
-    if (table.rows.some((r) => r.cells[i] instanceof Decimal)) return s.amount;
+    if (table.numberColumns?.includes(i) || table.rows.some((r) => r.cells[i] instanceof Decimal)) return s.amount;
     const longest = Math.max(name.length, ...table.rows.map((r) => (typeof r.cells[i] === "string" ? (r.cells[i] as string).length : 0)));
     return { ...s.text, flex: Math.min(40, Math.max(6, longest)) };
   });

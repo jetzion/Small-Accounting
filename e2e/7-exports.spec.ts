@@ -1,23 +1,7 @@
-import { expect, request, test, type Page } from "@playwright/test";
+import { expect, request, test } from "@playwright/test";
 import ExcelJS from "exceljs";
 import { extractText, getDocumentProxy } from "unpdf";
-import { rowAmount, visible } from "./helpers";
-
-/** Click one of the page's download links and return the file's name and bytes. */
-async function fetchFile(page: Page, link: string) {
-  const [file] = await Promise.all([page.waitForEvent("download"), visible(page, "a").filter({ hasText: link }).click()]);
-  return { name: file.suggestedFilename(), bytes: Buffer.concat(await (await file.createReadStream()).toArray()) };
-}
-
-/** Download the page's CSV and return its name and lines. */
-async function download(page: Page) {
-  const file = await fetchFile(page, "Download CSV");
-  const text = file.bytes.toString("utf8");
-  return { name: file.name, lines: text.replace(/^\uFEFF/, "").trimEnd().split("\r\n") };
-}
-
-/** The amount in the CSV row whose first cell is `name`. */
-const csvAmount = (lines: string[], name: string) => Number(lines.find((l) => l.startsWith(`${name},`))!.split(",").at(-1));
+import { csvAmount, download, fetchFile, rowAmount, visible } from "./helpers";
 
 /** PRD 3.12: reports export to CSV with the same figures as the page. */
 test("reports download as CSV with the page's totals", async ({ page }) => {

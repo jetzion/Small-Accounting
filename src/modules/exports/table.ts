@@ -18,5 +18,7 @@ export interface ReportTable {
   /** The period or date the report covers. */
   subtitle: string;
   columns: string[];
+  /** Indexes of text columns holding numbers, such as percentages, shown right-aligned like amounts. */
+  numberColumns?: number[];
   rows: TableRow[];
 }

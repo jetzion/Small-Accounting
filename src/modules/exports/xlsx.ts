@@ -23,6 +23,7 @@ export async function toXlsx(table: ReportTable): Promise<Buffer> {
     const added = sheet.addRow(row.cells.map(value));
     row.cells.forEach((cell, i) => {
       if (cell instanceof Decimal) added.getCell(i + 1).numFmt = MONEY_FORMAT;
+      if (table.numberColumns?.includes(i)) added.getCell(i + 1).alignment = { horizontal: "right" };
     });
     if (row.style === "section" || row.style === "total") added.font = { bold: true };
     if (row.style === "total") added.eachCell((c) => (c.border = { top: { style: "thin" } }));

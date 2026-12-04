@@ -1,6 +1,8 @@
 import { formatDate, toISODate } from "@/lib/dates";
 import { sum } from "@/lib/money";
 import { BUCKET_LABELS, type AgingSchedule } from "@/modules/reporting/aging";
+import { GROUPINGS, percentChange, type Breakdown, type Grouping } from "@/modules/reporting/breakdown";
+import type { ExpenseLine } from "@/modules/reporting/expense-lines";
 import { BALANCE_GROUPS, type BalanceGroup, type BalanceRow, type BalanceSheet, type ProfitAndLoss } from "@/modules/reporting/reports";
 import type { ReportTable, TableRow } from "./table";
 
@@ -62,6 +64,37 @@ export function agingTable(schedule: AgingSchedule, title: string, labels: { doc
     title,
     subtitle: `As of ${formatDate(today)}`,
     columns: [labels.doc, labels.party, "Date", "Due", "Days overdue", "Aging", "Total", "Paid", "Balance"],
+    numberColumns: [4],
     rows,
+  };
+}
+
+const percent = (amount: Breakdown["total"], prior: Breakdown["total"]) => {
+  const p = percentChange(amount, prior);
+  return p === null ? "" : `${p.toFixed(1)}%`;
+};
+
+/** Grouped totals beside the same period a year earlier, with the change in dollars and percent. */
+export function breakdownTable(title: string, b: Breakdown, by: Grouping, labels: { period: string; prior: string }): ReportTable {
+  const row = (name: string, amount: Breakdown["total"], prior: Breakdown["total"]): TableRow["cells"] => [name, amount, prior, amount.minus(prior), percent(amount, prior)];
+  return {
+    title,
+    subtitle: `${labels.period}, by ${GROUPINGS[by].toLowerCase()}, compared with ${labels.prior}`,
+    columns: [GROUPINGS[by], labels.period, labels.prior, "Change", "Change %"],
+    numberColumns: [4],
+    rows: [...b.groups.map((g) => ({ cells: row(g.name, g.amount, g.prior) })), { cells: row("Total", b.total, b.priorTotal), style: "total" }],
+  };
+}
+
+/** Every expense line in the period, oldest first, then the total. */
+export function expenseLinesTable(lines: ExpenseLine[], periodLabel: string): ReportTable {
+  return {
+    title: "Expenses",
+    subtitle: `${periodLabel}, every line`,
+    columns: ["Date", "Vendor", "Category", "Paid from", "Memo", "Amount"],
+    rows: [
+      ...lines.map((l) => ({ cells: [toISODate(l.date), l.vendor, l.category, l.paidFrom, l.memo, l.amount] })),
+      { cells: ["Total", null, null, null, null, sum(lines.map((l) => l.amount))], style: "total" },
+    ],
   };
 }

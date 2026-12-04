@@ -98,3 +98,4 @@ changes to).
 | Receipt review (PRD 3.8 steps 8 to 10): a failed reading must be confirmed as checked; approve into a posted expense with the receipt attached; the same file's review warns it is already an expense; reject with a reason | `e2e/5-receipt-review.spec.ts` |
 | Opening balance correction: no-change refused; the corrected balance and its correction entry show on the account; the correction cannot be voided | `e2e/6-opening-balance.spec.ts` |
 | Report exports (PRD 3.12): Balance Sheet, P&L and payables CSVs, the P&L Excel workbook, and the Balance Sheet PDF download with the page's totals; no cookie is redirected, a forged one refused | `e2e/7-exports.spec.ts` |
+| Expense report (PRD 3.12 C): every view (category, vendor, month, paid from, every line) totals the P&L's expenses; lines link to their records; the period picker keeps the view; CSV of every line | `e2e/8-expense-report.spec.ts` |

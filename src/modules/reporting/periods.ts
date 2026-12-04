@@ -63,3 +63,10 @@ export function periodQuery(p: Period): Record<string, string> {
   if (p.kind === "month") return { period: "month", year: `${p.year}`, month: `${p.month}` };
   return { period: "year", year: `${p.year}` };
 }
+
+/** The same period a year earlier. */
+export function priorYear(p: Period): Period {
+  const back = (d: Date) => new Date(Date.UTC(d.getUTCFullYear() - 1, d.getUTCMonth(), d.getUTCMonth() === 1 && d.getUTCDate() === 29 ? 28 : d.getUTCDate()));
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  return readPeriod(p.kind === "custom" ? { period: "custom", from: iso(back(p.from)), to: iso(back(p.to)) } : { ...periodQuery(p), year: `${p.year - 1}` }, p.to);
+}
