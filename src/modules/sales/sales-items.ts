@@ -2,17 +2,17 @@ import { z } from "zod";
 import { Prisma, type PrismaClient, type SalesItem } from "@/generated/prisma/client";
 import { audit } from "@/lib/audit";
 import { decimalText, optionalText } from "@/lib/form";
-import { money } from "@/lib/money";
+import { itemUnit } from "./item-units";
 
 /** A sales item could not be saved, e.g. its name is taken. */
 export class SalesItemError extends Error {}
 
-/** Item form input: a product or service, its description, unit price, and default units. */
+/** Item form input: a product or service, its description, unit price, and unit (hr or qty). */
 export const salesItemSchema = z.object({
   name: z.string().trim().min(1, "Enter the product or service.").max(200),
   description: optionalText(500),
   unitPrice: decimalText(4, "Enter a price, e.g. 95 or 95.50."),
-  units: decimalText(4, "Enter units, e.g. 1 or 2.5.").refine((v) => money(v).greaterThan(0), "Units must be more than 0."),
+  unit: itemUnit,
 });
 
 export type SalesItemInput = z.output<typeof salesItemSchema>;

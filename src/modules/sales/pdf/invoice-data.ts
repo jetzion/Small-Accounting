@@ -51,7 +51,7 @@ export async function invoicePdfData(db: PrismaClient, id: string, today: Date):
     description: invoice.description,
     items: invoice.items.map((i) => ({
       description: i.description,
-      quantity: i.quantity.toString(),
+      quantity: i.unit ? `${i.quantity} ${i.unit}` : i.quantity.toString(),
       unitPrice: formatUSD(i.unitPrice),
       amount: formatUSD(i.amount),
     })),

@@ -99,7 +99,7 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
             {invoice.items.map((item) => (
               <tr key={item.id} className="border-b">
                 <td className="py-2">{item.description}</td>
-                <td className="py-2 text-right tabular-nums">{item.quantity.toString()}</td>
+                <td className="py-2 text-right tabular-nums">{item.quantity.toString()}{item.unit && ` ${item.unit}`}</td>
                 <td className="py-2 text-right tabular-nums">{formatUSD(item.unitPrice)}</td>
                 <td className="py-2 text-right tabular-nums">{formatUSD(item.amount)}</td>
               </tr>

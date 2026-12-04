@@ -31,7 +31,7 @@ async function EditItem({ params }: { params: PageProps<"/items/[id]">["params"]
       <p className="max-w-2xl text-sm text-muted-foreground">Changes apply to new invoice lines. Invoices already written keep their prices.</p>
       <ItemForm
         id={id}
-        values={{ name: item.name, description: item.description ?? "", unitPrice: item.unitPrice.toString(), units: item.units.toString() }}
+        values={{ name: item.name, description: item.description ?? "", unitPrice: item.unitPrice.toString(), unit: item.unit }}
       />
     </>
   );

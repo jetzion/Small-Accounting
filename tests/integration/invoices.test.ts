@@ -201,3 +201,20 @@ describe("renumberInvoice", () => {
     await expect(renumberInvoice(testDb, second.id, "INV-9000", { id: userId, role: "user" })).rejects.toThrow(InvoiceError);
   });
 });
+
+describe("line units", () => {
+  it("saves a line's unit (hr or qty, or none) and copies it to a duplicate", async () => {
+    const items = [
+      { description: "Consulting", quantity: "5", unitPrice: "95", unit: "hr" },
+      { description: "Cable", quantity: "2", unitPrice: "10", unit: "qty" },
+      { description: "Travel", quantity: "1", unitPrice: "40", unit: "" },
+    ];
+    const draft = await createDraft(testDb, form({ items }), userId);
+    const copy = await duplicateInvoice(testDb, draft.id, new Date("2026-04-01"), userId);
+    for (const id of [draft.id, copy.id]) {
+      const lines = await testDb.invoiceItem.findMany({ where: { invoiceId: id }, orderBy: { position: "asc" } });
+      expect(lines.map((l) => l.unit)).toEqual(["hr", "qty", null]);
+    }
+    expect(errorsOf({ items: [{ description: "X", quantity: "1", unitPrice: "1", unit: "day" }] })).toHaveProperty("items");
+  });
+});

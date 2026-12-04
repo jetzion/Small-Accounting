@@ -6,6 +6,7 @@ import { money } from "@/lib/money";
 import type { Tx } from "@/modules/accounting/engine";
 import { getSettings } from "@/modules/settings/settings";
 import { amountPaid } from "@/modules/accounting/paid";
+import { optionalItemUnit } from "./item-units";
 import { dueDateFor, formatInvoiceNumber, invoiceTotals, itemAmount } from "./invoice-math";
 
 /** A business rule refused the change, e.g. editing an invoice that was sent. */
@@ -15,6 +16,7 @@ const itemSchema = z.object({
   description: z.string().trim().min(1, "Describe the item.").max(500),
   quantity: decimalText(4, "Enter a quantity, e.g. 1 or 2.5.").refine((v) => money(v).greaterThan(0), "Quantity must be more than 0."),
   unitPrice: decimalText(4, "Enter a price, e.g. 95 or 95.50."),
+  unit: optionalItemUnit,
 });
 
 /** Invoice form input. Amounts stay strings until converted to exact decimals. */
@@ -44,7 +46,7 @@ function toRecord(input: InvoiceInput) {
   const items = input.items.map((item, position) => {
     const quantity = money(item.quantity);
     const unitPrice = money(item.unitPrice);
-    return { position, description: item.description, quantity, unitPrice, amount: itemAmount(quantity, unitPrice) };
+    return { position, description: item.description, quantity, unitPrice, unit: item.unit, amount: itemAmount(quantity, unitPrice) };
   });
   const discount = money(input.discount);
   const { total } = invoiceTotals(items, discount);
@@ -150,7 +152,7 @@ export async function duplicateInvoice(db: PrismaClient, id: string, today: Date
       notes: source.notes,
       items: source.items
         .sort((a, b) => a.position - b.position)
-        .map((i) => ({ description: i.description, quantity: i.quantity.toString(), unitPrice: i.unitPrice.toString() })),
+        .map((i) => ({ description: i.description, quantity: i.quantity.toString(), unitPrice: i.unitPrice.toString(), unit: i.unit })),
     },
     userId,
   );

@@ -22,7 +22,7 @@ export async function invoiceFormData(
     name: i.name,
     description: i.description ?? "",
     unitPrice: i.unitPrice.toString(),
-    units: i.units.toString(),
+    unit: i.unit,
   }));
   return { customers, products, defaultTermsDays: settings.defaultTermsDays };
 }

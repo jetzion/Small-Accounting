@@ -38,7 +38,7 @@ async function ItemList({ searchParams }: { searchParams: PageProps<"/items">["s
                 </td>
                 <td className="py-2 text-muted-foreground">{i.description}</td>
                 <td className="py-2 text-right tabular-nums">{formatUSD(i.unitPrice)}</td>
-                <td className="py-2 text-right tabular-nums">{i.units.toString()}</td>
+                <td className="py-2 text-right">{i.unit}</td>
               </tr>
             ))}
           </tbody>

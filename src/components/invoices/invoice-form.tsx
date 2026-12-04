@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ITEM_UNITS } from "@/modules/sales/item-units";
 
 interface Item {
   key: number;
@@ -15,6 +16,7 @@ interface Item {
   description: string;
   quantity: string;
   unitPrice: string;
+  unit: string;
 }
 
 export interface InvoiceValues {
@@ -33,7 +35,7 @@ export interface ProductOption {
   name: string;
   description: string;
   unitPrice: string;
-  units: string;
+  unit: string;
 }
 
 export interface CustomerOption {
@@ -66,7 +68,7 @@ function addDays(isoDate: string, days: number): string {
 const INITIAL: InvoiceFormState = {};
 let nextKey = 0;
 const withKey = (item: Omit<Item, "key">): Item => ({ ...item, key: nextKey++ });
-const blankItem = () => withKey({ description: "", quantity: "1", unitPrice: "" });
+const blankItem = () => withKey({ description: "", quantity: "1", unitPrice: "", unit: "" });
 
 export function InvoiceForm({
   id,
@@ -102,13 +104,13 @@ export function InvoiceForm({
     setForm((f) => ({
       ...f,
       items: f.items.map((i) =>
-        i.key !== key ? i : p ? { ...i, itemId: p.id, description: p.description ? `${p.name} - ${p.description}` : p.name, quantity: p.units, unitPrice: p.unitPrice } : { ...i, itemId: "" },
+        i.key !== key ? i : p ? { ...i, itemId: p.id, description: p.description ? `${p.name} - ${p.description}` : p.name, unitPrice: p.unitPrice, unit: p.unit } : { ...i, itemId: "" },
       ),
     }));
   };
 
   const subtotal = () => form.items.reduce((total, i) => total.plus(lineAmount(i)), new Decimal(0));
-  const items = JSON.stringify(form.items.map(({ description, quantity, unitPrice }) => ({ description, quantity, unitPrice })));
+  const items = JSON.stringify(form.items.map(({ description, quantity, unitPrice, unit }) => ({ description, quantity, unitPrice, unit })));
   const fieldError = (name: string) => errors[name]?.[0] && <p className="text-sm text-destructive">{errors[name]![0]}</p>;
 
   return (
@@ -155,6 +157,7 @@ export function InvoiceForm({
             <th className="w-44 py-2 font-medium">Product or service</th>
             <th className="py-2 font-medium">Description</th>
             <th className="w-28 py-2 font-medium">Quantity</th>
+            <th className="w-20 py-2 font-medium">Units</th>
             <th className="w-36 py-2 font-medium">Unit price</th>
             <th className="w-32 py-2 text-right font-medium">Amount</th>
             <th className="w-10" />
@@ -184,6 +187,21 @@ export function InvoiceForm({
               </td>
               <td className="py-2 pr-2">
                 <Input aria-label={`Item ${row + 1} quantity`} inputMode="decimal" value={item.quantity} onChange={(e) => setItem(item.key, "quantity", e.target.value)} />
+              </td>
+              <td className="py-2 pr-2">
+                <select
+                  aria-label={`Item ${row + 1} units`}
+                  value={item.unit}
+                  onChange={(e) => setItem(item.key, "unit", e.target.value)}
+                  className="h-8 w-full rounded-lg border border-input bg-card px-2 text-sm"
+                >
+                  <option value="">-</option>
+                  {ITEM_UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
               </td>
               <td className="py-2 pr-2">
                 <Input aria-label={`Item ${row + 1} unit price`} inputMode="decimal" value={item.unitPrice} onChange={(e) => setItem(item.key, "unitPrice", e.target.value)} />

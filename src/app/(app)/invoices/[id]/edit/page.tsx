@@ -32,6 +32,7 @@ async function EditInvoice({ params }: { params: PageProps<"/invoices/[id]/edit"
           description: i.description,
           quantity: i.quantity.toString(),
           unitPrice: i.unitPrice.toString(),
+          unit: i.unit ?? "",
         })),
       }}
     />

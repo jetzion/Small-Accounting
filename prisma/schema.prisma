@@ -352,6 +352,12 @@ model Invoice {
   @@map("invoices")
 }
 
+/// Unit of measure on items and invoice lines.
+enum ItemUnit {
+  hr
+  qty
+}
+
 /// Something the business sells, picked on invoice lines. A line copies its description and price,
 /// so later changes here never alter invoices. Archived, never deleted.
 model SalesItem {
@@ -359,8 +365,7 @@ model SalesItem {
   name        String    @unique
   description String?
   unitPrice   Decimal   @map("unit_price") @db.Decimal(19, 4)
-  /// Default quantity put on an invoice line.
-  units       Decimal   @default(1) @db.Decimal(19, 4)
+  unit        ItemUnit  @default(hr)
   archivedAt  DateTime? @map("archived_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -376,6 +381,8 @@ model InvoiceItem {
   description String
   quantity    Decimal @db.Decimal(19, 4)
   unitPrice   Decimal @map("unit_price") @db.Decimal(19, 4)
+  /// Null: no unit shown.
+  unit        ItemUnit?
   /// quantity x unit price, rounded to cents.
   amount      Decimal @db.Decimal(19, 4)
 
