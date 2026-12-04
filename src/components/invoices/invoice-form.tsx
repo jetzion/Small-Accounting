@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 
 interface Item {
   key: number;
+  /** The product or service picked for this line, if any; only fills the fields below. */
+  itemId?: string;
   description: string;
   quantity: string;
   unitPrice: string;
@@ -23,6 +25,15 @@ export interface InvoiceValues {
   discount: string;
   notes: string;
   items: Omit<Item, "key">[];
+}
+
+/** A product or service, as strings, to fill an invoice line. */
+export interface ProductOption {
+  id: string;
+  name: string;
+  description: string;
+  unitPrice: string;
+  units: string;
 }
 
 export interface CustomerOption {
@@ -61,11 +72,13 @@ export function InvoiceForm({
   id,
   values,
   customers,
+  products,
   defaultTermsDays,
 }: {
   id: string | null;
   values: InvoiceValues;
   customers: CustomerOption[];
+  products: ProductOption[];
   defaultTermsDays: number;
 }) {
   const [state, action, pending] = useActionState(saveInvoice.bind(null, id), INITIAL);
@@ -82,6 +95,17 @@ export function InvoiceForm({
     });
   const setItem = (key: number, field: keyof Omit<Item, "key">, value: string) =>
     setForm((f) => ({ ...f, items: f.items.map((i) => (i.key === key ? { ...i, [field]: value } : i)) }));
+
+  // Picking a product fills the line; each field can still be changed by hand.
+  const pickProduct = (key: number, productId: string) => {
+    const p = products.find((x) => x.id === productId);
+    setForm((f) => ({
+      ...f,
+      items: f.items.map((i) =>
+        i.key !== key ? i : p ? { ...i, itemId: p.id, description: p.description ? `${p.name} - ${p.description}` : p.name, quantity: p.units, unitPrice: p.unitPrice } : { ...i, itemId: "" },
+      ),
+    }));
+  };
 
   const subtotal = () => form.items.reduce((total, i) => total.plus(lineAmount(i)), new Decimal(0));
   const items = JSON.stringify(form.items.map(({ description, quantity, unitPrice }) => ({ description, quantity, unitPrice })));
@@ -128,7 +152,8 @@ export function InvoiceForm({
       <table className="w-full text-sm">
         <thead className="border-b text-left text-muted-foreground">
           <tr>
-            <th className="py-2 font-medium">Item</th>
+            <th className="w-44 py-2 font-medium">Product or service</th>
+            <th className="py-2 font-medium">Description</th>
             <th className="w-28 py-2 font-medium">Quantity</th>
             <th className="w-36 py-2 font-medium">Unit price</th>
             <th className="w-32 py-2 text-right font-medium">Amount</th>
@@ -138,6 +163,21 @@ export function InvoiceForm({
         <tbody>
           {form.items.map((item, row) => (
             <tr key={item.key} className="border-b align-top">
+              <td className="py-2 pr-2">
+                <select
+                  aria-label={`Item ${row + 1} product or service`}
+                  value={item.itemId ?? ""}
+                  onChange={(e) => pickProduct(item.key, e.target.value)}
+                  className="h-8 w-full rounded-lg border border-input bg-card px-2.5 text-sm"
+                >
+                  <option value="">{products.length ? "Choose..." : "No items yet"}</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </td>
               <td className="py-2 pr-2">
                 <Input aria-label={`Item ${row + 1} description`} value={item.description} onChange={(e) => setItem(item.key, "description", e.target.value)} />
                 {state.itemErrors?.[row] && <p className="mt-1 text-sm text-destructive">{state.itemErrors[row]}</p>}

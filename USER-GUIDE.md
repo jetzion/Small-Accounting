@@ -41,6 +41,11 @@ How to keep the books in Small Accounting. Setup and hosting are in
 
 1. Add the customer, then **Invoices > New**. Enter the items (quantity
    and unit price) and an optional discount for the whole invoice.
+   To pick from the things you sell, first add them under **Items**
+   (product or service, description, unit price, units). Choosing one on a
+   line fills in its description, quantity and price; you can change any of
+   them on the invoice. Changing an item later never alters invoices already
+   written.
 2. **Save draft.** A draft can be edited or deleted.
 3. **Mark as sent** gives it its number: INV-1001, then INV-1002, and so on
    (the prefix is set in Settings). An administrator can overwrite a sent

@@ -87,6 +87,7 @@ accounts; `credit_card` and `loan` map to `LIABILITY`.
 | `customers`         | type (`individual`, `company`), name, contact_name, email, phone, billing_address, tax_id, terms_days, notes, archived_at. |
 | `invoices`          | number (unique; null while draft, assigned on send; an administrator may overwrite it on a sent or void invoice, recorded in the audit log, and a number ahead of the count moves next_invoice_number past it), customer_id, invoice_date, due_date, description, discount, total, prior_paid (default 0), status (`draft`, `sent`, `void`), sent_at, voided_at, void_reason, notes. |
 | `invoice_items`     | invoice_id, position, description, quantity, unit_price, amount. |
+| `sales_items`       | name (unique; "product or service"), description, unit_price (>= 0), units (default quantity, > 0), archived_at. Picking one fills an invoice line, which keeps its own copy; there is no link, so changing an item never alters invoices. Archived, never deleted. |
 | `customer_payments` | invoice_id, payment_date, amount, method, bank_account_id (checking, savings, cash, or other only), reference, notes, voided_at, void_reason. |
 | `customer_refunds`  | customer_payment_id, refund_date, amount, bank_account_id, reason, voided_at, void_reason. |
 

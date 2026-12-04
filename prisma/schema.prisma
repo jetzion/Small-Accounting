@@ -352,6 +352,22 @@ model Invoice {
   @@map("invoices")
 }
 
+/// Something the business sells, picked on invoice lines. A line copies its description and price,
+/// so later changes here never alter invoices. Archived, never deleted.
+model SalesItem {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  name        String    @unique
+  description String?
+  unitPrice   Decimal   @map("unit_price") @db.Decimal(19, 4)
+  /// Default quantity put on an invoice line.
+  units       Decimal   @default(1) @db.Decimal(19, 4)
+  archivedAt  DateTime? @map("archived_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("sales_items")
+}
+
 model InvoiceItem {
   id          String  @id @default(uuid(7)) @db.Uuid
   invoiceId   String  @map("invoice_id") @db.Uuid

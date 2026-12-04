@@ -14,11 +14,12 @@ async function EditInvoice({ params }: { params: PageProps<"/invoices/[id]/edit"
   const invoice = await prisma.invoice.findUnique({ where: { id }, include: { items: { orderBy: { position: "asc" } } } });
   if (!invoice) notFound();
   if (invoice.status !== "draft") redirect(`/invoices/${id}`);
-  const { customers, defaultTermsDays } = await invoiceFormData(invoice.customerId);
+  const { customers, products, defaultTermsDays } = await invoiceFormData(invoice.customerId);
   return (
     <InvoiceForm
       id={id}
       customers={customers}
+      products={products}
       defaultTermsDays={defaultTermsDays}
       values={{
         customerId: invoice.customerId,

@@ -14,6 +14,7 @@ const GROUPS: { title?: string; items: NavItem[] }[] = [
     items: [
       { href: "/customers", label: "Customers" },
       { href: "/invoices", label: "Invoices" },
+      { href: "/items", label: "Items" },
     ],
   },
   {

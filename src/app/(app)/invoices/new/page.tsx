@@ -7,12 +7,13 @@ import { invoiceFormData } from "../form-data";
 
 async function NewInvoice() {
   await requireSession();
-  const { customers, defaultTermsDays } = await invoiceFormData();
+  const { customers, products, defaultTermsDays } = await invoiceFormData();
   const invoiceDate = todayISO();
   return (
     <InvoiceForm
       id={null}
       customers={customers}
+      products={products}
       defaultTermsDays={defaultTermsDays}
       values={{
         customerId: "",
