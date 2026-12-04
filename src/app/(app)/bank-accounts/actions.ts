@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { submittedValues } from "@/lib/form";
 import { requireSession } from "@/lib/session";
 import { LedgerError } from "@/modules/accounting/engine";
+import { deleteBankAccount } from "@/modules/banking/account-delete";
 import {
   BankAccountError,
   bankAccountDetailsSchema,
@@ -81,4 +82,17 @@ export async function correctOpeningBalanceAction(id: string, _prev: SaveBankAcc
     throw e;
   }
   redirect(`/bank-accounts/${accountId}`);
+}
+
+/** Delete an account created by mistake, then return to the list. The rules are in deleteBankAccount. */
+export async function deleteBankAccountAction(id: string): Promise<BankAccountActionState> {
+  const { user } = await requireSession();
+  const accountId = z.uuid().parse(id);
+  try {
+    await deleteBankAccount(prisma, accountId, user);
+  } catch (e) {
+    if (e instanceof BankAccountError) return { error: e.message };
+    throw e;
+  }
+  redirect("/bank-accounts");
 }
