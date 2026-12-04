@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
+import { ExportLinks } from "@/components/reports/export-links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -116,9 +117,7 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports/bala
           <h2 className="text-lg font-semibold">Balance Sheet (Cash Basis)</h2>
           <p className="text-sm text-muted-foreground">As of {formatDate(asOf)}</p>
         </div>
-        <a href={`/reports/balance-sheet/export?asOf=${iso}`} className="text-sm underline">
-          Download CSV
-        </a>
+        <ExportLinks path="/reports/balance-sheet/export" query={{ asOf: iso }} />
       </div>
 
       <table className="w-full text-sm">

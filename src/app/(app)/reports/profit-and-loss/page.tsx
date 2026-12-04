@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { ExportLinks } from "@/components/reports/export-links";
 import { PeriodPicker } from "@/components/reports/period-picker";
 import { today as todayDate, toISODate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -56,9 +57,7 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports/prof
           <h2 className="text-lg font-semibold">Profit &amp; Loss (cash basis)</h2>
           <p className="text-sm text-muted-foreground">{period.label}</p>
         </div>
-        <a href={`/reports/profit-and-loss/export?${new URLSearchParams(periodQuery(period))}`} className="text-sm underline">
-          Download CSV
-        </a>
+        <ExportLinks path="/reports/profit-and-loss/export" query={periodQuery(period)} />
       </div>
 
       <table className="w-full text-sm">

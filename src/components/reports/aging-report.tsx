@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExportLinks } from "./export-links";
 import { formatDate } from "@/lib/dates";
 import { formatUSD } from "@/lib/money";
 import { BUCKET_LABELS, BUCKETS, type AgingSchedule } from "@/modules/reporting/aging";
@@ -32,9 +33,7 @@ export function AgingReport({ schedule, labels, overdueOnly }: { schedule: Aging
             <dd className={schedule.overdue.isZero() ? "text-2xl font-semibold tabular-nums" : "text-2xl font-semibold tabular-nums text-destructive"}>{formatUSD(schedule.overdue)}</dd>
           </div>
         </dl>
-        <a href={`${labels.path}/export`} className="text-sm underline">
-          Download CSV
-        </a>
+        <ExportLinks path={`${labels.path}/export`} />
       </div>
 
       {schedule.items.length === 0 ? (

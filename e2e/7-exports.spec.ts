@@ -1,11 +1,18 @@
 import { expect, request, test, type Page } from "@playwright/test";
+import ExcelJS from "exceljs";
 import { rowAmount, visible } from "./helpers";
 
-/** Click the page's "Download CSV" link and return the file's name and lines. */
+/** Click one of the page's download links and return the file's name and bytes. */
+async function fetchFile(page: Page, link: string) {
+  const [file] = await Promise.all([page.waitForEvent("download"), visible(page, "a").filter({ hasText: link }).click()]);
+  return { name: file.suggestedFilename(), bytes: Buffer.concat(await (await file.createReadStream()).toArray()) };
+}
+
+/** Download the page's CSV and return its name and lines. */
 async function download(page: Page) {
-  const [file] = await Promise.all([page.waitForEvent("download"), visible(page, "a").filter({ hasText: "Download CSV" }).click()]);
-  const text = await (await file.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString("utf8"));
-  return { name: file.suggestedFilename(), lines: text.replace(/^﻿/, "").trimEnd().split("\r\n") };
+  const file = await fetchFile(page, "Download CSV");
+  const text = file.bytes.toString("utf8");
+  return { name: file.name, lines: text.replace(/^\uFEFF/, "").trimEnd().split("\r\n") };
 }
 
 /** The amount in the CSV row whose first cell is `name`. */
@@ -43,4 +50,20 @@ test("exports refuse a request without a valid session", async ({ baseURL }) => 
     expect(forged.status(), path).toBe(401);
   }
   await anonymous.dispose();
+});
+
+/** PRD 3.12: reports export to Excel, amounts as numbers. */
+test("the P&L downloads as an Excel workbook with the page's net income", async ({ page }) => {
+  await page.goto("/reports/profit-and-loss?period=year&year=2026");
+  const file = await fetchFile(page, "Download Excel");
+  expect(file.name).toBe("profit-and-loss_2026-01-01_2026-12-31.xlsx");
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(file.bytes as unknown as ArrayBuffer);
+  const sheet = workbook.worksheets[0];
+  let net: unknown;
+  sheet.eachRow((row) => {
+    if (row.getCell(1).value === "Net income") net = row.getCell(3).value;
+  });
+  expect(typeof net).toBe("number");
+  expect(net as number).toBeCloseTo(await rowAmount(page, "Net income"), 2);
 });

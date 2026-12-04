@@ -4,12 +4,12 @@ import { toCsv } from "@/modules/exports/csv";
 import { agingTable, balanceSheetTable, profitAndLossTable } from "@/modules/exports/report-tables";
 import { BUCKETS } from "@/modules/reporting/aging";
 
-const lines = (csv: string) => csv.replace(/^﻿/, "").split("\r\n");
+const lines = (csv: string) => csv.replace(/^\uFEFF/, "").split("\r\n");
 
 describe("toCsv", () => {
   it("starts with a byte order mark, ends lines with CRLF, and writes amounts as plain numbers", () => {
     const csv = toCsv({ title: "T", subtitle: "2026", columns: ["Name", "Amount"], rows: [{ cells: ["Rent", money("-1200.5")] }, { cells: [null, money("3")] }] });
-    expect(csv.startsWith("﻿")).toBe(true);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(lines(csv)).toEqual(["T", "2026", "", "Name,Amount", "Rent,-1200.50", ",3.00", ""]);
   });
 
