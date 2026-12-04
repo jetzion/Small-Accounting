@@ -16,18 +16,18 @@ export function MonthlyChart({ months }: { months: Month[] }) {
     <div className="flex flex-col gap-3">
       <div className="flex gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
-          <span className="size-3 rounded-sm bg-emerald-600" /> Income
+          <span className="size-3 rounded-sm bg-primary" /> Income
         </span>
         <span className="flex items-center gap-1">
-          <span className="size-3 rounded-sm bg-rose-500" /> Expenses
+          <span className="size-3 rounded-sm bg-brass" /> Expenses
         </span>
       </div>
       <ol className="flex items-end gap-2 overflow-x-auto">
         {months.map((m) => (
-          <li key={m.month.toISOString()} className="flex min-w-12 flex-1 flex-col items-center gap-1" title={`${monthName(m.month)}: income ${formatUSD(m.income)}, expenses ${formatUSD(m.expenses)}`}>
+          <li key={m.month.toISOString()} className="relative flex min-w-12 flex-1 flex-col items-center gap-1" title={`${monthName(m.month)}: income ${formatUSD(m.income)}, expenses ${formatUSD(m.expenses)}`}>
             <div className="flex h-32 w-full items-end justify-center gap-0.5" aria-hidden>
-              <div className="w-1/3 rounded-t bg-emerald-600" style={{ height: height(m.income) }} />
-              <div className="w-1/3 rounded-t bg-rose-500" style={{ height: height(m.expenses) }} />
+              <div className="w-1/3 rounded-t bg-primary" style={{ height: height(m.income) }} />
+              <div className="w-1/3 rounded-t bg-brass" style={{ height: height(m.expenses) }} />
             </div>
             <span className="text-xs font-medium">{monthName(m.month)}</span>
             <span className="sr-only">

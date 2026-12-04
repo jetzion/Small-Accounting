@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 /** One headline figure linking to the report behind it. */
 export function Metric({ label, value, href, note, danger }: { label: string; value: Decimal; href: string; note?: string; danger?: boolean }) {
   return (
-    <Link href={href} className="flex flex-col gap-1 rounded-lg border p-4 hover:bg-muted/50">
+    <Link href={href} className="flex min-w-0 flex-col gap-1 rounded-xl border bg-card p-5 transition-colors hover:border-primary/40">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className={cn("text-2xl font-semibold tabular-nums", danger && "text-destructive")}>{formatUSD(value)}</span>
+      <span className={cn("font-heading text-2xl font-semibold tabular-nums xl:text-3xl", danger && "text-destructive")}>{formatUSD(value)}</span>
       {note && <span className="text-xs text-muted-foreground">{note}</span>}
     </Link>
   );
@@ -16,11 +16,11 @@ export function Metric({ label, value, href, note, danger }: { label: string; va
 /** A titled dashboard section. */
 export function Panel({ title, href, linkLabel, children }: { title: string; href?: string; linkLabel?: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border p-4">
+    <section className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-5">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-semibold">{title}</h2>
+        <h2 className="text-base font-semibold">{title}</h2>
         {href && (
-          <Link href={href} className="text-sm text-muted-foreground underline">
+          <Link href={href} className="text-sm font-medium text-primary hover:underline">
             {linkLabel ?? "View all"}
           </Link>
         )}

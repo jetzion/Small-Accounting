@@ -6,7 +6,7 @@ import { ImportFileError, readTable, type ImportProblem, type Table } from "@/li
 
 /** Pieces shared by the file import screens: choose a file, see it, match columns, see problems. */
 
-export const selectClass = "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm";
+export const selectClass = "h-8 rounded-lg border border-input bg-card px-2.5 text-sm";
 const SOURCE_ROWS = 6;
 const columnLetter = (i: number): string => (i >= 26 ? columnLetter(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + (i % 26));
 

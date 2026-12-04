@@ -42,7 +42,7 @@ export function ReceiptAttach({ id, expenseId, expenses }: { id: string; expense
     <form action={action} className="flex flex-col gap-2">
       <Label htmlFor="expenseId">Expense</Label>
       <div className="flex flex-wrap items-center gap-2">
-        <select key={expenseId ?? ""} id="expenseId" name="expenseId" defaultValue={expenseId ?? ""} className="h-8 max-w-md rounded-lg border border-input bg-transparent px-2.5 text-sm">
+        <select key={expenseId ?? ""} id="expenseId" name="expenseId" defaultValue={expenseId ?? ""} className="h-8 max-w-md rounded-lg border border-input bg-card px-2.5 text-sm">
           <option value="">Not attached</option>
           {expenses.map((e) => (
             <option key={e.value} value={e.value}>

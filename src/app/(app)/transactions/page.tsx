@@ -27,7 +27,7 @@ async function Transactions({ searchParams }: { searchParams: PageProps<"/transa
       <form className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <Label htmlFor="f-type">Type</Label>
-          <select id="f-type" name="type" defaultValue={type ?? ""} className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm">
+          <select id="f-type" name="type" defaultValue={type ?? ""} className="h-8 rounded-lg border border-input bg-card px-2.5 text-sm">
             <option value="">All</option>
             {Object.entries(TRANSACTION_LABELS).map(([v, label]) => (
               <option key={v} value={v}>

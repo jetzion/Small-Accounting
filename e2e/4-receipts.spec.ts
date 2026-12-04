@@ -64,7 +64,8 @@ test("receipts: upload, preview, attach, duplicate warning, private file", async
   await page.waitForURL((url) => /\/receipts\/[0-9a-f-]{36}$/.test(url.pathname) && url.href !== receiptUrl);
   const img = visible(page, "img[alt='pixel.png']");
   await expect(img).toBeVisible();
-  expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1);
+  // Visible is not loaded: wait for the file to arrive and decode.
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1);
 
   // The app may frame its receipt files (the PDF preview). Headless Chromium shows no PDFs, so frame
   // the image file: a frame blocked by frame-ancestors lands on chrome-error:// instead.

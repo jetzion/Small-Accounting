@@ -98,7 +98,7 @@ export function InvoiceForm({
             name="customerId"
             value={form.customerId}
             onChange={(e) => set("customerId", e.target.value)}
-            className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+            className="h-8 rounded-lg border border-input bg-card px-2.5 text-sm"
           >
             <option value="">Choose a customer</option>
             {customers.map((c) => (

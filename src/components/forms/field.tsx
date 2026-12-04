@@ -53,7 +53,7 @@ export function SelectField({
         name={name}
         defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
-        className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+        className="h-8 rounded-lg border border-input bg-card px-2.5 text-sm"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

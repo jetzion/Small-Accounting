@@ -56,7 +56,7 @@ function addDays(isoDate: string, days: number): string {
 }
 
 const INITIAL: BillFormState = {};
-const selectClass = "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm";
+const selectClass = "h-8 w-full rounded-lg border border-input bg-card px-2.5 text-sm";
 let nextKey = 0;
 const withKey = (item: Omit<Item, "key">): Item => ({ ...item, key: nextKey++ });
 const blankItem = () => withKey({ description: "", categoryId: "", amount: "" });

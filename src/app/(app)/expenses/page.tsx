@@ -22,7 +22,7 @@ function readFilter(params: Params): ExpenseFilter {
   return { from: date("from"), to: date("to"), vendorId: id("vendor"), categoryId: id("category"), bankAccountId: id("account"), q: text("q") || undefined };
 }
 
-const selectClass = "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm";
+const selectClass = "h-8 rounded-lg border border-input bg-card px-2.5 text-sm";
 
 async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">["searchParams"] }) {
   await requireSession();

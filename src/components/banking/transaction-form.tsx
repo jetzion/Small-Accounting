@@ -64,7 +64,7 @@ export function TransactionForm(props: { accounts: AccountChoice[]; defaultAccou
           name="type"
           defaultValue={type}
           onChange={(e) => setType(e.target.value as TxnType)}
-          className="h-8 max-w-xs rounded-lg border border-input bg-transparent px-2.5 text-sm"
+          className="h-8 max-w-xs rounded-lg border border-input bg-card px-2.5 text-sm"
         >
           {Object.entries(ENTERED_TRANSACTION_LABELS).map(([v, label]) => (
             <option key={v} value={v}>

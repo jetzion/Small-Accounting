@@ -19,9 +19,9 @@ const STYLES: Record<Status, string> = {
   draft: "bg-muted text-muted-foreground",
   sent: "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200",
   open: "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200",
-  posted: "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200",
-  partially_paid: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
-  paid: "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200",
+  posted: "bg-primary/10 text-primary",
+  partially_paid: "bg-brass/20 text-amber-900",
+  paid: "bg-primary/10 text-primary",
   overdue: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200",
   void: "bg-muted text-muted-foreground line-through",
 };
