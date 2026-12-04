@@ -18,7 +18,9 @@ USD only, calendar fiscal year. See `PRD.md` section 1.2 and 4.
    (its entry is replaced with one for the new values), and an administrator
    may delete a posted or voided expense with its entries. Both are refused
    with refunds (correcting: refunds not void) or entries in closed books;
-   the audit log keeps the old record and entries.
+   the audit log keeps the old record and entries. A customer payment may
+   also be corrected in place, refused when void, with refunds not void, or
+   with its old or new date in closed books.
 4. Each bank, cash, credit card, and loan account has its own ledger
    account. "Bank" below means the ledger account of the selected bank
    account; "Card" means a credit card's ledger account.

@@ -5,7 +5,7 @@ import { decimalText, isoDate, optional, optionalText } from "@/lib/form";
 import { money, type Decimal } from "@/lib/money";
 import { expenseLines } from "@/modules/accounting/document-rules";
 import { accountIdByKey } from "@/modules/accounting/chart";
-import { assertPeriodOpen, post, reverse, type Tx } from "@/modules/accounting/engine";
+import { openEntries, post, removeEntries, reverse, type Tx } from "@/modules/accounting/engine";
 import { PAYING_KINDS } from "@/modules/banking/kinds";
 import { usableCategory } from "./categories";
 import { PAID_BY_OWNER } from "./paid-by-owner";
@@ -139,21 +139,6 @@ export function voidExpense(db: PrismaClient, id: string, input: ExpenseVoidInpu
   });
 }
 
-/** The expense's ledger entries (its posting and any reversal), refused if any is in closed books. */
-async function openEntries(tx: Tx, id: string) {
-  const entries = await tx.journalEntry.findMany({ where: { sourceType: "expense", sourceId: id }, include: { lines: true } });
-  for (const e of entries) await assertPeriodOpen(tx, e.date);
-  return entries;
-}
-
-/** Remove entries, reversals first (they point to the entry they reverse). */
-async function removeEntries(tx: Tx, entries: { id: string; reversesId: string | null }[]) {
-  const ids = (list: typeof entries) => list.map((e) => e.id);
-  await tx.journalEntryLine.deleteMany({ where: { journalEntryId: { in: ids(entries) } } });
-  await tx.journalEntry.deleteMany({ where: { id: { in: ids(entries.filter((e) => e.reversesId)) } } });
-  await tx.journalEntry.deleteMany({ where: { id: { in: ids(entries.filter((e) => !e.reversesId)) } } });
-}
-
 /**
  * Correct a posted expense in place: the record is changed and its ledger entry replaced with one for
  * the new values. An exception to "posted entries are never edited"; the audit log keeps the old
@@ -163,7 +148,7 @@ export function correctPostedExpense(db: PrismaClient, id: string, input: Expens
   return db.$transaction(async (tx) => {
     const before = await requireStatus(tx, id, "posted", "Only posted expenses can be corrected.");
     if (before.refunds.some((r) => !r.voidedAt)) throw new ExpenseError("This expense has refunds; void them first.");
-    const entries = await openEntries(tx, id);
+    const entries = await openEntries(tx, "expense", id);
     await removeEntries(tx, entries);
     const after = await tx.expense.update({ where: { id }, data: toRecord(input) });
     await postEntry(tx, after, userId);
@@ -183,7 +168,7 @@ export async function deletePostedExpense(db: PrismaClient, id: string, user: { 
     const before = await lockExpense(tx, id);
     if (before.status === "draft") throw new ExpenseError("This is a draft; delete it as a draft.");
     if (before.refunds.length > 0) throw new ExpenseError("This expense has refunds, so it cannot be deleted. Void it instead.");
-    const entries = await openEntries(tx, id);
+    const entries = await openEntries(tx, "expense", id);
     await removeEntries(tx, entries);
     await tx.expense.delete({ where: { id } });
     await audit(tx, { userId: user.id, action: "delete", recordType: "expense", recordId: id, before: { expense: before, entries }, reason: "Entered by mistake" });

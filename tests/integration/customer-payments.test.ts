@@ -10,6 +10,7 @@ import { amountPaid } from "@/modules/accounting/paid";
 import { invoiceStatus } from "@/modules/sales/invoice-math";
 import { createDraft, InvoiceError, invoiceSchema, sendInvoice, voidInvoice } from "@/modules/sales/invoices";
 import {
+  correctCustomerPayment,
   paymentSchema,
   recordCustomerPayment,
   recordCustomerRefund,
@@ -176,6 +177,50 @@ describe("voids", () => {
     const logs = await testDb.auditLog.findMany({ where: { recordType: { in: ["customer_payment", "customer_refund"] } }, orderBy: { createdAt: "asc" } });
     expect(logs.map((l) => `${l.action} ${l.recordType}`)).toEqual(["create customer_payment", "create customer_refund", "void customer_refund"]);
     expect(logs[2].reason).toBe("Check bounced");
+  });
+});
+
+describe("correcting a payment in place", () => {
+  const correct = (id: string, amount: string, date = "2026-03-12", bankAccountId = checking.id) =>
+    correctCustomerPayment(testDb, id, payment(amount, date, bankAccountId), userId);
+
+  it("replaces the record and its one ledger entry, and keeps the old ones in the audit log", async () => {
+    const p = await pay("400");
+    const savings = await createBankAccount(testDb, { name: "Savings", kind: "savings", openingBalance: money("0"), openingBalanceDate: d("2026-01-01") }, userId);
+    const fixed = await correct(p.id, "450", "2026-03-12", savings.id);
+    expect([fixed.amount.toFixed(2), fixed.bankAccountId]).toEqual(["450.00", savings.id]);
+    expect(await snapshot()).toEqual({ revenue: "450.00", balance: "550.00", status: "partially_paid" });
+
+    const entries = await testDb.journalEntry.findMany({ where: { sourceType: "customer_payment", sourceId: p.id } });
+    expect(entries.map((e) => e.date.toISOString().slice(0, 10))).toEqual(["2026-03-12"]);
+    const bs = await balanceSheet(testDb, d("2026-03-31"));
+    expect(bs.assets.map((a) => `${a.name} ${a.amount.toFixed(2)}`)).toEqual(["Savings 450.00"]);
+
+    const log = await testDb.auditLog.findFirstOrThrow({ where: { recordId: p.id, action: "update" } });
+    expect([log.reason, (log.before as { payment: { amount: string } }).payment.amount]).toEqual(["Corrected", "400"]);
+  });
+
+  it("allows up to the balance plus the payment's own amount", async () => {
+    const p = await pay("400");
+    await pay("500");
+    await expect(correct(p.id, "500.01")).rejects.toThrow("The payment is more than the 500.00 left on the invoice.");
+    await correct(p.id, "500");
+    expect((await snapshot()).balance).toBe("0.00");
+  });
+
+  it("refuses a void payment, unvoided refunds, a credit card account, and closed books", async () => {
+    const p = await pay("400");
+    await expect(correct(p.id, "400", "2026-03-12", visa.id)).rejects.toThrow("Choose an active bank or cash account.");
+    const r = await recordCustomerRefund(testDb, p.id, refund("100"), userId);
+    await expect(correct(p.id, "300")).rejects.toThrow("This payment has refunds; void them first.");
+    await voidCustomerRefund(testDb, r.id, voiding(), userId);
+    await testDb.businessSettings.upsert({ where: { id: 1 }, create: { booksClosedThrough: d("2026-03-10") }, update: { booksClosedThrough: d("2026-03-10") } });
+    await expect(correct(p.id, "300")).rejects.toThrow(LedgerError);
+    expect((await testDb.customerPayment.findUniqueOrThrow({ where: { id: p.id } })).amount.toFixed(2)).toBe("400.00");
+
+    await testDb.businessSettings.update({ where: { id: 1 }, data: { booksClosedThrough: null } });
+    await voidCustomerPayment(testDb, p.id, voiding(), userId);
+    await expect(correct(p.id, "300")).rejects.toThrow("This payment is void; it cannot be edited.");
   });
 });
 

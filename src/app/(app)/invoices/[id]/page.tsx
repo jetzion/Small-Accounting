@@ -17,7 +17,7 @@ import { invoiceStatus } from "@/modules/sales/invoice-math";
 import { defaultInvoiceEmail, invoiceEmails } from "@/modules/sales/invoice-email";
 import { invoicePdfData } from "@/modules/sales/pdf/invoice-data";
 import { getSettings } from "@/modules/settings/settings";
-import { recordPaymentAction, recordRefundAction, voidPaymentAction, voidRefundAction } from "../payment-actions";
+import { correctPaymentAction, recordPaymentAction, recordRefundAction, voidPaymentAction, voidRefundAction } from "../payment-actions";
 
 async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["params"] }) {
   const { user } = await requireSession();
@@ -128,6 +128,7 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
             canPay={invoice.status === "sent" && invoice.total.minus(paid).greaterThan(0)}
             actions={{
               record: recordPaymentAction.bind(null, id),
+              edit: (paymentId) => correctPaymentAction.bind(null, id, paymentId),
               refund: (paymentId) => recordRefundAction.bind(null, id, paymentId),
               voidPayment: (paymentId) => voidPaymentAction.bind(null, id, paymentId),
               voidRefund: (refundId) => voidRefundAction.bind(null, id, refundId),

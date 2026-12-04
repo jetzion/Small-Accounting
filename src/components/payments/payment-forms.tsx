@@ -62,25 +62,30 @@ export interface PaymentLabels {
   refundAccount: string;
 }
 
-export function RecordPaymentForm(props: {
-  action: MoneyAction;
-  balance: string;
-  today: string;
-  accounts: AccountOption[];
-  defaultAccountId: string;
-  labels: PaymentLabels;
-}) {
+/** A payment's form values: a new one starts from today and the balance; an edit from the payment. */
+export interface PaymentValues {
+  paymentDate: string;
+  amount: string;
+  method: string;
+  bankAccountId: string;
+  reference: string;
+  notes: string;
+}
+
+/** Record a new payment, or edit one when given its values and an edit action. */
+export function PaymentForm(props: { action: MoneyAction; values: PaymentValues; accounts: AccountOption[]; accountLabel: string; submitLabel: string }) {
   const [state, action, pending] = useActionState(props.action, INITIAL);
   const field = useFieldProps(state);
+  const { values } = props;
   return (
     <form action={action} className="grid gap-4 rounded-lg border p-4 sm:grid-cols-3">
-      <Field {...field("paymentDate", props.today)} label="Payment date" type="date" required />
-      <Field {...field("amount", props.balance)} label="Amount" required />
-      <SelectField name="method" label="Method" defaultValue={state.values?.method ?? "check"} options={METHODS} />
-      <AccountSelect label={props.labels.paymentAccount} state={state} accounts={props.accounts} defaultAccountId={props.defaultAccountId} />
-      <Field {...field("reference")} label="Reference (check no., etc.)" />
-      <Field {...field("notes")} label="Notes" />
-      <Submit label="Record payment" pending={pending} state={state} />
+      <Field {...field("paymentDate", values.paymentDate)} label="Payment date" type="date" required />
+      <Field {...field("amount", values.amount)} label="Amount" required />
+      <SelectField name="method" label="Method" defaultValue={state.values?.method ?? values.method} options={METHODS} />
+      <AccountSelect label={props.accountLabel} state={state} accounts={props.accounts} defaultAccountId={values.bankAccountId} />
+      <Field {...field("reference", values.reference)} label="Reference (check no., etc.)" />
+      <Field {...field("notes", values.notes)} label="Notes" />
+      <Submit label={props.submitLabel} pending={pending} state={state} />
     </form>
   );
 }
@@ -113,8 +118,11 @@ export function VoidForm({ action: boundAction, today, label }: { action: MoneyA
   );
 }
 
-/** Refund and Void buttons for one payment, each opening its form below. */
+type RowForm = "edit" | "refund" | "void";
+
+/** Edit (when `edit` is given), Refund, and Void buttons for one payment, each opening its form below. */
 export function PaymentRowActions(props: {
+  edit?: { action: MoneyAction; values: PaymentValues; accountLabel: string };
   refundAction: MoneyAction;
   voidAction: MoneyAction;
   refundable: string;
@@ -124,11 +132,16 @@ export function PaymentRowActions(props: {
   defaultAccountId: string;
   refundAccountLabel: string;
 }) {
-  const [open, setOpen] = useState<"refund" | "void" | null>(null);
-  const toggle = (form: "refund" | "void") => setOpen((o) => (o === form ? null : form));
+  const [open, setOpen] = useState<RowForm | null>(null);
+  const toggle = (form: RowForm) => setOpen((o) => (o === form ? null : form));
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-2">
+        {props.edit && (
+          <Button type="button" variant="outline" size="sm" onClick={() => toggle("edit")}>
+            Edit payment
+          </Button>
+        )}
         {props.canRefund && (
           <Button type="button" variant="outline" size="sm" onClick={() => toggle("refund")}>
             Refund
@@ -138,6 +151,9 @@ export function PaymentRowActions(props: {
           Void payment
         </Button>
       </div>
+      {open === "edit" && props.edit && (
+        <PaymentForm action={props.edit.action} values={props.edit.values} accounts={props.accounts} accountLabel={props.edit.accountLabel} submitLabel="Save changes" />
+      )}
       {open === "refund" && (
         <RefundForm
           action={props.refundAction}

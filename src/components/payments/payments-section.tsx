@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { PaymentMethod } from "@/generated/prisma/client";
-import { formatDate } from "@/lib/dates";
+import { formatDate, toISODate } from "@/lib/dates";
 import { METHOD_LABELS } from "@/lib/payment-methods";
 import { formatUSD, type Decimal } from "@/lib/money";
 import { refundable } from "@/modules/accounting/paid";
 import { PAID_BY_OWNER, PAID_BY_OWNER_LABEL, paidFromName } from "@/modules/purchases/paid-by-owner";
-import { PaymentRowActions, RecordPaymentForm, RefundRowActions, type AccountOption, type MoneyAction } from "./payment-forms";
+import { PaymentForm, PaymentRowActions, RefundRowActions, type AccountOption, type MoneyAction, type PaymentValues } from "./payment-forms";
 
 interface Voidable {
   id: string;
@@ -18,6 +18,7 @@ export interface PaymentRecord extends Voidable {
   paymentDate: Date;
   method: PaymentMethod;
   reference: string | null;
+  notes: string | null;
   /** Null: a bill payment the owner paid personally. */
   bankAccountId: string | null;
   bankAccount: { name: string } | null;
@@ -27,6 +28,8 @@ export interface PaymentRecord extends Voidable {
 /** Bound server actions for one document's payments. */
 export interface PaymentActions {
   record: MoneyAction;
+  /** Correct a payment in place; offered only on payments without refunds that are not void. */
+  edit?: (paymentId: string) => MoneyAction;
   refund: (paymentId: string) => MoneyAction;
   voidPayment: (paymentId: string) => MoneyAction;
   voidRefund: (refundId: string) => MoneyAction;
@@ -86,6 +89,11 @@ export function PaymentsSection(props: {
             ))}
             {!p.voidedAt && (
               <PaymentRowActions
+                edit={
+                  actions.edit && p.refunds.every((r) => r.voidedAt)
+                    ? { action: actions.edit(p.id), values: paymentValues(p, defaultAccountId), accountLabel: labels.paymentAccount }
+                    : undefined
+                }
                 refundAction={actions.refund(p.id)}
                 voidAction={actions.voidPayment(p.id)}
                 refundable={refundable(p).toFixed(2)}
@@ -111,16 +119,27 @@ export function PaymentsSection(props: {
         ) : (
           <div className="flex flex-col gap-2">
             <h3 className="font-medium">Record a payment</h3>
-            <RecordPaymentForm
+            <PaymentForm
               action={actions.record}
-              balance={props.balance.toFixed(2)}
-              today={today}
+              values={{ paymentDate: today, amount: props.balance.toFixed(2), method: "check", bankAccountId: defaultAccountId, reference: "", notes: "" }}
               accounts={paymentAccounts}
-              defaultAccountId={defaultAccountId}
-              labels={labels}
+              accountLabel={labels.paymentAccount}
+              submitLabel="Record payment"
             />
           </div>
         ))}
     </section>
   );
+}
+
+/** A recorded payment as edit-form values. */
+function paymentValues(p: PaymentRecord, defaultAccountId: string): PaymentValues {
+  return {
+    paymentDate: toISODate(p.paymentDate),
+    amount: p.amount.toFixed(2),
+    method: p.method,
+    bankAccountId: p.bankAccountId ?? defaultAccountId,
+    reference: p.reference ?? "",
+    notes: p.notes ?? "",
+  };
 }

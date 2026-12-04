@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { handleMoneyForm, type MoneyFormState } from "@/lib/money-action";
 import { InvoiceError } from "@/modules/sales/invoices";
 import {
+  correctCustomerPayment,
   paymentSchema,
   recordCustomerPayment,
   recordCustomerRefund,
@@ -18,6 +19,10 @@ const back = (invoiceId: string) => `/invoices/${z.uuid().parse(invoiceId)}`;
 
 export async function recordPaymentAction(invoiceId: string, _prev: MoneyFormState, formData: FormData) {
   return handleMoneyForm(paymentSchema, formData, [InvoiceError], (data, userId) => recordCustomerPayment(prisma, z.uuid().parse(invoiceId), data, userId), back(invoiceId));
+}
+
+export async function correctPaymentAction(invoiceId: string, paymentId: string, _prev: MoneyFormState, formData: FormData) {
+  return handleMoneyForm(paymentSchema, formData, [InvoiceError], (data, userId) => correctCustomerPayment(prisma, z.uuid().parse(paymentId), data, userId), back(invoiceId));
 }
 
 export async function recordRefundAction(invoiceId: string, paymentId: string, _prev: MoneyFormState, formData: FormData) {

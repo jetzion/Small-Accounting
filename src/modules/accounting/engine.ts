@@ -120,3 +120,18 @@ export async function reverse(
     },
   });
 }
+
+/** A record's ledger entries (its posting and any reversal), refused if any is in closed books. */
+export async function openEntries(tx: Tx, sourceType: JournalSourceType, sourceId: string) {
+  const entries = await tx.journalEntry.findMany({ where: { sourceType, sourceId }, include: { lines: true } });
+  for (const e of entries) await assertPeriodOpen(tx, e.date);
+  return entries;
+}
+
+/** Remove entries, reversals first (they point to the entry they reverse). Only for in-place corrections and deletes. */
+export async function removeEntries(tx: Tx, entries: { id: string; reversesId: string | null }[]): Promise<void> {
+  const ids = (list: typeof entries) => list.map((e) => e.id);
+  await tx.journalEntryLine.deleteMany({ where: { journalEntryId: { in: ids(entries) } } });
+  await tx.journalEntry.deleteMany({ where: { id: { in: ids(entries.filter((e) => e.reversesId)) } } });
+  await tx.journalEntry.deleteMany({ where: { id: { in: ids(entries.filter((e) => !e.reversesId)) } } });
+}

@@ -142,6 +142,9 @@ recorded in it yet (its opening balance is removed with it).
 
 ## Payments, refunds, and voids
 
+- **Edit payment** on an invoice payment corrects it (date, amount, method,
+  deposit account, reference, notes): the payment and its ledger entry are
+  changed in place. Not offered on a payment with refunds; void those first.
 - **Refund** a payment (money returned to a customer) or an expense
   (money returned to you) from its row. Refunds can be partial.
 - **Void** a payment, refund, or expense to cancel it. Choose the void
