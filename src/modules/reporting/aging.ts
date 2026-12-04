@@ -6,6 +6,7 @@ import { amountPaid } from "@/modules/accounting/paid";
 
 export const BUCKETS = ["current", "1-30", "31-60", "61-90", "90+"] as const;
 export type Bucket = (typeof BUCKETS)[number];
+export const BUCKET_LABELS: Record<Bucket, string> = { current: "Current", "1-30": "1-30 days", "31-60": "31-60 days", "61-90": "61-90 days", "90+": "Over 90 days" };
 
 export interface OpenItem {
   id: string;

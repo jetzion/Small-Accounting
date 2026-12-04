@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5 complete (receipts: upload, AI reading, review and approval, duplicate warnings; live in production).**
+Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5 complete (receipts: upload, AI reading, review and approval, duplicate warnings; live in production). Phase 6 skipped for now. Phase 7 in progress.**
 
 ## Phase 1: Foundation
 
@@ -109,6 +109,18 @@ extractions, duplicate receipts are identified.
   unmatched lines, reconciliation.
 - **Phase 7 Exports and email:** PDF/XLSX/CSV report exports, detailed
   income/expense reports, emailing invoices.
+
+## Phase 7: Exports and email
+
+Each report becomes one flat table (`src/modules/exports`); every format
+writes that table, so exports show the same figures as the pages.
+
+1. ✓ CSV export of the P&L, Balance Sheet, and AR and AP schedules.
+2. XLSX export (ExcelJS).
+3. PDF export.
+4. Income and expense detail reports (PRD 3.12 C and D).
+5. Emailing invoices.
+6. User documentation.
 
 ## Assumptions
 

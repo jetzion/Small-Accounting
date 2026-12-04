@@ -8,14 +8,7 @@ import { formatDate, today as todayDate, toISODate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD, sum, type Decimal } from "@/lib/money";
 import { requireSession } from "@/lib/session";
-import { balanceSheet, type BalanceGroup, type BalanceRow, type ReportRow } from "@/modules/reporting/reports";
-
-const GROUPS: Record<BalanceGroup, string> = {
-  cash: "Cash and bank",
-  other_assets: "Other assets",
-  credit_cards: "Credit cards",
-  loans_other: "Loans and other liabilities",
-};
+import { BALANCE_GROUPS, balanceSheet, type BalanceGroup, type BalanceRow, type ReportRow } from "@/modules/reporting/reports";
 
 const utc = (y: number, m: number, day: number) => new Date(Date.UTC(y, m, day));
 
@@ -61,7 +54,7 @@ function Groups({ rows, groups, asOf }: { rows: BalanceRow[]; groups: BalanceGro
     const inGroup = rows.filter((r) => r.group === g);
     if (inGroup.length === 0) return null;
     return (
-      <GroupRows key={g} label={GROUPS[g]} rows={inGroup} href={(r) => (r.bankAccountId ? `/bank-accounts/${r.bankAccountId}?to=${asOf}` : undefined)} />
+      <GroupRows key={g} label={BALANCE_GROUPS[g]} rows={inGroup} href={(r) => (r.bankAccountId ? `/bank-accounts/${r.bankAccountId}?to=${asOf}` : undefined)} />
     );
   });
 }
@@ -118,9 +111,14 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports/bala
         {quick("End of last year", utc(today.getUTCFullYear() - 1, 11, 31))}
       </p>
 
-      <div>
-        <h2 className="text-lg font-semibold">Balance Sheet (Cash Basis)</h2>
-        <p className="text-sm text-muted-foreground">As of {formatDate(asOf)}</p>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold">Balance Sheet (Cash Basis)</h2>
+          <p className="text-sm text-muted-foreground">As of {formatDate(asOf)}</p>
+        </div>
+        <a href={`/reports/balance-sheet/export?asOf=${iso}`} className="text-sm underline">
+          Download CSV
+        </a>
       </div>
 
       <table className="w-full text-sm">

@@ -141,6 +141,13 @@ export async function profitAndLoss(db: PrismaClient, from: Date | undefined, to
 /** Balance Sheet sections for assets and liabilities, from the money account behind each ledger account. */
 export type BalanceGroup = "cash" | "other_assets" | "credit_cards" | "loans_other";
 
+export const BALANCE_GROUPS: Record<BalanceGroup, string> = {
+  cash: "Cash and bank",
+  other_assets: "Other assets",
+  credit_cards: "Credit cards",
+  loans_other: "Loans and other liabilities",
+};
+
 export interface BalanceRow extends ReportRow {
   group: BalanceGroup;
   /** The money account that owns this ledger account, if any. */

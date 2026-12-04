@@ -51,9 +51,14 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports/prof
         {quick("Year to date", { period: "custom", from: `${year}-01-01`, to: toISODate(today) })}
       </p>
 
-      <div>
-        <h2 className="text-lg font-semibold">Profit &amp; Loss (cash basis)</h2>
-        <p className="text-sm text-muted-foreground">{period.label}</p>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold">Profit &amp; Loss (cash basis)</h2>
+          <p className="text-sm text-muted-foreground">{period.label}</p>
+        </div>
+        <a href={`/reports/profit-and-loss/export?${new URLSearchParams(periodQuery(period))}`} className="text-sm underline">
+          Download CSV
+        </a>
       </div>
 
       <table className="w-full text-sm">

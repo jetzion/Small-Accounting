@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/lib/dates";
 import { formatUSD } from "@/lib/money";
-import { BUCKETS, type AgingSchedule, type Bucket } from "@/modules/reporting/aging";
-
-const BUCKET_LABELS: Record<Bucket, string> = { current: "Current", "1-30": "1-30 days", "31-60": "31-60 days", "61-90": "61-90 days", "90+": "Over 90 days" };
+import { BUCKET_LABELS, BUCKETS, type AgingSchedule } from "@/modules/reporting/aging";
 
 export interface AgingLabels {
   /** e.g. "/reports/receivables" */
@@ -23,16 +21,21 @@ export function AgingReport({ schedule, labels, overdueOnly }: { schedule: Aging
   const cell = "py-2 text-right tabular-nums";
   return (
     <div className="flex max-w-5xl flex-col gap-8">
-      <dl className="flex gap-10">
-        <div>
-          <dt className="text-sm text-muted-foreground">Total open</dt>
-          <dd className="text-2xl font-semibold tabular-nums">{formatUSD(schedule.total)}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">Overdue</dt>
-          <dd className={schedule.overdue.isZero() ? "text-2xl font-semibold tabular-nums" : "text-2xl font-semibold tabular-nums text-destructive"}>{formatUSD(schedule.overdue)}</dd>
-        </div>
-      </dl>
+      <div className="flex items-end gap-10">
+        <dl className="flex gap-10">
+          <div>
+            <dt className="text-sm text-muted-foreground">Total open</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{formatUSD(schedule.total)}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Overdue</dt>
+            <dd className={schedule.overdue.isZero() ? "text-2xl font-semibold tabular-nums" : "text-2xl font-semibold tabular-nums text-destructive"}>{formatUSD(schedule.overdue)}</dd>
+          </div>
+        </dl>
+        <a href={`${labels.path}/export`} className="text-sm underline">
+          Download CSV
+        </a>
+      </div>
 
       {schedule.items.length === 0 ? (
         <p className="text-muted-foreground">{labels.none}</p>
