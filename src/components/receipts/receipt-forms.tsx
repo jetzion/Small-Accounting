@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState, type DragEvent } from "react";
 import { attachReceiptAction, extractReceiptAction, rejectReceiptAction, uploadReceiptAction, type ReceiptActionState } from "@/app/(app)/receipts/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,20 +17,49 @@ function Refusal({ error }: { error?: string }) {
   ) : null;
 }
 
-/** Upload one receipt; with expenseId it is attached to that expense. */
+/** Upload one receipt, chosen or dragged onto the form; with expenseId it is attached to that expense. */
 export function ReceiptUpload({ expenseId = null }: { expenseId?: string | null }) {
   const [state, action, pending] = useActionState(uploadReceiptAction.bind(null, expenseId), INITIAL);
+  const formRef = useRef<HTMLFormElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const [dropError, setDropError] = useState("");
+
+  const dragOver = (e: DragEvent) => {
+    e.preventDefault();
+    setOver(true);
+  };
+  // Ignore leaving into a child element, which would make the highlight flicker.
+  const dragLeave = (e: DragEvent) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+  };
+  const drop = (e: DragEvent) => {
+    e.preventDefault();
+    setOver(false);
+    if (e.dataTransfer.files.length !== 1) return setDropError("Drop one file at a time.");
+    setDropError("");
+    inputRef.current!.files = e.dataTransfer.files;
+    formRef.current!.requestSubmit();
+  };
+
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form
+      ref={formRef}
+      action={action}
+      onDragOver={dragOver}
+      onDragLeave={dragLeave}
+      onDrop={drop}
+      className={`flex flex-col gap-2 rounded-xl border-2 border-dashed p-4 transition-colors ${over ? "border-primary bg-primary/5" : "border-border"}`}
+    >
       <Label htmlFor="receipt-file">Receipt file</Label>
       <div className="flex flex-wrap items-center gap-2">
-        <Input id="receipt-file" name="file" type="file" accept={ACCEPT} required className="max-w-sm" />
+        <Input ref={inputRef} id="receipt-file" name="file" type="file" accept={ACCEPT} required className="max-w-sm" />
         <Button type="submit" disabled={pending}>
           {pending ? "Uploading..." : "Upload"}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">PDF, JPG, PNG or HEIC, up to 4 MB.</p>
-      <Refusal error={state.error} />
+      <p className="text-xs text-muted-foreground">Or drag a receipt here. PDF, JPG, PNG or HEIC, up to 4 MB.</p>
+      <Refusal error={dropError || state.error} />
     </form>
   );
 }
