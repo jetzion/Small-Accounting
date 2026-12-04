@@ -153,7 +153,9 @@ Customers, vendors, categories, ledger and bank accounts are archived or
 deactivated, never deleted once referenced. Exception: a bank account
 created by mistake and never used is deleted with its ledger account and
 opening entries (`ACCOUNTING-RULES.md`, rule 3). Draft invoices, bills, and
-expenses may be deleted. A receipt not attached to an expense may be
+expenses may be deleted. A posted or voided expense may be deleted by an
+administrator with its journal entries, and a posted one corrected in place
+(rule 3). A receipt not attached to an expense may be
 deleted (e.g. uploaded twice), with its AI readings and its Blob file; the
 audit log keeps a copy of the record. Posted records are voided via reversal.
 

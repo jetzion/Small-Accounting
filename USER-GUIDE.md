@@ -87,6 +87,13 @@ Use an expense for something paid on the spot.
    the form shows it. Check, then save anyway only if it is really a
    second purchase.
 4. A posted expense can be refunded (money coming back) or voided.
+5. **Edit** on a posted expense corrects it (wrong amount, date, category,
+   or account): **Save correction** changes it and its ledger entry in
+   place. Not allowed once it has refunds or its date is in closed books.
+6. Entered by mistake? An administrator can **Delete** a posted or voided
+   expense: it and its ledger entries are removed, as if never entered.
+   Its receipts stay, unattached. Not allowed with refunds or in closed
+   books.
 
 **Paid with your own money?** Choose **Paid by owner** under "Paid from".
 The expense counts as usual, and the amount is added to your owner

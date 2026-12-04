@@ -5,7 +5,7 @@ import { decimalText, isoDate, optional, optionalText } from "@/lib/form";
 import { money, type Decimal } from "@/lib/money";
 import { expenseLines } from "@/modules/accounting/document-rules";
 import { accountIdByKey } from "@/modules/accounting/chart";
-import { post, reverse, type Tx } from "@/modules/accounting/engine";
+import { assertPeriodOpen, post, reverse, type Tx } from "@/modules/accounting/engine";
 import { PAYING_KINDS } from "@/modules/banking/kinds";
 import { usableCategory } from "./categories";
 import { PAID_BY_OWNER } from "./paid-by-owner";
@@ -69,17 +69,22 @@ async function requireActive(tx: Tx, expense: { vendorId: string | null; categor
   return { expenseAccountId: category.ledgerAccountId, categoryId: category.id, paidFromAccountId: account.ledgerAccountId };
 }
 
-/** Post a locked draft: the category's expense account is debited and the paying account (or Owner Contributions) credited on the expense date. */
-async function postLocked(tx: Tx, before: Expense, userId: string): Promise<Expense> {
-  const accounts = await requireActive(tx, before);
+/** The expense's entry: the category's expense account is debited and the paying account (or Owner Contributions) credited on the expense date. */
+async function postEntry(tx: Tx, expense: Expense, userId: string) {
+  const accounts = await requireActive(tx, expense);
   await post(tx, {
-    date: before.expenseDate,
-    memo: `Expense: ${before.description}`,
+    date: expense.expenseDate,
+    memo: `Expense: ${expense.description}`,
     sourceType: "expense",
-    sourceId: before.id,
+    sourceId: expense.id,
     createdById: userId,
-    lines: expenseLines({ amount: before.amount, ...accounts }),
+    lines: expenseLines({ amount: expense.amount, ...accounts }),
   });
+}
+
+/** Post a locked draft. */
+async function postLocked(tx: Tx, before: Expense, userId: string): Promise<Expense> {
+  await postEntry(tx, before, userId);
   const after = await tx.expense.update({ where: { id: before.id }, data: { status: "posted", postedAt: new Date() } });
   await audit(tx, { userId, action: "update", recordType: "expense", recordId: before.id, before, after });
   return after;
@@ -131,6 +136,57 @@ export function voidExpense(db: PrismaClient, id: string, input: ExpenseVoidInpu
     const after = await tx.expense.update({ where: { id }, data: { status: "void", voidedAt: new Date(), voidReason: input.reason } });
     await audit(tx, { userId, action: "void", recordType: "expense", recordId: id, before, after, reason: input.reason });
     return after;
+  });
+}
+
+/** The expense's ledger entries (its posting and any reversal), refused if any is in closed books. */
+async function openEntries(tx: Tx, id: string) {
+  const entries = await tx.journalEntry.findMany({ where: { sourceType: "expense", sourceId: id }, include: { lines: true } });
+  for (const e of entries) await assertPeriodOpen(tx, e.date);
+  return entries;
+}
+
+/** Remove entries, reversals first (they point to the entry they reverse). */
+async function removeEntries(tx: Tx, entries: { id: string; reversesId: string | null }[]) {
+  const ids = (list: typeof entries) => list.map((e) => e.id);
+  await tx.journalEntryLine.deleteMany({ where: { journalEntryId: { in: ids(entries) } } });
+  await tx.journalEntry.deleteMany({ where: { id: { in: ids(entries.filter((e) => e.reversesId)) } } });
+  await tx.journalEntry.deleteMany({ where: { id: { in: ids(entries.filter((e) => !e.reversesId)) } } });
+}
+
+/**
+ * Correct a posted expense in place: the record is changed and its ledger entry replaced with one for
+ * the new values. An exception to "posted entries are never edited"; the audit log keeps the old
+ * record and entry. Refused with refunds that are not void, or when the old or new date is in closed books.
+ */
+export function correctPostedExpense(db: PrismaClient, id: string, input: ExpenseInput, userId: string): Promise<Expense> {
+  return db.$transaction(async (tx) => {
+    const before = await requireStatus(tx, id, "posted", "Only posted expenses can be corrected.");
+    if (before.refunds.some((r) => !r.voidedAt)) throw new ExpenseError("This expense has refunds; void them first.");
+    const entries = await openEntries(tx, id);
+    await removeEntries(tx, entries);
+    const after = await tx.expense.update({ where: { id }, data: toRecord(input) });
+    await postEntry(tx, after, userId);
+    await audit(tx, { userId, action: "update", recordType: "expense", recordId: id, before: { expense: before, entries }, after, reason: "Corrected" });
+    return after;
+  });
+}
+
+/**
+ * Delete a posted or voided expense entered by mistake, with its ledger entries, as if never entered.
+ * Administrators only; refused with refunds or entries in closed books. Receipts are detached and
+ * kept; the audit log keeps a copy. Drafts use deleteDraftExpense.
+ */
+export async function deletePostedExpense(db: PrismaClient, id: string, user: { id: string; role: string }): Promise<void> {
+  if (user.role !== "admin") throw new ExpenseError("Only an administrator can delete a posted expense.");
+  await db.$transaction(async (tx) => {
+    const before = await lockExpense(tx, id);
+    if (before.status === "draft") throw new ExpenseError("This is a draft; delete it as a draft.");
+    if (before.refunds.length > 0) throw new ExpenseError("This expense has refunds, so it cannot be deleted. Void it instead.");
+    const entries = await openEntries(tx, id);
+    await removeEntries(tx, entries);
+    await tx.expense.delete({ where: { id } });
+    await audit(tx, { userId: user.id, action: "delete", recordType: "expense", recordId: id, before: { expense: before, entries }, reason: "Entered by mistake" });
   });
 }
 

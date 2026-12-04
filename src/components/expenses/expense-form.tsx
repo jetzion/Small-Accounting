@@ -47,10 +47,12 @@ interface ExpenseFormProps {
   verb?: string;
   /** Shown above the buttons, e.g. a confirmation box. */
   extra?: React.ReactNode;
+  /** A posted expense: one button saves the correction in place. */
+  posted?: boolean;
 }
 
-/** New or draft expense. Saves as a draft or posts; warns first about possible duplicates. */
-export function ExpenseForm({ id, values, options, save, verb = "Save", extra }: ExpenseFormProps) {
+/** New, draft, or posted expense. Saves as a draft or posts (a posted one is corrected in place); warns first about possible duplicates. */
+export function ExpenseForm({ id, values, options, save, verb = "Save", extra, posted }: ExpenseFormProps) {
   const [state, action, pending] = useActionState(save ?? saveExpense.bind(null, id), INITIAL);
   const current = { ...values, ...state.values } as ExpenseValues;
   const field = (name: keyof ExpenseValues) => ({ name, defaultValue: current[name], errors: state.fieldErrors });
@@ -99,12 +101,20 @@ export function ExpenseForm({ id, values, options, save, verb = "Save", extra }:
       {extra && <div className="sm:col-span-2">{extra}</div>}
 
       <div className="flex items-center gap-4 sm:col-span-2">
-        <Button type="submit" name="intent" value="post" disabled={pending}>
-          {pending ? "Saving..." : `${verb} and post${anyway}`}
-        </Button>
-        <Button type="submit" name="intent" value="draft" variant="outline" disabled={pending}>
-          {`${verb === "Save" ? "Save draft" : `${verb} as draft`}${anyway}`}
-        </Button>
+        {posted ? (
+          <Button type="submit" name="intent" value="correct" disabled={pending}>
+            {pending ? "Saving..." : `Save correction${anyway}`}
+          </Button>
+        ) : (
+          <>
+            <Button type="submit" name="intent" value="post" disabled={pending}>
+              {pending ? "Saving..." : `${verb} and post${anyway}`}
+            </Button>
+            <Button type="submit" name="intent" value="draft" variant="outline" disabled={pending}>
+              {`${verb === "Save" ? "Save draft" : `${verb} as draft`}${anyway}`}
+            </Button>
+          </>
+        )}
         {(state.formError || state.fieldErrors) && (
           <p role="alert" className="text-sm text-destructive">
             {state.formError ?? "Please correct the highlighted fields."}

@@ -14,7 +14,8 @@ async function EditExpense({ params }: { params: PageProps<"/expenses/[id]/edit"
   if (!z.uuid().safeParse(id).success) notFound();
   const expense = await prisma.expense.findUnique({ where: { id } });
   if (!expense) notFound();
-  if (expense.status !== "draft") redirect(`/expenses/${id}`);
+  if (expense.status === "void") redirect(`/expenses/${id}`);
+  const posted = expense.status === "posted";
   const { options } = await expenseFormData(expense);
   const values = {
     expenseDate: toISODate(expense.expenseDate),
@@ -27,13 +28,22 @@ async function EditExpense({ params }: { params: PageProps<"/expenses/[id]/edit"
     reference: expense.reference ?? "",
     notes: expense.notes ?? "",
   };
-  return <ExpenseForm id={id} values={values} options={options} />;
+  return (
+    <>
+      <h1 className="text-2xl font-semibold">{posted ? "Correct expense" : "Edit draft expense"}</h1>
+      {posted && (
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          Saving changes this posted expense and its ledger entry in place. The audit log keeps what it was.
+        </p>
+      )}
+      <ExpenseForm id={id} values={values} options={options} posted={posted} />
+    </>
+  );
 }
 
 export default function EditExpensePage({ params }: PageProps<"/expenses/[id]/edit">) {
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Edit draft expense</h1>
       <Suspense>
         <EditExpense params={params} />
       </Suspense>

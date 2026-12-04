@@ -38,7 +38,8 @@ test("delete a receipt uploaded twice", async ({ page }) => {
   const expense = visible(page, "select#expenseId");
   await expense.selectOption({ label: "Dec 3, 2026 - Parking - $12.00" });
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(expense).not.toHaveValue("");
+  // The select changes at once; wait for the page to show the saved attachment.
+  await expect(visible(page, "main a").filter({ hasText: "Parking" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Delete receipt" }).click();
   await expect(visible(page, "main [role=alert]")).toHaveText("This receipt is attached to an expense. Detach it first.");

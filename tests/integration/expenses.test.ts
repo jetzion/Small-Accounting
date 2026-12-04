@@ -6,8 +6,10 @@ import { LedgerError } from "@/modules/accounting/engine";
 import { createBankAccount } from "@/modules/banking/accounts";
 import { categorySchema, createCategory, setCategoryActive } from "@/modules/purchases/categories";
 import {
+  correctPostedExpense,
   createExpense,
   deleteDraftExpense,
+  deletePostedExpense,
   duplicateExpense,
   ExpenseError,
   expenseSchema,
@@ -19,6 +21,8 @@ import {
   voidExpense,
 } from "@/modules/purchases/expenses";
 import { uploadReceipt } from "@/modules/receipts/receipts";
+import { vendorRefundSchema } from "@/modules/purchases/bill-payments";
+import { recordExpenseRefund } from "@/modules/purchases/expense-refunds";
 import { memoryStore } from "../memory-store";
 import { createVendor, setVendorArchived, vendorSchema } from "@/modules/purchases/vendors";
 import { balanceSheet, profitAndLoss } from "@/modules/reporting/reports";
@@ -217,5 +221,82 @@ describe("finding expenses", () => {
     expect(await names({ bankAccountId: visa.id })).toEqual(["Flight to Denver"]);
     expect(await names({ q: "ua1" })).toEqual(["Flight to Denver"]);
     expect(await names({ q: "paper", vendorId })).toEqual(["Paper"]);
+  });
+});
+
+describe("correcting a posted expense in place", () => {
+  const entriesOf = (id: string) => testDb.journalEntry.findMany({ where: { sourceType: "expense", sourceId: id }, include: { lines: true } });
+
+  it("replaces the record and its one ledger entry with the corrected values, and keeps the old ones in the audit log", async () => {
+    const posted = await createExpense(testDb, input(), true, userId);
+    const fixed = await correctPostedExpense(testDb, posted.id, input({ expenseDate: "2026-03-07", amount: "99", categoryId: travelId, bankAccountId: visa.id }), userId);
+
+    expect([fixed.status, fixed.amount.toFixed(2), fixed.categoryId]).toEqual(["posted", "99.00", travelId]);
+    expect(await expensesByCode()).toEqual({ "6300": "99.00" });
+    const entries = await entriesOf(posted.id);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].date.toISOString().slice(0, 10)).toBe("2026-03-07");
+    const bs = await balanceSheet(testDb, d("2026-03-31"));
+    expect(bs.liabilities.map((l) => `${l.name} ${l.amount.toFixed(2)}`)).toContain("Visa 99.00");
+    expect(bs.assets.find((a) => a.name === "Checking")?.amount.toFixed(2) ?? "0.00").toBe("0.00");
+    const log = await testDb.auditLog.findFirstOrThrow({ where: { recordId: posted.id, reason: "Corrected" } });
+    expect(JSON.stringify(log.before)).toContain("120.5");
+  });
+
+  it("refuses a draft, an expense with refunds, and an old or new date in closed books", async () => {
+    const draft = await createExpense(testDb, input(), false, userId);
+    await expect(correctPostedExpense(testDb, draft.id, input(), userId)).rejects.toThrow("Only posted expenses can be corrected.");
+
+    const posted = await createExpense(testDb, input(), true, userId);
+    await testDb.businessSettings.upsert({ where: { id: 1 }, create: { booksClosedThrough: d("2026-03-05") }, update: { booksClosedThrough: d("2026-03-05") } });
+    await expect(correctPostedExpense(testDb, posted.id, input({ expenseDate: "2026-03-10" }), userId)).rejects.toThrow(LedgerError);
+    await testDb.businessSettings.update({ where: { id: 1 }, data: { booksClosedThrough: d("2026-02-28") } });
+    await expect(correctPostedExpense(testDb, posted.id, input({ expenseDate: "2026-02-15" }), userId)).rejects.toThrow(LedgerError);
+    expect((await entriesOf(posted.id))[0].date.toISOString().slice(0, 10)).toBe("2026-03-05");
+
+    await testDb.businessSettings.update({ where: { id: 1 }, data: { booksClosedThrough: null } });
+    await recordExpenseRefund(testDb, posted.id, vendorRefundSchema.parse({ refundDate: "2026-03-10", amount: "10", bankAccountId: checking.id, reason: "Overcharged" }), userId);
+    await expect(correctPostedExpense(testDb, posted.id, input({ amount: "100" }), userId)).rejects.toThrow("This expense has refunds");
+  });
+});
+
+describe("deleting a posted expense", () => {
+  const admin = () => ({ id: userId, role: "admin" });
+
+  it("removes a posted expense and its entry, keeping its receipt detached and a copy in the audit log", async () => {
+    const store = memoryStore();
+    const posted = await createExpense(testDb, input(), true, userId);
+    const { receipt } = await uploadReceipt(testDb, store, { name: "paper.pdf", bytes: new TextEncoder().encode("%PDF-1.7 paper"), expenseId: posted.id }, userId);
+
+    await deletePostedExpense(testDb, posted.id, admin());
+
+    expect(await testDb.expense.count()).toBe(0);
+    expect(await testDb.journalEntry.count({ where: { sourceType: "expense" } })).toBe(0);
+    expect(await expensesByCode()).toEqual({});
+    expect((await testDb.receipt.findUniqueOrThrow({ where: { id: receipt.id } })).expenseId).toBeNull();
+    const log = await testDb.auditLog.findFirstOrThrow({ where: { action: "delete", recordType: "expense", recordId: posted.id } });
+    expect(log.reason).toBe("Entered by mistake");
+  });
+
+  it("removes a voided expense with its entry and reversal", async () => {
+    const posted = await createExpense(testDb, input(), true, userId);
+    await voidExpense(testDb, posted.id, voiding(), userId);
+    await deletePostedExpense(testDb, posted.id, admin());
+    expect(await testDb.journalEntry.count({ where: { sourceType: "expense" } })).toBe(0);
+  });
+
+  it("refuses non-administrators, drafts, refunds, and closed books", async () => {
+    const posted = await createExpense(testDb, input(), true, userId);
+    await expect(deletePostedExpense(testDb, posted.id, { id: userId, role: "user" })).rejects.toThrow("Only an administrator");
+    const draft = await createExpense(testDb, input(), false, userId);
+    await expect(deletePostedExpense(testDb, draft.id, admin())).rejects.toThrow("This is a draft");
+
+    await testDb.businessSettings.upsert({ where: { id: 1 }, create: { booksClosedThrough: d("2026-03-31") }, update: { booksClosedThrough: d("2026-03-31") } });
+    await expect(deletePostedExpense(testDb, posted.id, admin())).rejects.toThrow(LedgerError);
+    await testDb.businessSettings.update({ where: { id: 1 }, data: { booksClosedThrough: null } });
+
+    await recordExpenseRefund(testDb, posted.id, vendorRefundSchema.parse({ refundDate: "2026-03-10", amount: "10", bankAccountId: checking.id, reason: "Overcharged" }), userId);
+    await expect(deletePostedExpense(testDb, posted.id, admin())).rejects.toThrow("has refunds");
+    expect(await testDb.expense.count()).toBe(2);
   });
 });

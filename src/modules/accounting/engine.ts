@@ -48,7 +48,7 @@ export function validateLines(lines: PostingLine[]): void {
  * Refuse dates on or before the closing date. The settings row is read FOR SHARE: postings
  * do not block each other, but a close in progress makes them wait and then see its date.
  */
-async function assertPeriodOpen(tx: Tx, date: Date): Promise<void> {
+export async function assertPeriodOpen(tx: Tx, date: Date): Promise<void> {
   const [settings] = await tx.$queryRaw<{ closed: Date | null }[]>`SELECT books_closed_through AS closed FROM business_settings WHERE id = 1 FOR SHARE`;
   const closed = settings?.closed;
   if (closed && date.getTime() <= closed.getTime()) {

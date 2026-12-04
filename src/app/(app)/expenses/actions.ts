@@ -12,8 +12,10 @@ import { LedgerError } from "@/modules/accounting/engine";
 import { billVoidSchema, vendorRefundSchema } from "@/modules/purchases/bill-payments";
 import { recordExpenseRefund, voidExpenseRefund } from "@/modules/purchases/expense-refunds";
 import {
+  correctPostedExpense,
   createExpense,
   deleteDraftExpense,
+  deletePostedExpense,
   duplicateExpense,
   ExpenseError,
   expenseSchema,
@@ -34,7 +36,7 @@ export interface ExpenseFormState {
 
 /**
  * Save an expense (id null creates one) as a draft, or post it when the
- * `intent` button is "post". Possible duplicates are shown first unless the
+ * `intent` button is "post"; "correct" changes a posted expense in place. Possible duplicates are shown first unless the
  * user already confirmed this vendor, date, and amount.
  */
 export async function saveExpense(id: string | null, _prev: ExpenseFormState, formData: FormData): Promise<ExpenseFormState> {
@@ -48,10 +50,13 @@ export async function saveExpense(id: string | null, _prev: ExpenseFormState, fo
   const duplicates = await duplicateWarning(input, formData, expenseId);
   if (duplicates) return { values, duplicates };
 
-  const andPost = formData.get("intent") === "post";
+  const intent = formData.get("intent");
+  const andPost = intent === "post";
   let savedId: string;
   try {
-    savedId = expenseId ? (await updateDraftExpense(prisma, expenseId, input, andPost, user.id)).id : (await createExpense(prisma, input, andPost, user.id)).id;
+    if (!expenseId) savedId = (await createExpense(prisma, input, andPost, user.id)).id;
+    else if (intent === "correct") savedId = (await correctPostedExpense(prisma, expenseId, input, user.id)).id;
+    else savedId = (await updateDraftExpense(prisma, expenseId, input, andPost, user.id)).id;
   } catch (e) {
     if (e instanceof ExpenseError || e instanceof LedgerError) return { formError: e.message, values };
     throw e;
@@ -106,4 +111,12 @@ export async function recordExpenseRefundAction(expenseId: string, _prev: MoneyF
 export async function voidExpenseRefundAction(expenseId: string, refundId: string, _prev: MoneyFormState, formData: FormData): Promise<MoneyFormState> {
   const [id, refund] = [z.uuid().parse(expenseId), z.uuid().parse(refundId)];
   return handleMoneyForm(billVoidSchema, formData, [ExpenseError], (data, userId) => voidExpenseRefund(prisma, refund, data, userId), `/expenses/${id}`);
+}
+
+/** Delete a posted or voided expense entered by mistake (administrators only). */
+export async function deletePostedExpenseAction(id: string): Promise<ExpenseActionState> {
+  const { user } = await requireSession();
+  const refused = await attempt(() => deletePostedExpense(prisma, z.uuid().parse(id), user));
+  if (refused) return refused;
+  redirect("/expenses");
 }

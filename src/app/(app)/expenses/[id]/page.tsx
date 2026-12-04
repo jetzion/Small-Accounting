@@ -18,7 +18,7 @@ import { PAYING_KINDS } from "@/modules/banking/kinds";
 
 
 async function ExpenseDetail({ params }: { params: PageProps<"/expenses/[id]">["params"] }) {
-  await requireSession();
+  const { user } = await requireSession();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const expense = await prisma.expense.findUnique({
@@ -51,7 +51,7 @@ async function ExpenseDetail({ params }: { params: PageProps<"/expenses/[id]">["
           {expense.description}
           <StatusBadge status={expense.status} />
         </h1>
-        <ExpenseActions id={expense.id} status={expense.status} today={todayISO()} />
+        <ExpenseActions id={expense.id} status={expense.status} today={todayISO()} isAdmin={user.role === "admin"} />
       </div>
       <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
         {detail.map(([label, value]) => (
