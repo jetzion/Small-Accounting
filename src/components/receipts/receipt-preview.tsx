@@ -1,3 +1,6 @@
+/** PDFs, JPEGs and PNGs can be shown inline; HEIC cannot. */
+export const previewable = (contentType: string) => ["application/pdf", "image/jpeg", "image/png"].includes(contentType);
+
 /**
  * The receipt file shown inline: PDFs in a frame, JPEG and PNG as images. HEIC only opens as a file.
  * `small` gives a thumbnail-sized preview, with the PDF viewer's toolbar hidden.

@@ -21,6 +21,12 @@ test("attach a receipt to a transaction", async ({ page }) => {
   const link = visible(page, "main a").filter({ hasText: "deposit-slip.pdf" });
   await expect(link).toBeVisible();
 
+  await page.getByRole("button", { name: "Enlarge deposit-slip.pdf" }).click();
+  const preview = page.getByRole("dialog", { name: "deposit-slip.pdf" });
+  await expect(preview.locator("iframe")).toHaveAttribute("src", /\/receipts\/[0-9a-f-]{36}\/file$/);
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+
   await link.click();
   await page.waitForURL(/\/receipts\/[0-9a-f-]{36}$/);
   await expect(visible(page, "main a").filter({ hasText: "Dec 2, 2026 - Owner contribution - $250.00" })).toBeVisible();

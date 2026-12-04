@@ -104,7 +104,8 @@ by owner" to see them all.
 
 1. **Receipts**: upload a photo or PDF of the receipt, or attach one from
    an expense's or a transaction's page (e.g. a deposit slip or loan
-   statement). You can also drag the file onto the upload box.
+   statement). Click a receipt's small preview there to see
+   it larger. You can also drag the file onto the upload box.
 2. **Read with AI** fills in the vendor, date, amount, and a suggested
    category. If the reading fails, enter the details yourself.
 3. **Review**: correct anything that differs from the receipt, then
