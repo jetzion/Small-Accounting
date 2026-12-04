@@ -113,6 +113,21 @@ describe("Phase 2 acceptance: a bill paid in parts", () => {
   });
 });
 
+describe("paid by owner", () => {
+  it("records the expense as an owner contribution with no bank balance change; voiding reverses both", async () => {
+    const paid = await recordBillPayment(testDb, billId, payment("150", "2026-03-10", "owner"), userId);
+    expect(paid.bankAccountId).toBeNull();
+    expect(await snapshot()).toEqual({ expenses: { "6000": "100.00", "6300": "50.00" }, balance: "150.00", status: "partially_paid" });
+    const bs = await balanceSheet(testDb, d("2026-03-31"));
+    expect(bs.equity.map((e) => `${e.name} ${e.amount.toFixed(2)}`)).toEqual(["Owner Contributions 150.00"]);
+    expect(bs.assets.every((a) => a.amount.isZero()) && bs.liabilities.every((l) => l.amount.isZero())).toBe(true);
+    expect(bs.totalAssets.equals(bs.totalLiabilities.plus(bs.totalEquity))).toBe(true);
+
+    await voidBillPayment(testDb, paid.id, voiding(), userId);
+    expect(await snapshot()).toEqual({ expenses: {}, balance: "300.00", status: "open" });
+  });
+});
+
 describe("payment rules", () => {
   it("refuses more than the balance, a draft or void bill, and a loan account", async () => {
     await pay("100");

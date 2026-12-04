@@ -62,7 +62,7 @@ rule, then `post`.
 | Customer payment          | Bank                           | Business Revenue        |
 | Customer refund           | Business Revenue               | Bank                    |
 | Expense                   | Category's expense account     | Bank or Card            |
-| Expense paid by owner     | Category's expense account     | Owner Contributions     |
+| Expense or bill payment paid by owner | Category's expense account (bill: pro rata by line) | Owner Contributions |
 | Bill payment              | Each line's expense account (pro rata) | Bank or Card    |
 | Vendor refund             | Bank or Card                   | Expense account         |
 | Other income              | Bank                           | Other Income            |

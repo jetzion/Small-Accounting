@@ -66,6 +66,7 @@ Use a bill when you get an invoice from a vendor and pay it later.
    Payable.
 3. **Record payment** when you pay it, choosing the account paid from (a
    credit card works too). The expense counts on the payment date.
+   Paid with your own money? Choose **Paid by owner**, as for expenses.
 
 ## Expenses
 

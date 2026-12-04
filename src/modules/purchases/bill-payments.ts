@@ -4,10 +4,12 @@ import { audit } from "@/lib/audit";
 import { decimalText, isoDate, optionalText } from "@/lib/form";
 import { money } from "@/lib/money";
 import { billPaymentLines, billRefundLines } from "@/modules/accounting/document-rules";
+import { accountIdByKey } from "@/modules/accounting/chart";
 import { post, reverse, type Tx } from "@/modules/accounting/engine";
 import { PAYING_KINDS } from "@/modules/banking/kinds";
 import { amountPaid, refundable } from "@/modules/accounting/paid";
 import { BillError } from "./bills";
+import { PAID_BY_OWNER } from "./paid-by-owner";
 
 const amount = decimalText(2, "Enter an amount, e.g. 250 or 249.99.").refine((v) => money(v).greaterThan(0), "Amount must be more than 0.");
 
@@ -15,7 +17,8 @@ export const billPaymentSchema = z.object({
   paymentDate: isoDate,
   amount,
   method: z.enum(["cash", "check", "ach", "wire", "card", "other"], "Choose a method."),
-  bankAccountId: z.uuid("Choose the account it was paid from."),
+  // "owner" (paid by the owner personally) is stored as no account.
+  bankAccountId: z.union([z.literal(PAID_BY_OWNER).transform(() => null), z.uuid("Choose the account it was paid from.")]),
   reference: optionalText(100),
   notes: optionalText(1000),
 });
@@ -69,7 +72,10 @@ const label = (bill: LockedBill) => (bill.billNumber ? `bill ${bill.billNumber}`
 const originalEntry = (tx: Tx, sourceType: "vendor_payment" | "vendor_refund", sourceId: string) =>
   tx.journalEntry.findFirstOrThrow({ where: { sourceType, sourceId, reversesId: null } });
 
-/** Pay (part of) an open bill; the expense is recognized now, split across the bill's lines. */
+/**
+ * Pay (part of) an open bill; the expense is recognized now, split across the bill's lines.
+ * Paid by the owner (no bank account): Owner Contributions is credited instead of a money account.
+ */
 export async function recordBillPayment(db: PrismaClient, billId: string, input: BillPaymentInput, userId: string): Promise<VendorPayment> {
   return db.$transaction(async (tx) => {
     const bill = await lockBill(tx, billId);
@@ -78,7 +84,9 @@ export async function recordBillPayment(db: PrismaClient, billId: string, input:
     const paidBefore = amountPaid(bill);
     const balance = bill.total.minus(paidBefore);
     if (value.greaterThan(balance)) throw new BillError(`The payment is more than the balance of ${balance.toFixed(2)}.`);
-    const paidFrom = await payingAccount(tx, input.bankAccountId);
+    const paidFromAccountId = input.bankAccountId
+      ? (await payingAccount(tx, input.bankAccountId)).ledgerAccountId
+      : await accountIdByKey(tx, "owner_contributions");
 
     const payment = await tx.vendorPayment.create({ data: { ...input, amount: value, billId } });
     await post(tx, {
@@ -87,7 +95,7 @@ export async function recordBillPayment(db: PrismaClient, billId: string, input:
       sourceType: "vendor_payment",
       sourceId: payment.id,
       createdById: userId,
-      lines: billPaymentLines({ amount: value, paidBefore, paidFromAccountId: paidFrom.ledgerAccountId, items: itemAccounts(bill) }),
+      lines: billPaymentLines({ amount: value, paidBefore, paidFromAccountId, items: itemAccounts(bill) }),
     });
     await audit(tx, { userId, action: "create", recordType: "vendor_payment", recordId: payment.id, after: payment });
     return payment;

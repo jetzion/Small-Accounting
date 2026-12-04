@@ -4,6 +4,7 @@ import { formatDate } from "@/lib/dates";
 import { METHOD_LABELS } from "@/lib/payment-methods";
 import { formatUSD, type Decimal } from "@/lib/money";
 import { refundable } from "@/modules/accounting/paid";
+import { PAID_BY_OWNER, PAID_BY_OWNER_LABEL, paidFromName } from "@/modules/purchases/paid-by-owner";
 import { PaymentRowActions, RecordPaymentForm, RefundRowActions, type AccountOption, type MoneyAction } from "./payment-forms";
 
 interface Voidable {
@@ -11,17 +12,17 @@ interface Voidable {
   amount: Decimal;
   voidedAt: Date | null;
   voidReason: string | null;
-  bankAccount: { name: string };
 }
 
 export interface PaymentRecord extends Voidable {
   paymentDate: Date;
   method: PaymentMethod;
   reference: string | null;
-  bankAccountId: string;
-  refunds: (Voidable & { refundDate: Date; reason: string })[];
+  /** Null: a bill payment the owner paid personally. */
+  bankAccountId: string | null;
+  bankAccount: { name: string } | null;
+  refunds: (Voidable & { refundDate: Date; reason: string; bankAccount: { name: string } })[];
 }
-
 
 /** Bound server actions for one document's payments. */
 export interface PaymentActions {
@@ -34,7 +35,8 @@ export interface PaymentActions {
 /**
  * Payment history with refunds and row actions, plus the record-payment form
  * when `canPay`. `direction` is "in" for invoices (money received) and "out"
- * for bills (money paid).
+ * for bills (money paid). `ownerCanPay` adds "Paid by owner" to the payment
+ * form's accounts (bills only); refunds still go to a money account.
  */
 export function PaymentsSection(props: {
   direction: "in" | "out";
@@ -46,8 +48,10 @@ export function PaymentsSection(props: {
   accounts: AccountOption[];
   defaultAccountId: string;
   today: string;
+  ownerCanPay?: boolean;
 }) {
   const { payments, actions, accounts, today, defaultAccountId } = props;
+  const paymentAccounts = props.ownerCanPay ? [...accounts, { id: PAID_BY_OWNER, name: PAID_BY_OWNER_LABEL }] : accounts;
   const incoming = props.direction === "in";
   const labels = { paymentAccount: incoming ? "Deposit to" : "Paid from", refundAccount: incoming ? "Paid from" : "Deposited to" };
   const struck = (voided: Date | null) => (voided ? "flex justify-between text-sm text-muted-foreground line-through" : "flex justify-between text-sm");
@@ -63,7 +67,7 @@ export function PaymentsSection(props: {
             <div className={struck(p.voidedAt)}>
               <span>
                 {formatDate(p.paymentDate)} - {METHOD_LABELS[p.method]}
-                {p.reference && ` ${p.reference}`} - {incoming ? "to" : "from"} {p.bankAccount.name}
+                {p.reference && ` ${p.reference}`} - {incoming ? "to" : "from"} {paidFromName(p.bankAccount)}
               </span>
               <span className="tabular-nums">{formatUSD(p.amount)}</span>
             </div>
@@ -88,7 +92,7 @@ export function PaymentsSection(props: {
                 canRefund={refundable(p).greaterThan(0) && accounts.length > 0}
                 today={today}
                 accounts={accounts}
-                defaultAccountId={p.bankAccountId}
+                defaultAccountId={p.bankAccountId ?? defaultAccountId}
                 refundAccountLabel={labels.refundAccount}
               />
             )}
@@ -96,7 +100,7 @@ export function PaymentsSection(props: {
         ))}
       </ul>
       {props.canPay &&
-        (accounts.length === 0 ? (
+        (paymentAccounts.length === 0 ? (
           <p className="text-sm">
             To record a payment, first{" "}
             <Link href="/bank-accounts/new" className="underline">
@@ -111,7 +115,7 @@ export function PaymentsSection(props: {
               action={actions.record}
               balance={props.balance.toFixed(2)}
               today={today}
-              accounts={accounts}
+              accounts={paymentAccounts}
               defaultAccountId={defaultAccountId}
               labels={labels}
             />

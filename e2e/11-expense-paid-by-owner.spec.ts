@@ -30,3 +30,34 @@ test("expense paid by owner adds to Owner Contributions", async ({ page }) => {
 
   expect(await ownerContributions(page)).toBeCloseTo(before + 64.1, 2);
 });
+
+/** A bill payment the owner made personally: no bank account, recorded as an owner contribution. */
+test("bill paid by owner adds to Owner Contributions", async ({ page }) => {
+  const before = await ownerContributions(page);
+
+  await openForm(page, "/vendors/new");
+  await page.getByLabel("Name", { exact: true }).fill("Tool Shed");
+  await page.getByRole("button", { name: "Save vendor" }).click();
+  await page.waitForURL(/\/vendors$/);
+
+  await openForm(page, "/bills/new");
+  await page.getByLabel("Vendor", { exact: true }).selectOption({ label: "Tool Shed" });
+  await page.getByLabel("Bill date").fill("2026-12-01");
+  await page.getByLabel("Due date").fill("2026-12-31");
+  await page.getByLabel("Item 1 description").fill("Saw blades");
+  await page.getByLabel("Item 1 category").selectOption({ label: "Supplies" });
+  await page.getByLabel("Item 1 amount").fill("80");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.waitForURL(/\/bills\/[0-9a-f-]{36}$/);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Mark as open" }).click();
+  await expect(page.getByRole("heading", { name: "Record a payment" })).toBeVisible();
+
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Paid from").filter({ visible: true }).selectOption({ label: "Paid by owner" });
+  await page.getByRole("button", { name: "Record payment" }).filter({ visible: true }).click();
+  await expect(page.getByText("Check - from Paid by owner").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Paid", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+
+  expect(await ownerContributions(page)).toBeCloseTo(before + 80, 2);
+});

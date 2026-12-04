@@ -116,6 +116,7 @@ async function BillDetail({ params }: { params: PageProps<"/bills/[id]">["params
           accounts={accounts}
           defaultAccountId={defaultAccountId}
           today={todayISO()}
+          ownerCanPay
         />
       )}
 
