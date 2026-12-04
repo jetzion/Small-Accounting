@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { BankAccount, ManualTransactionType } from "@/generated/prisma/client";
+import type { BankAccount } from "@/generated/prisma/client";
+import type { EnteredTransactionType } from "@/modules/banking/labels";
 import { seedChartOfAccounts } from "@/modules/accounting/chart";
 import { createBankAccount } from "@/modules/banking/accounts";
 import { recordManualTransaction, voidManualTransaction } from "@/modules/banking/transactions";
@@ -27,7 +28,7 @@ let loan: BankAccount;
 
 const d = (iso: string) => new Date(iso);
 
-async function txn(type: ManualTransactionType, date: string, amount: string, accounts: { from?: BankAccount; to?: BankAccount }, interest?: string) {
+async function txn(type: EnteredTransactionType, date: string, amount: string, accounts: { from?: BankAccount; to?: BankAccount }, interest?: string) {
   return recordManualTransaction(testDb, {
     type,
     txnDate: d(date),

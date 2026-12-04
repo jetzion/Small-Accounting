@@ -1,10 +1,10 @@
 import { z } from "zod";
-import type { AccountType, BankAccount, BankAccountKind, PrismaClient } from "@/generated/prisma/client";
+import type { AccountType, BankAccount, BankAccountKind, ManualTransaction, PrismaClient } from "@/generated/prisma/client";
 import { accountIdByKey } from "@/modules/accounting/chart";
 import { post, type PostingLine, type Tx } from "@/modules/accounting/engine";
 import { audit } from "@/lib/audit";
 import { isoDate, optionalText } from "@/lib/form";
-import { money, type Decimal } from "@/lib/money";
+import { formatUSD, money, type Decimal } from "@/lib/money";
 
 export interface NewBankAccount {
   name: string;
@@ -121,5 +121,44 @@ export async function setBankAccountActive(db: PrismaClient, id: string, isActiv
     const after = await tx.bankAccount.update({ where: { id }, data: { isActive } });
     await audit(tx, { userId, action: "update", recordType: "bank_account", recordId: id, before, after });
     return after;
+  });
+}
+
+/** Correct opening balance form: the right figure, signed as on the new account form. */
+export const openingBalanceSchema = z.object({
+  openingBalance: z.string().trim().regex(/^-?\d{1,13}(\.\d{1,2})?$/, "Enter an amount, e.g. 1500 or -25.50.").transform(money),
+});
+
+/**
+ * Correct a bank account's opening balance. The difference is posted on the opening date against
+ * Opening Balance Equity, as an opening balance correction transaction, and the account keeps the
+ * corrected figure. Refused when the opening date is in closed books.
+ */
+export async function correctOpeningBalance(db: PrismaClient, id: string, openingBalance: Decimal, userId: string): Promise<ManualTransaction> {
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM bank_accounts WHERE id = ${id}::uuid FOR UPDATE`;
+    const before = await tx.bankAccount.findUniqueOrThrow({ where: { id } });
+    const { type } = await tx.ledgerAccount.findUniqueOrThrow({ where: { id: before.ledgerAccountId } });
+    const difference = openingBalance.minus(before.openingBalance);
+    if (difference.isZero()) throw new BankAccountError("That is already the opening balance.");
+
+    const lines = openingLines(before.ledgerAccountId, await accountIdByKey(tx, "opening_balance_equity"), type, difference);
+    const debitsAccount = lines[0].accountId === before.ledgerAccountId;
+    const memo = `Opening balance of ${before.name} corrected from ${formatUSD(before.openingBalance)} to ${formatUSD(openingBalance)}`;
+    const record = await tx.manualTransaction.create({
+      data: {
+        type: "opening_balance_correction",
+        txnDate: before.openingBalanceDate,
+        amount: difference.abs(),
+        toBankAccountId: debitsAccount ? id : null,
+        fromBankAccountId: debitsAccount ? null : id,
+        memo,
+      },
+    });
+    await post(tx, { date: before.openingBalanceDate, memo, sourceType: "manual_transaction", sourceId: record.id, createdById: userId, lines });
+    const after = await tx.bankAccount.update({ where: { id }, data: { openingBalance } });
+    await audit(tx, { userId, action: "create", recordType: "manual_transaction", recordId: record.id, after: record });
+    await audit(tx, { userId, action: "update", recordType: "bank_account", recordId: id, before, after, reason: memo });
+    return record;
   });
 }

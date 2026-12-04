@@ -106,7 +106,7 @@ accounts; `credit_card` and `loan` map to `LIABILITY`.
 
 | Table                 | Key columns |
 | --------------------- | ----------- |
-| `manual_transactions` | type (`transfer`, `card_payment`, `loan_received`, `loan_payment`, `owner_contribution`, `owner_distribution`, `other_income`), txn_date, amount, interest_amount (loan_payment only), from_bank_account_id (null), to_bank_account_id (null), memo, voided_at. |
+| `manual_transactions` | type (`transfer`, `card_payment`, `loan_received`, `loan_payment`, `owner_contribution`, `owner_distribution`, `other_income`, `opening_balance_correction`: posted from a bank account's edit page, never voided), txn_date, amount, interest_amount (loan_payment only), from_bank_account_id (null), to_bank_account_id (null), memo, voided_at. |
 
 ### Receipts (Phase 5)
 

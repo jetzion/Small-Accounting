@@ -7,7 +7,16 @@ import { prisma } from "@/lib/db";
 import { submittedValues } from "@/lib/form";
 import { requireSession } from "@/lib/session";
 import { LedgerError } from "@/modules/accounting/engine";
-import { BankAccountError, bankAccountDetailsSchema, bankAccountSchema, createBankAccount, setBankAccountActive, updateBankAccount } from "@/modules/banking/accounts";
+import {
+  BankAccountError,
+  bankAccountDetailsSchema,
+  bankAccountSchema,
+  correctOpeningBalance,
+  createBankAccount,
+  openingBalanceSchema,
+  setBankAccountActive,
+  updateBankAccount,
+} from "@/modules/banking/accounts";
 
 export interface SaveBankAccountState {
   fieldErrors?: FieldErrors;
@@ -53,6 +62,22 @@ export async function setBankAccountActiveAction(id: string, isActive: boolean):
     await setBankAccountActive(prisma, accountId, isActive, user.id);
   } catch (e) {
     if (e instanceof BankAccountError) return { error: e.message };
+    throw e;
+  }
+  redirect(`/bank-accounts/${accountId}`);
+}
+
+/** Correct the account's opening balance, then show the account. */
+export async function correctOpeningBalanceAction(id: string, _prev: SaveBankAccountState, formData: FormData): Promise<SaveBankAccountState> {
+  const { user } = await requireSession();
+  const accountId = z.uuid().parse(id);
+  const values = submittedValues(formData);
+  const parsed = openingBalanceSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  try {
+    await correctOpeningBalance(prisma, accountId, parsed.data.openingBalance, user.id);
+  } catch (e) {
+    if (e instanceof BankAccountError || e instanceof LedgerError) return { formError: e.message, values };
     throw e;
   }
   redirect(`/bank-accounts/${accountId}`);

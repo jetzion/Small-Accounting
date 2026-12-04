@@ -6,11 +6,11 @@ import { saveManualTransaction } from "@/app/(app)/transactions/actions";
 import { Field, SelectField } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import type { MoneyFormState } from "@/lib/money-action";
-import { TRANSACTION_LABELS } from "@/modules/banking/labels";
+import { ENTERED_TRANSACTION_LABELS, type EnteredTransactionType } from "@/modules/banking/labels";
 
 export type Side = "asset" | "credit_card" | "loan";
 export type AccountChoice = { value: string; label: string; side: Side };
-type TxnType = keyof typeof TRANSACTION_LABELS;
+type TxnType = EnteredTransactionType;
 
 /** The accounts each type uses, with their labels. The server checks the same rules. */
 const FIELDS: Record<TxnType, { from?: [Side, string]; to?: [Side, string]; interest?: boolean }> = {
@@ -66,7 +66,7 @@ export function TransactionForm(props: { accounts: AccountChoice[]; defaultAccou
           onChange={(e) => setType(e.target.value as TxnType)}
           className="h-8 max-w-xs rounded-lg border border-input bg-transparent px-2.5 text-sm"
         >
-          {Object.entries(TRANSACTION_LABELS).map(([v, label]) => (
+          {Object.entries(ENTERED_TRANSACTION_LABELS).map(([v, label]) => (
             <option key={v} value={v}>
               {label}
             </option>

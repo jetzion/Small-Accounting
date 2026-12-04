@@ -1,7 +1,7 @@
-import type { BankAccountKind, ManualTransactionType } from "@/generated/prisma/client";
+import type { BankAccountKind } from "@/generated/prisma/client";
 import type { Decimal } from "@/lib/money";
 import { LedgerError, type PostingLine } from "./engine";
-import { TRANSACTION_LABELS } from "@/modules/banking/labels";
+import { TRANSACTION_LABELS, type EnteredTransactionType } from "@/modules/banking/labels";
 
 /** A money account as seen by posting rules. */
 export interface RuleAccount {
@@ -10,7 +10,7 @@ export interface RuleAccount {
 }
 
 export interface ManualTransactionInput {
-  type: ManualTransactionType;
+  type: EnteredTransactionType;
   amount: Decimal;
   interestAmount: Decimal;
   from?: RuleAccount;
@@ -28,7 +28,7 @@ export interface ManualSystemAccounts {
 type Side = "asset" | "credit_card" | "loan" | "none";
 
 /** Which kind of account each type takes as its source (from) and destination (to). */
-const SIDES: Record<ManualTransactionType, { from: Side; to: Side }> = {
+const SIDES: Record<EnteredTransactionType, { from: Side; to: Side }> = {
   transfer: { from: "asset", to: "asset" },
   card_payment: { from: "asset", to: "credit_card" },
   loan_received: { from: "loan", to: "asset" },

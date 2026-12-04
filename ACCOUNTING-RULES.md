@@ -69,9 +69,16 @@ rule, then `post`.
 | Owner distribution        | Owner Distributions            | Bank                    |
 | Opening balance, asset    | Bank                           | Opening Balance Equity  |
 | Opening balance, liability| Opening Balance Equity         | Card or Loan            |
+| Opening balance correction| As an opening balance, for the difference, dated on the opening date |  |
 | Void / correction         | Mirror of the original entry   |                         |
 
 Invoices, bills, and their line items: no entry.
+
+A wrong opening balance is corrected from the account's edit page: the
+difference is posted as an `opening_balance_correction` manual transaction
+on the opening date, and the account keeps the corrected figure. It cannot be
+voided (that would leave the stored figure wrong); correct it again instead.
+Refused when the opening date is in closed books.
 
 Expense-account lines from expenses, bill payments, and vendor refunds also
 record the expense category (`category_id`), so reports can show expenses by

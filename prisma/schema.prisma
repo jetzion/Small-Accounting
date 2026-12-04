@@ -119,6 +119,8 @@ enum ManualTransactionType {
   owner_contribution
   owner_distribution
   other_income
+  /// Posted by correcting a bank account's opening balance; not entered on the transaction form.
+  opening_balance_correction
 }
 
 /// Cash movements that are not invoices, bills, or expenses.

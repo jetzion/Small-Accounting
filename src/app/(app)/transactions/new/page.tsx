@@ -3,7 +3,7 @@ import { TransactionForm, type AccountChoice } from "@/components/banking/transa
 import { todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
-import { TRANSACTION_LABELS } from "@/modules/banking/labels";
+import { ENTERED_TRANSACTION_LABELS, type EnteredTransactionType } from "@/modules/banking/labels";
 import { getSettings } from "@/modules/settings/settings";
 
 const sideOf = (kind: string): AccountChoice["side"] => (kind === "credit_card" || kind === "loan" ? kind : "asset");
@@ -15,7 +15,7 @@ async function NewTransaction({ searchParams }: { searchParams: PageProps<"/tran
     prisma.bankAccount.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
     getSettings(prisma),
   ]);
-  const defaultType = typeof type === "string" && type in TRANSACTION_LABELS ? (type as keyof typeof TRANSACTION_LABELS) : "transfer";
+  const defaultType = typeof type === "string" && type in ENTERED_TRANSACTION_LABELS ? (type as EnteredTransactionType) : "transfer";
   return (
     <TransactionForm
       accounts={accounts.map((a) => ({ value: a.id, label: a.name, side: sideOf(a.kind) }))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ManualTransactionType } from "@/generated/prisma/client";
+import type { EnteredTransactionType } from "@/modules/banking/labels";
 import { manualTransactionLines, type RuleAccount } from "@/modules/accounting/rules";
 import type { PostingLine } from "@/modules/accounting/engine";
 import { money } from "@/lib/money";
@@ -15,7 +15,7 @@ const system = {
   interestExpense: "interest",
 };
 
-function lines(type: ManualTransactionType, from?: RuleAccount, to?: RuleAccount, amount = "100", interest = "0") {
+function lines(type: EnteredTransactionType, from?: RuleAccount, to?: RuleAccount, amount = "100", interest = "0") {
   return manualTransactionLines({ type, amount: money(amount), interestAmount: money(interest), from, to }, system);
 }
 

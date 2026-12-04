@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { updateBankAccountAction, type SaveBankAccountState } from "@/app/(app)/bank-accounts/actions";
+import { correctOpeningBalanceAction, updateBankAccountAction, type SaveBankAccountState } from "@/app/(app)/bank-accounts/actions";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 
@@ -25,6 +25,34 @@ export function BankAccountDetailsForm({ id, values }: { id: string; values: { n
         {state.fieldErrors && (
           <p role="alert" className="text-sm text-destructive">
             Please correct the highlighted fields.
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** The corrected opening balance; the difference is posted on the opening date. */
+export function OpeningBalanceForm({ id, current, owed }: { id: string; current: string; owed: boolean }) {
+  const [state, action, pending] = useActionState(correctOpeningBalanceAction.bind(null, id), INITIAL);
+  return (
+    <form action={action} className="flex max-w-2xl flex-col gap-4">
+      <div className="max-w-xs">
+        <Field
+          name="openingBalance"
+          defaultValue={state.values?.openingBalance ?? current}
+          errors={state.fieldErrors}
+          label={owed ? "Correct opening balance (owed)" : "Correct opening balance"}
+          required
+        />
+      </div>
+      <div className="flex items-center gap-4">
+        <Button type="submit" variant="outline" disabled={pending}>
+          {pending ? "Correcting..." : "Correct opening balance"}
+        </Button>
+        {state.formError && (
+          <p role="alert" className="text-sm text-destructive">
+            {state.formError}
           </p>
         )}
       </div>

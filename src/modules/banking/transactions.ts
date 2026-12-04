@@ -6,10 +6,10 @@ import { manualTransactionLines, type ManualSystemAccounts } from "@/modules/acc
 import { audit } from "@/lib/audit";
 import { decimalText, isoDate, optional, optionalText } from "@/lib/form";
 import { Decimal, money } from "@/lib/money";
-import { TRANSACTION_LABELS } from "./labels";
+import { TRANSACTION_LABELS, type EnteredTransactionType } from "./labels";
 
 export interface NewManualTransaction {
-  type: ManualTransactionType;
+  type: EnteredTransactionType;
   /** Cash date, as UTC midnight. */
   txnDate: Date;
   amount: Decimal;
@@ -122,6 +122,9 @@ export async function voidManualTransaction(
     await tx.$queryRaw`SELECT id FROM manual_transactions WHERE id = ${id}::uuid FOR UPDATE`;
     const record = await tx.manualTransaction.findUniqueOrThrow({ where: { id } });
     if (record.voidedAt) throw new LedgerError("This transaction is already void.");
+    if (record.type === "opening_balance_correction") {
+      throw new LedgerError("An opening balance correction cannot be voided; correct the opening balance again on its bank account.");
+    }
     const entry = await tx.journalEntry.findFirstOrThrow({
       where: { sourceType: "manual_transaction", sourceId: id, reversesId: null },
     });

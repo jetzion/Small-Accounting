@@ -10,8 +10,11 @@ export const KIND_LABELS: Record<BankAccountKind, string> = {
   other: "Other",
 };
 
-/** Display names for manual transaction types. */
-export const TRANSACTION_LABELS: Record<ManualTransactionType, string> = {
+/** Types entered on the transaction form; an opening balance correction comes from its bank account. */
+export type EnteredTransactionType = Exclude<ManualTransactionType, "opening_balance_correction">;
+
+/** Display names for the types entered on the transaction form. */
+export const ENTERED_TRANSACTION_LABELS: Record<EnteredTransactionType, string> = {
   transfer: "Transfer between accounts",
   card_payment: "Credit card payment",
   loan_received: "Loan received",
@@ -19,4 +22,10 @@ export const TRANSACTION_LABELS: Record<ManualTransactionType, string> = {
   owner_contribution: "Owner contribution",
   owner_distribution: "Owner draw",
   other_income: "Other income",
+};
+
+/** Display names for every manual transaction type. */
+export const TRANSACTION_LABELS: Record<ManualTransactionType, string> = {
+  ...ENTERED_TRANSACTION_LABELS,
+  opening_balance_correction: "Opening balance correction",
 };

@@ -47,6 +47,14 @@ async function TransactionDetail({ params }: { params: PageProps<"/transactions/
       </dl>
       {t.voidedAt ? (
         <p className="text-sm text-destructive">Voided: {t.voidReason}</p>
+      ) : t.type === "opening_balance_correction" ? (
+        <p className="text-sm text-muted-foreground">
+          To change it, correct the opening balance again on{" "}
+          <Link href={`/bank-accounts/${t.toBankAccountId ?? t.fromBankAccountId}/edit`} className="underline">
+            its bank account
+          </Link>
+          .
+        </p>
       ) : (
         <details className="rounded-lg border p-4">
           <summary className="cursor-pointer font-medium">Void this transaction</summary>
