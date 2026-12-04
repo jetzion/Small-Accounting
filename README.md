@@ -4,7 +4,10 @@ Cash-basis accounting web app for one small business: customers, invoices,
 bills, expenses, bank accounts, and financial reports on a balanced
 double-entry ledger.
 
-Status: Phase 1 (foundation) complete. See `IMPLEMENTATION-PLAN.md`.
+Status: Phases 1 to 5 and most of Phase 7 (report exports, expense and
+income reports, invoice email) are live; Phase 6 is deferred. See
+`IMPLEMENTATION-PLAN.md`. Invoice email needs a one-time Gmail setup
+(`DEPLOYMENT.md`, "Invoice email").
 
 ## Requirements
 

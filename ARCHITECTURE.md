@@ -8,7 +8,7 @@ Technical architecture for the Small Business Accounting System. See
 One Next.js App Router application deployed on Vercel. No separate API
 service. Server Components read data; Server Actions perform mutations.
 Route Handlers are used only where a non-HTML response is needed
-(invoice PDF download, later file uploads and exports).
+(invoice PDF, receipt files, report exports).
 
 ```text
 Browser
@@ -18,6 +18,7 @@ Browser
             -> Prisma Client        PostgreSQL on Neon
        -> lib/file-store   Vercel Blob, private (Phase 5)
        -> lib/openrouter   OpenRouter, structured JSON replies (Phase 5)
+       -> lib/mailer       Gmail SMTP with OAuth, invoice email (Phase 7)
 ```
 
 ## Layers
@@ -28,7 +29,7 @@ Browser
 | Application  | `src/modules/<domain>/`     | Workflows: validate input, run a DB transaction.  |
 | Domain       | `src/modules/accounting/`   | Posting rules, balance checks, report math.       |
 | Data         | `src/lib/db.ts` + Prisma    | Single Prisma Client instance.                    |
-| Integration  | `src/lib/*`                 | PDF, Blob storage, OpenRouter, CSV parsing.       |
+| Integration  | `src/lib/*`                 | PDF, Blob storage, OpenRouter, CSV, email.       |
 
 Rules:
 
@@ -56,11 +57,13 @@ src/
   app/
     (auth)/login/
     (app)/                 authenticated layout: sidebar + top bar
-      dashboard/ customers/ invoices/ vendors/ bills/ expenses/
-      accounts/ transactions/ categories/ reports/ settings/
+      page.tsx             dashboard
+      customers/ invoices/ vendors/ bills/ expenses/ receipts/ categories/
+      bank-accounts/ transactions/ open-items/ reports/ settings/
+      invoices/[id]/pdf/   invoice PDF download (route handler)
+      reports/*/export/    report downloads: CSV, Excel, PDF (route handlers)
     api/
       auth/[...all]/       Better Auth handler
-      invoices/[id]/pdf/   invoice PDF download
   components/
     ui/                    shadcn/ui
     layout/ forms/ payments/ import/ and one folder per screen group
@@ -71,10 +74,11 @@ src/
     banking/               bank accounts, manual transactions
     golive/                import of open invoices and bills at go-live
     receipts/              receipt files, AI reading, vendor matching, category suggestion
-    reporting/             P&L, Balance Sheet, trial balance
+    reporting/             P&L, Balance Sheet, trial balance, aging, dashboard, expense and income lines
+    exports/               report tables and their CSV, XLSX, and PDF writers
     settings/
   lib/
-    db.ts auth.ts money.ts audit.ts form.ts import-table.ts file-store.ts openrouter.ts
+    db.ts auth.ts money.ts audit.ts form.ts import-table.ts file-store.ts openrouter.ts mailer.ts
 prisma/
   schema.prisma
   migrations/
@@ -103,6 +107,10 @@ checked against current docs (Context7) before use.
 | CSV / XLSX     | `papaparse`, `read-excel-file` (category import) |
 | Files          | Vercel Blob, private (Phase 5)                  |
 | Receipt AI     | OpenRouter vision model, JSON output (Phase 5)  |
+| Report exports | CSV written directly, ExcelJS (XLSX), `@react-pdf/renderer` (PDF) (Phase 7) |
+| Email          | Nodemailer over Gmail SMTP, OAuth refresh token (Phase 7) |
+| Tests          | Vitest (unit, integration), Playwright (E2E)    |
+| Package mgr    | pnpm                                            |
 
 Receipt reading (Phase 5): the file goes to the model once; the reply must
 follow a JSON schema (only providers that honour it are used) and is
@@ -111,8 +119,6 @@ category comes from the vendor's history (most used category of posted
 expenses and open bills); only without history is a second, text-only
 call made, restricted to the ids of usable categories. Every attempt is
 stored with the provider's raw reply.
-| Tests          | Vitest (unit, integration), Playwright (E2E)    |
-| Package mgr    | pnpm                                            |
 
 ## Authentication
 
@@ -143,7 +149,8 @@ Reviewed in step 4.7 (2026-12-03):
 - No `NEXT_PUBLIC_` variables; secrets stay on the server.
 - `pnpm audit --prod`: no known vulnerabilities.
 
-Open: password reset needs an email sender (Phase 7). Until then the
+Open: password reset by email is not built. An email sender now exists
+(Gmail, used for invoices), but until reset by email is added the
 administrator's password is reset by the procedure in `DEPLOYMENT.md`.
 MFA is deferred.
 
@@ -170,3 +177,7 @@ See `.env.example`.
 | `BLOB_READ_WRITE_TOKEN`| 5     | Vercel Blob access (local dev); on Vercel, the store connection supplies `BLOB_STORE_ID` |
 | `OPENROUTER_API_KEY`   | 5     | Receipt extraction               |
 | `OPENROUTER_MODEL`     | 5     | Vision model id; default `anthropic/claude-haiku-5.5` (reads images and PDFs, structured outputs) |
+| `GMAIL_USER`           | 7     | Sending Gmail or Workspace address for invoice email |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` | 7 | Google OAuth client (`DEPLOYMENT.md`, "Invoice email") |
+| `GMAIL_REFRESH_TOKEN`  | 7     | Long-lived OAuth token for sending |
+| `EMAIL_DISABLED`       | 7     | Any value turns sending off (set by the browser tests) |

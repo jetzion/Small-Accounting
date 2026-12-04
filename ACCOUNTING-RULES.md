@@ -158,6 +158,14 @@ All reports sum `journal_entry_lines` joined to `accounts` by type.
 - **AR / AP schedules**: from invoices and bills (subledger), not the
   ledger. Aging buckets: current, 1-30, 31-60, 61-90, 90+ days past due.
 - **Dashboard**: calls the same functions.
+- **Expense and income reports**: every expense-account (or income-account)
+  line in the period, grouped by category, vendor, month, or account paid
+  from (expenses) or by customer, month, invoice, or payment method
+  (income), beside the same period a year earlier. Refunds and voids keep
+  the original record's vendor, customer, and method. Built from the same
+  lines as the P&L, so their totals equal its total expenses and income.
+- **Exports**: each report is turned into one table that the page, CSV,
+  Excel, and PDF all show, so downloads carry the page's figures.
 
 ## Required tests
 

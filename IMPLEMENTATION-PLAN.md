@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5 complete (receipts: upload, AI reading, review and approval, duplicate warnings; live in production). Phase 6 skipped for now. Phase 7 in progress.**
+Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5 complete (receipts: upload, AI reading, review and approval, duplicate warnings; live in production). Phase 6 skipped for now. Phase 7: steps 1 to 5 complete (report exports, expense and income reports, invoice email through Gmail) and live in production since 2026-12-03; step 6, user documentation, is next.**
 
 ## Phase 1: Foundation
 
