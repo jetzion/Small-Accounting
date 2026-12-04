@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ExpenseActions } from "@/components/expenses/expense-actions";
 import { ExpenseRefunds } from "@/components/expenses/expense-refunds";
 import { ReceiptUpload } from "@/components/receipts/receipt-forms";
+import { ReceiptPreview } from "@/components/receipts/receipt-preview";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDate, todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -73,10 +74,11 @@ async function ExpenseDetail({ params }: { params: PageProps<"/expenses/[id]">["
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Receipts</h2>
         {expense.receipts.length > 0 && (
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="flex flex-wrap gap-4 text-sm">
             {expense.receipts.map((r) => (
-              <li key={r.id}>
-                <Link href={`/receipts/${r.id}`} className="hover:underline">
+              <li key={r.id} className="flex max-w-44 flex-col gap-1">
+                <ReceiptPreview id={r.id} contentType={r.contentType} fileName={r.fileName} small />
+                <Link href={`/receipts/${r.id}`} className="truncate hover:underline">
                   {r.fileName}
                 </Link>
               </li>

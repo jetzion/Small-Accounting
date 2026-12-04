@@ -49,6 +49,7 @@ test("receipts: upload, preview, attach, duplicate warning, private file", async
   await visible(page, "a").filter({ hasText: "Toner (Dec 2, 2026, $45.00)" }).click();
   await page.waitForURL(expenseUrl);
   await expect(visible(page, "a").filter({ hasText: "toner.pdf" })).toHaveCount(1);
+  await expect(visible(page, "iframe[title='toner.pdf']")).toHaveAttribute("src", `${new URL(receiptUrl).pathname}/file#toolbar=0&navpanes=0&view=FitH`);
 
   await page.waitForLoadState("networkidle");
   await visible(page, "input[type=file]").setInputFiles(pdf);
