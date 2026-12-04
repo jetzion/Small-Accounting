@@ -100,6 +100,9 @@ The expense counts as usual, and the amount is added to your owner
 contributions; no bank balance changes. Filter the Expenses list by "Paid
 by owner" to see them all.
 
+**Sorting the list:** click the Date, Vendor, Category, Paid from, or
+Status heading to sort by it; click again to reverse. Filters are kept.
+
 ## Receipts
 
 1. **Receipts**: upload a photo or PDF of the receipt, or attach one from

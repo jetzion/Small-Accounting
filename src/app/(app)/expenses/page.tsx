@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -10,6 +11,7 @@ import { prisma } from "@/lib/db";
 import { formatUSD, sum } from "@/lib/money";
 import { requireSession } from "@/lib/session";
 import { PAID_BY_OWNER, paidFromName } from "@/modules/purchases/paid-by-owner";
+import { categoryLabel, DEFAULT_SORT, SORT_KEYS, sortExpenses, type ExpenseSort, type SortKey } from "@/modules/purchases/expense-sort";
 import { listExpenses, type ExpenseFilter } from "@/modules/purchases/expenses";
 import { expenseFormData } from "./form-data";
 
@@ -24,13 +26,44 @@ function readFilter(params: Params): ExpenseFilter {
   return { from: date("from"), to: date("to"), vendorId: id("vendor"), categoryId: id("category"), bankAccountId, q: text("q") || undefined };
 }
 
+/** The sort from the query string; anything else means newest first. */
+function readSort(params: Params): ExpenseSort {
+  const key = SORT_KEYS.find((k) => k === params.sort);
+  if (!key) return DEFAULT_SORT;
+  return { key, dir: params.dir === "asc" ? "asc" : "desc" };
+}
+
+/**
+ * A column header that sorts by its column, keeping the filters. Clicking the
+ * sorted column flips its direction; another column starts A to Z (dates newest first).
+ */
+function SortHeader({ label, column, sort, params, className = "" }: { label: string; column: SortKey; sort: ExpenseSort; params: Params; className?: string }) {
+  const active = sort.key === column;
+  const dir = active ? (sort.dir === "asc" ? "desc" : "asc") : column === "date" ? "desc" : "asc";
+  const query = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => typeof e[1] === "string"));
+  query.set("sort", column);
+  query.set("dir", dir);
+  const Arrow = sort.dir === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <th className={`py-2 font-medium ${className}`} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
+      <Link href={`/expenses?${query}`} className={active ? "inline-flex items-center gap-1 text-foreground" : "inline-flex items-center gap-1 hover:text-foreground"}>
+        {label}
+        {active && <Arrow className="size-3.5" aria-hidden />}
+      </Link>
+    </th>
+  );
+}
+
 const selectClass = "h-8 rounded-lg border border-input bg-card px-2.5 text-sm";
 
 async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">["searchParams"] }) {
   await requireSession();
   const params = await searchParams;
   const filter = readFilter(params);
-  const [expenses, { options }] = await Promise.all([listExpenses(prisma, filter), expenseFormData()]);
+  const sort = readSort(params);
+  const [listed, { options }] = await Promise.all([listExpenses(prisma, filter), expenseFormData()]);
+  const expenses = sortExpenses(listed, sort);
+  const header = (label: string, column: SortKey) => <SortHeader label={label} column={column} sort={sort} params={params} />;
   const total = sum(expenses.filter((e) => e.status === "posted").map((e) => e.amount));
   const iso = (d?: Date) => d?.toISOString().slice(0, 10) ?? "";
   const select = (name: string, label: string, value: string | undefined, choices: { value: string; label: string }[]) => (
@@ -50,6 +83,12 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
   return (
     <>
       <form className="flex max-w-5xl flex-wrap items-end gap-3">
+        {sort !== DEFAULT_SORT && (
+          <>
+            <input type="hidden" name="sort" value={sort.key} />
+            <input type="hidden" name="dir" value={sort.dir} />
+          </>
+        )}
         <div className="flex flex-col gap-1">
           <Label htmlFor="f-from">From</Label>
           <Input id="f-from" name="from" type="date" defaultValue={iso(filter.from)} />
@@ -79,13 +118,13 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
         <table className="w-full max-w-5xl text-sm">
           <thead className="border-b text-left text-muted-foreground">
             <tr>
-              <th className="py-2 font-medium">Date</th>
+              {header("Date", "date")}
               <th className="py-2 font-medium">Description</th>
-              <th className="py-2 font-medium">Vendor</th>
-              <th className="py-2 font-medium">Category</th>
-              <th className="py-2 font-medium">Paid from</th>
+              {header("Vendor", "vendor")}
+              {header("Category", "category")}
+              {header("Paid from", "account")}
               <th className="py-2 text-right font-medium">Amount</th>
-              <th className="py-2 pl-4 font-medium">Status</th>
+              <SortHeader label="Status" column="status" sort={sort} params={params} className="pl-4" />
             </tr>
           </thead>
           <tbody>
@@ -98,7 +137,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
                   </Link>
                 </td>
                 <td className="py-2">{e.vendor?.name}</td>
-                <td className="py-2">{e.category.parent ? `${e.category.parent.name} > ${e.category.name}` : e.category.name}</td>
+                <td className="py-2">{categoryLabel(e.category)}</td>
                 <td className="py-2">{paidFromName(e.bankAccount)}</td>
                 <td className={e.status === "void" ? "py-2 text-right tabular-nums line-through" : "py-2 text-right tabular-nums"}>{formatUSD(e.amount)}</td>
                 <td className="py-2 pl-4">
