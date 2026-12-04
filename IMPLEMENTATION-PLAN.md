@@ -4,7 +4,7 @@ Phases from `PRD.md` section 13. Each phase is built in small steps, each
 verified before the next. A phase ends with the completion report in PRD
 section 15.3 and waits for approval.
 
-Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5 complete (receipts: upload, AI reading, review and approval, duplicate warnings; live in production). Phase 6 skipped for now. Phase 7: steps 1 to 5 complete (report exports, expense and income reports, invoice email through Gmail) and live in production since 2026-12-03; step 6, user documentation, is next.**
+Status: **Phase 4 complete (4.7: security review, backup and restore test, Vercel deploy, `DEPLOYMENT.md`). Phase 5 complete (receipts: upload, AI reading, review and approval, duplicate warnings; live in production). Phase 6 skipped for now. Phase 7 complete: report exports, expense and income reports, and invoice email through Gmail (live in production since 2026-12-03), and the user guide (`USER-GUIDE.md`).**
 
 ## Phase 1: Foundation
 
@@ -128,7 +128,7 @@ writes that table, so exports show the same figures as the pages.
 5. ✓ Emailing invoices: Gmail signed in with OAuth (Nodemailer); the PDF
    attached, replies to the business email, each send in the audit log and
    on the invoice page. See `DEPLOYMENT.md` for setup.
-6. User documentation.
+6. ✓ User documentation: `USER-GUIDE.md`, linked from `README.md`.
 
 ## Assumptions
 

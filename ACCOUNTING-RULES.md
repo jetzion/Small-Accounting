@@ -9,7 +9,11 @@ USD only, calendar fiscal year. See `PRD.md` section 1.2 and 4.
    subledger documents and never post.
 2. Every journal entry balances: sum of debits = sum of credits.
 3. Posted entries are never edited or deleted. Corrections are reversal
-   entries that point to the original.
+   entries that point to the original. One exception: an administrator may
+   delete a bank account created by mistake if it was never used (only its
+   opening balance and corrections are in the ledger, no draft expenses,
+   not the default deposit account, opening date not in closed books). Its
+   opening entries and ledger account go with it; the audit log keeps a copy.
 4. Each bank, cash, credit card, and loan account has its own ledger
    account. "Bank" below means the ledger account of the selected bank
    account; "Card" means a credit card's ledger account.
@@ -58,6 +62,7 @@ rule, then `post`.
 | Customer payment          | Bank                           | Business Revenue        |
 | Customer refund           | Business Revenue               | Bank                    |
 | Expense                   | Category's expense account     | Bank or Card            |
+| Expense paid by owner     | Category's expense account     | Owner Contributions     |
 | Bill payment              | Each line's expense account (pro rata) | Bank or Card    |
 | Vendor refund             | Bank or Card                   | Expense account         |
 | Other income              | Bank                           | Other Income            |

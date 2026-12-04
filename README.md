@@ -4,8 +4,8 @@ Cash-basis accounting web app for one small business: customers, invoices,
 bills, expenses, bank accounts, and financial reports on a balanced
 double-entry ledger.
 
-Status: Phases 1 to 5 and most of Phase 7 (report exports, expense and
-income reports, invoice email) are live; Phase 6 is deferred. See
+Status: Phases 1 to 5 and 7 (report exports, expense and income reports,
+invoice email, user guide) are complete; Phase 6 is deferred. See
 `IMPLEMENTATION-PLAN.md`. Invoice email needs a one-time Gmail setup
 (`DEPLOYMENT.md`, "Invoice email").
 
@@ -44,6 +44,7 @@ that, sign-up is closed.
 
 | File | Contents |
 | ---- | -------- |
+| `USER-GUIDE.md` | How to use the app |
 | `PRD.md` | Product requirements |
 | `ARCHITECTURE.md` | Technical architecture and environment variables |
 | `DATABASE.md` | Tables, relationships, constraints |

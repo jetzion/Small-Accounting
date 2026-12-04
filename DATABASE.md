@@ -99,7 +99,7 @@ accounts; `credit_card` and `loan` map to `LIABILITY`.
 | `vendor_bills`      | vendor_id, bill_number (the vendor's, optional), bill_date, due_date, description, total (> 0), prior_paid (default 0, <= total), status (`draft`, `open`, `void`), opened_at (set iff not draft), voided_at, void_reason (set iff void), notes. Unique (vendor_id, bill_number). |
 | `vendor_bill_items` | bill_id, position, description, category_id, amount (> 0: payments are split pro rata by it). |
 | `vendor_payments`   | bill_id, payment_date, amount (> 0), method, bank_account_id (checking, savings, cash, credit card, or other; not a loan), reference, notes, voided_at, void_reason. |
-| `expenses`          | expense_date, vendor_id (null), description (not blank), category_id, amount (> 0), method, bank_account_id (not a loan), reference, notes, status (`draft`, `posted`, `void`), posted_at (set iff not draft), voided_at and void_reason (set iff void). Posting and voiding lock the row. |
+| `expenses`          | expense_date, vendor_id (null), description (not blank), category_id, amount (> 0), method, bank_account_id (not a loan; null when paid by the owner personally, posted against Owner Contributions), reference, notes, status (`draft`, `posted`, `void`), posted_at (set iff not draft), voided_at and void_reason (set iff void). Posting and voiding lock the row. |
 | `vendor_refunds`    | vendor_payment_id (null) or expense_id (null), exactly one set; refund_date, amount (> 0), bank_account_id, reason, voided_at, void_reason. |
 
 ### Other cash movements
@@ -150,7 +150,9 @@ Prisma does not model these, so they are added to migration SQL by hand:
 ## Deletion policy
 
 Customers, vendors, categories, ledger and bank accounts are archived or
-deactivated, never deleted once referenced. Draft invoices, bills, and
+deactivated, never deleted once referenced. Exception: a bank account
+created by mistake and never used is deleted with its ledger account and
+opening entries (`ACCOUNTING-RULES.md`, rule 3). Draft invoices, bills, and
 expenses may be deleted. Posted records are voided via reversal.
 
 ## Post-MVP tables
