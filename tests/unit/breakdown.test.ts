@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { money } from "@/lib/money";
-import { breakdown, percentChange, shiftYears } from "@/modules/reporting/breakdown";
+import { breakdown, percentChange, readView, shiftYears } from "@/modules/reporting/breakdown";
 
 const line = (date: string, amount: string, category = "Fuel", vendor = "Shell", paidFrom = "Checking") => ({ date: new Date(date), amount: money(amount), category, vendor, paidFrom });
 const shown = (b: ReturnType<typeof breakdown>) => b.groups.map((g) => `${g.name}: ${g.amount} vs ${g.prior}`);
@@ -10,7 +10,7 @@ describe("breakdown", () => {
   const prior = [line("2025-01-10", "80"), line("2025-02-14", "40", "Meals", "No vendor")];
 
   it("totals each category beside last year, largest first, keeping groups found only last year", () => {
-    const b = breakdown(current, prior, "category");
+    const b = breakdown(current, prior, (l) => l.category);
     expect(shown(b)).toEqual(["Tools: 330 vs 0", "Fuel: 100 vs 80", "Meals: 0 vs 40"]);
     expect([`${b.total}`, `${b.priorTotal}`]).toEqual(["430", "120"]);
   });
@@ -20,12 +20,12 @@ describe("breakdown", () => {
   });
 
   it("groups by vendor and by the account paid from", () => {
-    expect(shown(breakdown(current, [], "vendor"))).toEqual(["Home Depot: 330 vs 0", "Shell: 100 vs 0"]);
-    expect(shown(breakdown(current, [], "account"))).toEqual(["Visa: 280 vs 0", "Checking: 150 vs 0"]);
+    expect(shown(breakdown(current, [], (l) => l.vendor))).toEqual(["Home Depot: 330 vs 0", "Shell: 100 vs 0"]);
+    expect(shown(breakdown(current, [], (l) => l.paidFrom))).toEqual(["Visa: 280 vs 0", "Checking: 150 vs 0"]);
   });
 
   it("leaves out a group whose lines cancel in both periods", () => {
-    expect(shown(breakdown([line("2026-01-01", "10"), line("2026-01-02", "-10")], [], "category"))).toEqual([]);
+    expect(shown(breakdown([line("2026-01-01", "10"), line("2026-01-02", "-10")], [], (l) => l.category))).toEqual([]);
   });
 });
 
@@ -38,5 +38,12 @@ describe("shiftYears and percentChange", () => {
     expect(percentChange(money("5"), money("0"))).toBeNull();
     expect(`${percentChange(money("150"), money("100"))}`).toBe("50");
     expect(`${percentChange(money("-50"), money("-100"))}`).toBe("50");
+  });
+});
+
+describe("readView", () => {
+  const groupings = { customer: {}, month: {} };
+  it("takes a known grouping or every line, else the first grouping", () => {
+    expect(["month", "lines", undefined, "nope", "toString"].map((by) => readView(groupings, by))).toEqual(["month", "lines", "customer", "customer", "customer"]);
   });
 });

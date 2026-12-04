@@ -79,6 +79,7 @@ changes to).
 | Customer payments and refunds: revenue, balance, limits, voids, concurrent overpayment, closed period | `customer-payments.test.ts` |
 | Invoice PDF: data and rendered text | `invoice-pdf.test.ts` |
 | Go-live import of open invoices and bills: file reading (CSV/XLSX dates), row checks, amount already paid with no entries, later payments post, numbering moved past imported numbers, all or nothing, concurrent double import | `import-table.test.ts`, `open-items-import.test.ts`, `open-items.test.ts` |
+| Expense and income reports: each line's vendor, category and account paid from, or customer, invoice and payment method (refunds and voids keep the original's); totals equal the P&L's; groups beside last year; unknown views fall back to the first grouping | `expense-lines.test.ts`, `income-lines.test.ts`, `breakdown.test.ts`, `exports.test.ts` |
 
 ## Conventions
 
@@ -99,3 +100,4 @@ changes to).
 | Opening balance correction: no-change refused; the corrected balance and its correction entry show on the account; the correction cannot be voided | `e2e/6-opening-balance.spec.ts` |
 | Report exports (PRD 3.12): Balance Sheet, P&L and payables CSVs, the P&L Excel workbook, and the Balance Sheet PDF download with the page's totals; no cookie is redirected, a forged one refused | `e2e/7-exports.spec.ts` |
 | Expense report (PRD 3.12 C): every view (category, vendor, month, paid from, every line) totals the P&L's expenses; lines link to their records; the period picker keeps the view; CSV of every line | `e2e/8-expense-report.spec.ts` |
+| Income report (PRD 3.12 D): every view (customer, month, invoice, payment method, every line) totals the P&L's income; the paid invoice shows its customer and method; lines link to their records; CSV of every line | `e2e/9-income-report.spec.ts` |

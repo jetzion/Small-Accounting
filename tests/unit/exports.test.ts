@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { money } from "@/lib/money";
 import { toCsv } from "@/modules/exports/csv";
-import { agingTable, balanceSheetTable, breakdownTable, expenseLinesTable, profitAndLossTable } from "@/modules/exports/report-tables";
+import { agingTable, balanceSheetTable, breakdownTable, expenseLinesTable, incomeLinesTable, profitAndLossTable } from "@/modules/exports/report-tables";
 import { BUCKETS } from "@/modules/reporting/aging";
 
 const lines = (csv: string) => csv.replace(/^\uFEFF/, "").split("\r\n");
@@ -108,7 +108,7 @@ describe("agingTable", () => {
 describe("breakdownTable and expenseLinesTable", () => {
   it("shows each group beside last year with the change, and a total", () => {
     const b = { groups: [{ name: "Fuel", amount: money("150"), prior: money("100") }, { name: "Meals", amount: money("0"), prior: money("40") }, { name: "Tools", amount: money("25"), prior: money("0") }], total: money("175"), priorTotal: money("140") };
-    const table = breakdownTable("Expenses", b, "category", { period: "2026", prior: "2025" });
+    const table = breakdownTable("Expenses", b, "Category", { period: "2026", prior: "2025" });
     expect(table.subtitle).toBe("2026, by category, compared with 2025");
     expect(table.columns).toEqual(["Category", "2026", "2025", "Change", "Change %"]);
     expect(table.numberColumns).toEqual([4]);
@@ -119,5 +119,12 @@ describe("breakdownTable and expenseLinesTable", () => {
     const line = { date: new Date("2026-02-01"), memo: "Expense: Buy", amount: money("60"), category: "Fuel", vendor: "Shell", paidFrom: "Checking", href: null };
     const table = expenseLinesTable([line, { ...line, amount: money("-10") }], "2026");
     expect(texts(table)).toEqual(["2026-02-01|Shell|Fuel|Checking|Expense: Buy|60", "2026-02-01|Shell|Fuel|Checking|Expense: Buy|-10", "Total|||||50"]);
+  });
+
+  it("lists every income line with its customer, invoice, method, and account, and their total", () => {
+    const line = { date: new Date("2026-02-01"), memo: "Payment", amount: money("300"), account: "Business Revenue", customer: "Acme", invoice: "INV-1", method: "ACH", href: null };
+    const table = incomeLinesTable([line, { ...line, amount: money("-100") }], "2026");
+    expect(table.columns).toEqual(["Date", "Customer", "Invoice", "Method", "Account", "Memo", "Amount"]);
+    expect(texts(table)).toEqual(["2026-02-01|Acme|INV-1|ACH|Business Revenue|Payment|300", "2026-02-01|Acme|INV-1|ACH|Business Revenue|Payment|-100", "Total||||||200"]);
   });
 });

@@ -9,11 +9,11 @@ import { StatusBadge } from "@/components/status-badge";
 import { formatDate, todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD } from "@/lib/money";
+import { METHOD_LABELS } from "@/lib/payment-methods";
 import { requireSession } from "@/lib/session";
 import { refundable } from "@/modules/accounting/paid";
 import { PAYING_KINDS } from "@/modules/banking/kinds";
 
-const METHOD_LABELS = { check: "Check", ach: "ACH", wire: "Wire", card: "Card", cash: "Cash", other: "Other" } as const;
 
 async function ExpenseDetail({ params }: { params: PageProps<"/expenses/[id]">["params"] }) {
   await requireSession();

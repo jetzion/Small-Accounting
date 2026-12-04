@@ -2,16 +2,13 @@ import { Decimal, sum } from "@/lib/money";
 
 /** Totals grouped one way, each beside the same period a year earlier. */
 
-export const GROUPINGS = { category: "Category", vendor: "Vendor", month: "Month", account: "Paid from" } as const;
-export type Grouping = keyof typeof GROUPINGS;
-
-export interface Line {
+export interface Dated {
   date: Date;
   amount: Decimal;
-  category: string;
-  vendor: string;
-  paidFrom: string;
 }
+
+/** Calendar months, or a group name read from each line. */
+export type GroupBy<L> = "month" | ((line: L) => string);
 
 export interface GroupTotal {
   name: string;
@@ -35,9 +32,9 @@ export function shiftYears(date: Date, years: number): Date {
 }
 
 /** Sortable key and label of a line's group. Prior-year lines are keyed as if a year later, so months line up. */
-function groupOf(line: Line, by: Grouping, yearsLater: number): [key: string, name: string] {
+function groupOf<L extends Dated>(line: L, by: GroupBy<L>, yearsLater: number): [key: string, name: string] {
   if (by !== "month") {
-    const name = by === "category" ? line.category : by === "vendor" ? line.vendor : line.paidFrom;
+    const name = by(line);
     return [name, name];
   }
   const d = shiftYears(line.date, yearsLater);
@@ -45,9 +42,9 @@ function groupOf(line: Line, by: Grouping, yearsLater: number): [key: string, na
 }
 
 /** Current and prior-year lines grouped by `by`: months in order, other groups largest first. Groups with nothing in either period are left out. */
-export function breakdown(current: Line[], prior: Line[], by: Grouping): Breakdown {
+export function breakdown<L extends Dated>(current: L[], prior: L[], by: GroupBy<L>): Breakdown {
   const groups = new Map<string, GroupTotal>();
-  const add = (line: Line, yearsLater: number, field: "amount" | "prior") => {
+  const add = (line: L, yearsLater: number, field: "amount" | "prior") => {
     const [key, name] = groupOf(line, by, yearsLater);
     const g = groups.get(key) ?? { name, amount: new Decimal(0), prior: new Decimal(0) };
     g[field] = g[field].plus(line.amount);
@@ -62,3 +59,8 @@ export function breakdown(current: Line[], prior: Line[], by: Grouping): Breakdo
 
 /** Change from the prior amount as a percentage, or null when there was nothing before. */
 export const percentChange = (amount: Decimal, prior: Decimal) => (prior.isZero() ? null : amount.minus(prior).div(prior.abs()).times(100));
+
+/** The view a query asks for: a grouping's name or "lines"; the first grouping when missing or unknown. */
+export function readView(groupings: object, by: string | undefined): string {
+  return by === "lines" || (by !== undefined && Object.hasOwn(groupings, by)) ? by : Object.keys(groupings)[0];
+}

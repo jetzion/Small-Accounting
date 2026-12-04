@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { PaymentMethod } from "@/generated/prisma/client";
 import { formatDate } from "@/lib/dates";
+import { METHOD_LABELS } from "@/lib/payment-methods";
 import { formatUSD, type Decimal } from "@/lib/money";
 import { refundable } from "@/modules/accounting/paid";
 import { PaymentRowActions, RecordPaymentForm, RefundRowActions, type AccountOption, type MoneyAction } from "./payment-forms";
@@ -21,7 +22,6 @@ export interface PaymentRecord extends Voidable {
   refunds: (Voidable & { refundDate: Date; reason: string })[];
 }
 
-const METHOD_LABELS: Record<PaymentMethod, string> = { check: "Check", ach: "ACH", wire: "Wire", card: "Card", cash: "Cash", other: "Other" };
 
 /** Bound server actions for one document's payments. */
 export interface PaymentActions {

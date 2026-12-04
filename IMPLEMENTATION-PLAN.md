@@ -122,7 +122,9 @@ writes that table, so exports show the same figures as the pages.
    a. ✓ Expense report: by category, vendor, month, or account paid from,
       beside the same period last year; or every line. Built from ledger
       lines, so its total is the P&L's total expenses.
-   b. Income report: by customer, month, invoice, and payment method.
+   b. ✓ Income report: by customer, month, invoice, or payment method,
+      beside the same period last year; or every line. Shares the expense
+      report's grouping and page; its total is the P&L's total income.
 5. Emailing invoices.
 6. User documentation.
 
