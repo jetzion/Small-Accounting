@@ -11,6 +11,7 @@ import {
 } from "@/app/(app)/invoices/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EmailInvoiceButton } from "./invoice-email-form";
 
 const INITIAL: InvoiceActionState = {};
 
@@ -40,6 +41,7 @@ export function InvoiceActions({ id, status }: { id: string; status: "draft" | "
         <a href={`/invoices/${id}/pdf`} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
           PDF
         </a>
+        {status === "sent" && <EmailInvoiceButton />}
         <form action={duplicateInvoiceAction.bind(null, id)}>
           <Button type="submit" variant="outline">
             Duplicate

@@ -17,6 +17,6 @@ export default defineConfig({
     url: "http://localhost:3100/api/auth/ok",
     reuseExistingServer: false,
     timeout: 300_000,
-    env: { DATABASE_URL, BETTER_AUTH_URL: "http://localhost:3100", APP_TIME_ZONE: "America/Chicago" },
+    env: { DATABASE_URL, BETTER_AUTH_URL: "http://localhost:3100", APP_TIME_ZONE: "America/Chicago", EMAIL_DISABLED: "1" },
   },
 });

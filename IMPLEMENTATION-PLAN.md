@@ -125,7 +125,9 @@ writes that table, so exports show the same figures as the pages.
    b. ✓ Income report: by customer, month, invoice, or payment method,
       beside the same period last year; or every line. Shares the expense
       report's grouping and page; its total is the P&L's total income.
-5. Emailing invoices.
+5. ✓ Emailing invoices: Gmail signed in with OAuth (Nodemailer); the PDF
+   attached, replies to the business email, each send in the audit log and
+   on the invoice page. See `DEPLOYMENT.md` for setup.
 6. User documentation.
 
 ## Assumptions

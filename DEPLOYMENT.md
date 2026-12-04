@@ -54,6 +54,54 @@ Only the main address is trusted by the sign-in check. The per-deployment
 addresses (`small-accounting-<hash>-jetzion.vercel.app`) show "Invalid
 origin"; that is expected.
 
+## Invoice email
+
+Invoices are emailed through a Google Workspace (or Gmail) account that
+signs in with OAuth. The email comes from that account and is kept in its
+Sent folder; replies go to the business email in Settings. Gmail allows
+about 2,000 recipients a day on Workspace, 500 on a personal account.
+
+One-time setup, signed in to Google as the sending account:
+
+1. Create a project at https://console.cloud.google.com/projectcreate
+   (or the project picker at the top left of the console > New project),
+   for example "Small Accounting mail", then select it in the picker. A
+   first visit asks you to accept the terms of service first. If creating
+   projects is not allowed, a Workspace admin grants the Project Creator
+   role (IAM & Admin > IAM, at the organization) or creates it for you.
+2. Google Auth Platform: https://console.cloud.google.com/auth/overview
+   (or search "Google Auth Platform"), with the new project selected.
+   **Get started** opens a wizard: app name and support email; Audience
+   **Internal** (Workspace only; access then does not expire after 7 days
+   as it does for an external app in testing); contact email; agree and
+   Create.
+3. Google Auth Platform > Clients (https://console.cloud.google.com/auth/clients)
+   > Create client: type **Web application**, authorized redirect URI
+   `https://developers.google.com/oauthplayground`. Keep the client ID and
+   secret.
+4. OAuth Playground (developers.google.com/oauthplayground): gear icon >
+   "Use your own OAuth credentials", enter the client ID and secret. In
+   step 1 enter the scope `https://mail.google.com/` and authorize as the
+   sending account. In step 2 "Exchange authorization code for tokens" and
+   copy the **refresh token**.
+5. Add the four settings, typing the values yourself:
+   - Production: `vercel env add GMAIL_USER --environment production
+     --no-sensitive`, then `vercel env add <NAME> --environment production
+     --sensitive` for `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and
+     `GMAIL_REFRESH_TOKEN`; check with
+     `vercel env ls --environment production | grep GMAIL_`; redeploy.
+   - Local: add them to `.env` (not `.env.local`, which holds only the
+     Vercel tokens) and restart the dev server.
+
+`GMAIL_USER` is the sending address. The refresh token stops working if
+the account's password changes or its access is removed under Google
+Account > Security > Your connections to third-party apps; repeat step 4
+to get a new one.
+
+Without all four settings the invoice page says email is not set up.
+`EMAIL_DISABLED=1` turns sending off; the browser tests set it so they
+never send mail.
+
 ## Run a command against production
 
 Migrations, seeding and password resets need the direct (unpooled) Neon URL.
