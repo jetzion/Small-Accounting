@@ -19,6 +19,13 @@ export interface TableRow {
   colors?: (CellColor | null)[];
 }
 
+/** A heading spanning `span` columns from index `first`. */
+export interface ColumnGroup {
+  label: string;
+  first: number;
+  span: number;
+}
+
 export interface ReportTable {
   title: string;
   /** The period or date the report covers. */
@@ -26,5 +33,13 @@ export interface ReportTable {
   columns: string[];
   /** Indexes of text columns holding numbers, such as percentages, shown right-aligned like amounts. */
   numberColumns?: number[];
+  /** A heading over adjacent columns, written as a second header row above them where the format allows. */
+  group?: ColumnGroup;
   rows: TableRow[];
 }
+
+/** Whether column `i` sits under the table's group heading. */
+export const inGroup = (table: ReportTable, i: number) => !!table.group && i >= table.group.first && i < table.group.first + table.group.span;
+
+/** One heading per column, grouped ones prefixed with the group's label, for formats with a single header row. */
+export const flatColumns = (table: ReportTable) => table.columns.map((name, i) => (inGroup(table, i) ? `${table.group!.label} ${name.toLowerCase()}` : name));

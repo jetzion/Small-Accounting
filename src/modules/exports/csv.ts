@@ -1,5 +1,5 @@
 import { Decimal } from "@/lib/money";
-import type { Cell, ReportTable } from "./table";
+import { flatColumns, type Cell, type ReportTable } from "./table";
 
 /** Characters that make a spreadsheet read a text cell as a formula. */
 const FORMULA_START = /^[=+\-@\t\r]/;
@@ -14,6 +14,6 @@ function field(cell: Cell): string {
 
 /** The table as RFC 4180 CSV with a UTF-8 byte order mark, so Excel reads accents correctly. */
 export function toCsv(table: ReportTable): string {
-  const lines = [[table.title], [table.subtitle], [], table.columns, ...table.rows.map((r) => r.cells)];
+  const lines = [[table.title], [table.subtitle], [], flatColumns(table), ...table.rows.map((r) => r.cells)];
   return "\uFEFF" + lines.map((cells) => cells.map(field).join(",")).join("\r\n") + "\r\n";
 }

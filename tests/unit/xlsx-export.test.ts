@@ -55,4 +55,23 @@ describe("toXlsx", () => {
     expect([row.getCell(1).font?.color, row.getCell(2).font?.color?.argb]).toEqual([undefined, "FFDC2626"]);
     expect([totals.getCell(2).font?.color?.argb, totals.getCell(3).font?.color?.argb, totals.getCell(3).font?.bold]).toEqual(["FFDC2626", "FF15803D", true]);
   });
+
+  it("writes a column group as a merged, centered heading over its columns, with their names beneath and both header rows frozen", async () => {
+    const sheet = await readBack(
+      await toXlsx({
+        title: "Schedule C",
+        subtitle: "2026",
+        columns: ["Category", "Company", "Owner", "Total"],
+        group: { label: "Paid by", first: 1, span: 2 },
+        rows: [{ cells: ["Utilities", money("1"), money("2"), money("3")] }],
+      }),
+    );
+    const [top, under] = [sheet.getRow(4), sheet.getRow(5)];
+    expect([1, 2, 3, 4].map((c) => top.getCell(c).value)).toEqual(["Category", "Paid by", "Paid by", "Total"]);
+    expect(top.getCell(3).isMerged).toBe(true);
+    expect(top.getCell(2).alignment).toEqual({ horizontal: "center" });
+    expect([1, 2, 3, 4].map((c) => under.getCell(c).value)).toEqual([null, "Company", "Owner", null]);
+    expect(sheet.views[0]).toMatchObject({ state: "frozen", ySplit: 5 });
+    expect(sheet.getRow(6).getCell(1).value).toBe("Utilities");
+  });
 });

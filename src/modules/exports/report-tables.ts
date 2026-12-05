@@ -124,5 +124,11 @@ export function scheduleCTable(s: ScheduleC, periodLabel: string): ReportTable {
     { cells: ["Totals", s.totalBusiness, s.totalOwner, s.totalExpenses, s.income], style: "total", colors },
     { cells: ["Net income", null, null, null, s.net], style: "total", colors: [null, null, null, null, s.net.isNegative() ? "red" : "green"] },
   ];
-  return { title: "Schedule C summary (cash basis)", subtitle: periodLabel, columns: ["Schedule C category", "Expenses paid by company", "Expenses paid by owner", "Total expenses", "Income received"], rows };
+  return {
+    title: "Schedule C summary (cash basis)",
+    subtitle: periodLabel,
+    columns: ["Schedule C category", "Company", "Owner", "Total expenses", "Income received"],
+    group: { label: "Expenses paid by", first: 1, span: 2 },
+    rows,
+  };
 }
