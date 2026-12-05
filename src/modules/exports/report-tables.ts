@@ -116,11 +116,13 @@ export function incomeLinesTable(lines: IncomeLine[], periodLabel: string): Repo
 
 /** Schedule C summary: each category by payer with its total, income received, the column totals, then net. */
 export function scheduleCTable(s: ScheduleC, periodLabel: string): ReportTable {
+  // As on the page: expenses red, income green, net income green or red by its sign.
+  const colors: TableRow["colors"] = [null, "red", "red", "red", "green"];
   const rows: TableRow[] = [
-    ...s.rows.map((r): TableRow => ({ cells: [r.category, r.business, r.owner, r.business.plus(r.owner), null] })),
-    { cells: ["Income received", null, null, null, s.income] },
-    { cells: ["Totals", s.totalBusiness, s.totalOwner, s.totalExpenses, s.income], style: "total" },
-    { cells: ["Net income", null, null, null, s.net], style: "total" },
+    ...s.rows.map((r): TableRow => ({ cells: [r.category, r.business, r.owner, r.business.plus(r.owner), null], colors })),
+    { cells: ["Income received", null, null, null, s.income], colors },
+    { cells: ["Totals", s.totalBusiness, s.totalOwner, s.totalExpenses, s.income], style: "total", colors },
+    { cells: ["Net income", null, null, null, s.net], style: "total", colors: [null, null, null, null, s.net.isNegative() ? "red" : "green"] },
   ];
   return { title: "Schedule C summary (cash basis)", subtitle: periodLabel, columns: ["Schedule C category", "Expenses paid by company", "Expenses paid by owner", "Total expenses", "Income received"], rows };
 }

@@ -1,6 +1,6 @@
 import { Document, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { Decimal, formatUSD } from "@/lib/money";
-import type { Cell, ReportTable, TableRow } from "./table";
+import { CELL_COLORS, type Cell, type ReportTable, type TableRow } from "./table";
 
 const s = StyleSheet.create({
   page: { paddingTop: 40, paddingBottom: 56, paddingHorizontal: 40, fontSize: 9, fontFamily: "Helvetica", color: "#111" },
@@ -53,7 +53,7 @@ function ReportDocument({ table, business, generated }: { table: ReportTable; bu
         {table.rows.map((row, r) => (
           <View key={r} style={[s.row, ...(row.style ? [s[row.style]] : [])]} wrap={false}>
             {shown(row, table.rows[r - 1]).map((cell, i) => (
-              <Text key={i} style={col(i)}>
+              <Text key={i} style={[col(i), ...(row.colors?.[i] ? [{ color: `#${CELL_COLORS[row.colors[i]]}` }] : [])]}>
                 {show(cell)}
               </Text>
             ))}

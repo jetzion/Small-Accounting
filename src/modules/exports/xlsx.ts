@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { Decimal } from "@/lib/money";
-import type { Cell, ReportTable } from "./table";
+import { CELL_COLORS, type Cell, type ReportTable } from "./table";
 
 const MONEY_FORMAT = "#,##0.00;[Red]-#,##0.00";
 
@@ -10,7 +10,7 @@ const value = (cell: Cell) => (cell instanceof Decimal ? cell.toNumber() : cell)
 /** Display width of a cell, for sizing its column. */
 const width = (cell: Cell) => (cell instanceof Decimal ? cell.toFixed(2).length + 4 : (cell ?? "").length);
 
-/** The table as one worksheet: title, subtitle, a frozen header row, money-formatted amounts, bold sections and totals. */
+/** The table as one worksheet: title, subtitle, a frozen header row, money-formatted amounts, bold sections and totals, and any cell colors. */
 export async function toXlsx(table: ReportTable): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet(table.title.slice(0, 31), { views: [{ state: "frozen", ySplit: 4 }] });
@@ -27,6 +27,10 @@ export async function toXlsx(table: ReportTable): Promise<Buffer> {
     });
     if (row.style === "section" || row.style === "total") added.font = { bold: true };
     if (row.style === "total") added.eachCell((c) => (c.border = { top: { style: "thin" } }));
+    row.colors?.forEach((color, i) => {
+      const c = added.getCell(i + 1);
+      if (color) c.font = { ...c.font, color: { argb: `FF${CELL_COLORS[color]}` } };
+    });
   }
 
   table.columns.forEach((name, i) => {

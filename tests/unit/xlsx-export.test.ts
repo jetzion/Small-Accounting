@@ -38,4 +38,21 @@ describe("toXlsx", () => {
     const sheet = await readBack(await toXlsx({ title: "A".repeat(40), subtitle: "", columns: ["X"], rows: [] }));
     expect(sheet.name).toBe("A".repeat(31));
   });
+
+  it("writes cell colors, keeping a total row bold", async () => {
+    const sheet = await readBack(
+      await toXlsx({
+        title: "Schedule C",
+        subtitle: "2026",
+        columns: ["Category", "Expenses", "Income"],
+        rows: [
+          { cells: ["Utilities", money("10"), null], colors: [null, "red", "green"] },
+          { cells: ["Totals", money("10"), money("20")], style: "total", colors: [null, "red", "green"] },
+        ],
+      }),
+    );
+    const [row, totals] = [sheet.getRow(5), sheet.getRow(6)];
+    expect([row.getCell(1).font?.color, row.getCell(2).font?.color?.argb]).toEqual([undefined, "FFDC2626"]);
+    expect([totals.getCell(2).font?.color?.argb, totals.getCell(3).font?.color?.argb, totals.getCell(3).font?.bold]).toEqual(["FFDC2626", "FF15803D", true]);
+  });
 });
