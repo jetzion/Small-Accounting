@@ -17,8 +17,11 @@ export interface PeriodValues {
   to: string;
 }
 
-/** GET form choosing a report period; only the fields the chosen kind uses are shown and sent, plus `keep` (other report choices). */
-export function PeriodPicker({ values, years, keep = {} }: { values: PeriodValues; years: number[]; keep?: Record<string, string> }) {
+/**
+ * GET form choosing a report period; only the fields the chosen kind uses are shown and sent, plus `keep` (other report choices).
+ * Without `years`, the year is typed in, so any year can be chosen.
+ */
+export function PeriodPicker({ values, years, keep = {} }: { values: PeriodValues; years?: number[]; keep?: Record<string, string> }) {
   const [kind, setKind] = useState(values.kind);
   const select = (name: string, label: string, value: number, options: [number, string][]) => (
     <div className="flex flex-col gap-1">
@@ -47,7 +50,15 @@ export function PeriodPicker({ values, years, keep = {} }: { values: PeriodValue
           <option value="custom">Custom range</option>
         </select>
       </div>
-      {kind !== "custom" && select("year", "Year", values.year, years.map((y) => [y, `${y}`]))}
+      {kind !== "custom" &&
+        (years ? (
+          select("year", "Year", values.year, years.map((y) => [y, `${y}`]))
+        ) : (
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="p-year">Year</Label>
+            <Input id="p-year" name="year" type="number" min={1900} max={2999} required defaultValue={values.year} className="w-24" />
+          </div>
+        ))}
       {kind === "quarter" && select("quarter", "Quarter", values.quarter, [1, 2, 3, 4].map((q) => [q, `Q${q}`]))}
       {kind === "month" && select("month", "Month", values.month, MONTHS.map((m, i) => [i + 1, m]))}
       {kind === "custom" && (

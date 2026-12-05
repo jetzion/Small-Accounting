@@ -4,6 +4,7 @@ import { BUCKET_LABELS, type AgingSchedule } from "@/modules/reporting/aging";
 import { percentChange, type Breakdown } from "@/modules/reporting/breakdown";
 import type { ExpenseLine } from "@/modules/reporting/expense-lines";
 import type { IncomeLine } from "@/modules/reporting/income-lines";
+import type { ScheduleC } from "@/modules/reporting/schedule-c";
 import { BALANCE_GROUPS, type BalanceGroup, type BalanceRow, type BalanceSheet, type ProfitAndLoss } from "@/modules/reporting/reports";
 import type { ReportTable, TableRow } from "./table";
 
@@ -111,4 +112,15 @@ export function incomeLinesTable(lines: IncomeLine[], periodLabel: string): Repo
       { cells: ["Total", null, null, null, null, null, sum(lines.map((l) => l.amount))], style: "total" },
     ],
   };
+}
+
+/** Schedule C summary: each category by payer with its total, income received, the column totals, then net. */
+export function scheduleCTable(s: ScheduleC, periodLabel: string): ReportTable {
+  const rows: TableRow[] = [
+    ...s.rows.map((r): TableRow => ({ cells: [r.category, r.business, r.owner, r.business.plus(r.owner), null] })),
+    { cells: ["Income received", null, null, null, s.income] },
+    { cells: ["Totals", s.totalBusiness, s.totalOwner, s.totalExpenses, s.income], style: "total" },
+    { cells: ["Net income", null, null, null, s.net], style: "total" },
+  ];
+  return { title: "Schedule C summary (cash basis)", subtitle: periodLabel, columns: ["Schedule C category", "Expenses paid by company", "Expenses paid by owner", "Total expenses", "Income received"], rows };
 }
