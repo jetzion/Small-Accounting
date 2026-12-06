@@ -17,7 +17,7 @@ async function VendorList({ searchParams }: { searchParams: PageProps<"/vendors"
     <>
       <div className="flex max-w-4xl items-center justify-between gap-4">
         <SearchBox path="/vendors" q={q} keep={showArchived ? { archived: "1" } : {}} placeholder="Name, contact, email, or phone" />
-        <Link href={`/vendors?${toggle}`} className="text-sm text-muted-foreground underline">
+        <Link href={`/vendors?${toggle}`} className="link text-sm">
           {showArchived ? "Hide archived" : "Show archived"}
         </Link>
       </div>
@@ -37,7 +37,7 @@ async function VendorList({ searchParams }: { searchParams: PageProps<"/vendors"
             {vendors.map((c) => (
               <tr key={c.id} className="border-b">
                 <td className="py-2">
-                  <Link href={`/vendors/${c.id}`} className="font-medium hover:underline">
+                  <Link href={`/vendors/${c.id}`} className="link">
                     {c.name}
                   </Link>
                   {c.archivedAt && <span className="ml-2 text-xs text-muted-foreground">(archived)</span>}

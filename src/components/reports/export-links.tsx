@@ -3,13 +3,13 @@ export function ExportLinks({ path, query = {} }: { path: string; query?: Record
   const href = (format: string) => `${path}?${new URLSearchParams({ ...query, format })}`;
   return (
     <p className="flex gap-4 text-sm">
-      <a href={href("csv")} className="underline">
+      <a href={href("csv")} className="link">
         Download CSV
       </a>
-      <a href={href("xlsx")} className="underline">
+      <a href={href("xlsx")} className="link">
         Download Excel
       </a>
-      <a href={href("pdf")} className="underline">
+      <a href={href("pdf")} className="link">
         Download PDF
       </a>
     </p>

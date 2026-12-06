@@ -29,7 +29,7 @@ async function EditCategory({ params }: { params: PageProps<"/categories/[id]">[
         Changing the expense account affects payments posted from now on; past entries stay where they are.
         Used on {expenses} {expenses === 1 ? "expense" : "expenses"} and {billItems} bill {billItems === 1 ? "line" : "lines"}.{" "}
         {expenses > 0 && (
-          <Link href={`/expenses?category=${id}`} className="underline">
+          <Link href={`/expenses?category=${id}`} className="link">
             See its expenses
           </Link>
         )}

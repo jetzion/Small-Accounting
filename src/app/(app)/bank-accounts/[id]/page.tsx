@@ -58,7 +58,7 @@ async function AccountDetail({ params, searchParams }: { params: Props["params"]
           Show
         </Button>
         {(from || to) && (
-          <Link href={`/bank-accounts/${id}`} className="text-sm text-muted-foreground underline">
+          <Link href={`/bank-accounts/${id}`} className="link text-sm">
             All dates
           </Link>
         )}
@@ -89,7 +89,7 @@ async function AccountDetail({ params, searchParams }: { params: Props["params"]
               <td className="py-2 whitespace-nowrap">{formatDate(r.date)}</td>
               <td className="py-2">
                 {r.href ? (
-                  <Link href={r.href} className="hover:underline">
+                  <Link href={r.href} className="link">
                     {r.memo}
                   </Link>
                 ) : (

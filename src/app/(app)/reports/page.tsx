@@ -16,7 +16,7 @@ export default function ReportsPage() {
       <ul className="flex flex-col divide-y border-y">
         {REPORTS.map((r) => (
           <li key={r.href} className="py-3">
-            <Link href={r.href} className="font-medium hover:underline">
+            <Link href={r.href} className="link">
               {r.name}
             </Link>
             <p className="text-sm text-muted-foreground">{r.about}</p>

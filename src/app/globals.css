@@ -66,6 +66,7 @@
   --accent: #e6eeea;
   --accent-foreground: #17231f;
   --destructive: #b42318;
+  --link: #1d4ed8;
   --border: #d9e2de;
   --input: #c9d5d0;
   --ring: #1d6b50;
@@ -88,6 +89,7 @@
 }
 
 .dark {
+  --link: #93c5fd;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -149,5 +151,15 @@
   }
   main :is(th, td):last-child {
     padding-right: 1rem;
+  }
+}
+
+/* Text that opens something: blue and underlined everywhere in the app. */
+@utility link {
+  color: var(--link);
+  text-decoration-line: underline;
+  text-underline-offset: 2px;
+  &:hover {
+    text-decoration-thickness: 2px;
   }
 }

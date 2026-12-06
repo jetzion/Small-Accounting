@@ -48,7 +48,7 @@ async function Transactions({ searchParams }: { searchParams: PageProps<"/transa
           Filter
         </Button>
         {(from || to || type) && (
-          <Link href="/transactions" className="text-sm text-muted-foreground underline">
+          <Link href="/transactions" className="link text-sm">
             Clear
           </Link>
         )}
@@ -72,7 +72,7 @@ async function Transactions({ searchParams }: { searchParams: PageProps<"/transa
               <tr key={t.id} className={t.voidedAt ? "border-b text-muted-foreground" : "border-b"}>
                 <td className="py-2 whitespace-nowrap">{formatDate(t.txnDate)}</td>
                 <td className="py-2">
-                  <Link href={`/transactions/${t.id}`} className="font-medium hover:underline">
+                  <Link href={`/transactions/${t.id}`} className="link">
                     {TRANSACTION_LABELS[t.type]}
                   </Link>
                   {t.voidedAt && <span className="ml-2 text-xs">(void)</span>}

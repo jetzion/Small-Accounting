@@ -12,7 +12,7 @@ async function ItemList({ searchParams }: { searchParams: PageProps<"/items">["s
   const items = await listSalesItems(prisma, { includeArchived: showArchived });
   return (
     <>
-      <Link href={showArchived ? "/items" : "/items?archived=1"} className="text-sm text-muted-foreground underline">
+      <Link href={showArchived ? "/items" : "/items?archived=1"} className="link text-sm">
         {showArchived ? "Hide archived" : "Show archived"}
       </Link>
       {items.length === 0 ? (
@@ -31,7 +31,7 @@ async function ItemList({ searchParams }: { searchParams: PageProps<"/items">["s
             {items.map((i) => (
               <tr key={i.id} className="border-b">
                 <td className="py-2">
-                  <Link href={`/items/${i.id}`} className="font-medium hover:underline">
+                  <Link href={`/items/${i.id}`} className="link">
                     {i.name}
                   </Link>
                   {i.archivedAt && <span className="ml-2 text-xs text-muted-foreground">(archived)</span>}

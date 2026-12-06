@@ -32,7 +32,7 @@ export function ReportTableView({ table, hrefs = [], empty }: { table: ReportTab
             {row.cells.map((cell, i) => (
               <td key={i} className={align(i)}>
                 {i === 0 && hrefs[r] ? (
-                  <Link href={hrefs[r]} className="hover:underline">
+                  <Link href={hrefs[r]} className="link">
                     {show(cell)}
                   </Link>
                 ) : (

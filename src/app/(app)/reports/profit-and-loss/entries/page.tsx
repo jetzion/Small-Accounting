@@ -31,7 +31,7 @@ async function Entries({ searchParams }: { searchParams: Props["searchParams"] }
   return (
     <div className="flex max-w-4xl flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <Link href={`/reports/profit-and-loss?${new URLSearchParams(periodQuery(period))}`} className="text-sm text-muted-foreground underline">
+        <Link href={`/reports/profit-and-loss?${new URLSearchParams(periodQuery(period))}`} className="link text-sm">
           Back to Profit &amp; Loss
         </Link>
         <h1 className="text-2xl font-semibold">
@@ -54,7 +54,7 @@ async function Entries({ searchParams }: { searchParams: Props["searchParams"] }
               <td className="py-2 whitespace-nowrap">{formatDate(r.date)}</td>
               <td className="py-2">
                 {r.href ? (
-                  <Link href={r.href} className="hover:underline">
+                  <Link href={r.href} className="link">
                     {r.memo}
                   </Link>
                 ) : (

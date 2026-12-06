@@ -72,7 +72,7 @@ export function ExpenseForm({ id, values, options, save, verb = "Save", extra, p
           <span className="font-medium">Paid from</span>
           <p role="alert">
             No account to pay from.{" "}
-            <Link href="/bank-accounts/new" className="underline">
+            <Link href="/bank-accounts/new" className="link">
               Add a bank account first
             </Link>
             .

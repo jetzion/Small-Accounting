@@ -24,7 +24,7 @@ async function CategoryList() {
         {categories.map((c) => (
           <tr key={c.id} className="border-b">
             <td className={c.parentId ? "py-2 pl-6" : "py-2"}>
-              <Link href={`/categories/${c.id}`} className={c.parentId ? "hover:underline" : "font-medium hover:underline"}>
+              <Link href={`/categories/${c.id}`} className={c.parentId ? "link" : "link font-medium"}>
                 {c.name}
               </Link>
               {!c.isActive && <span className="ml-2 text-xs text-muted-foreground">(inactive)</span>}

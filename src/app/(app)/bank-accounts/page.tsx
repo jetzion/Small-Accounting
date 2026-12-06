@@ -27,7 +27,7 @@ async function BankAccountList() {
         {accounts.map((a) => (
           <tr key={a.id} className="border-b">
             <td className="py-2">
-              <Link href={`/bank-accounts/${a.id}`} className="font-medium hover:underline">
+              <Link href={`/bank-accounts/${a.id}`} className="link">
                 {a.name}
               </Link>
               {!a.isActive && <span className="ml-2 text-xs text-muted-foreground">(inactive)</span>}

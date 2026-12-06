@@ -39,7 +39,7 @@ async function ExpenseDetail({ params }: { params: PageProps<"/expenses/[id]">["
     ["Amount", formatUSD(expense.amount)],
     ["Category", category],
     ["Paid from", `${paidFromName(expense.bankAccount)} (${METHOD_LABELS[expense.method]})`],
-    ["Vendor", expense.vendor ? <Link href={`/vendors/${expense.vendor.id}`} className="hover:underline">{expense.vendor.name}</Link> : "-"],
+    ["Vendor", expense.vendor ? <Link href={`/vendors/${expense.vendor.id}`} className="link">{expense.vendor.name}</Link> : "-"],
     ["Reference", expense.reference ?? "-"],
   ];
 

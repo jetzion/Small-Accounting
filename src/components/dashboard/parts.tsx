@@ -20,7 +20,7 @@ export function Panel({ title, href, linkLabel, children }: { title: string; hre
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-base font-semibold">{title}</h2>
         {href && (
-          <Link href={href} className="text-sm font-medium text-primary hover:underline">
+          <Link href={href} className="link text-sm">
             {linkLabel ?? "View all"}
           </Link>
         )}
@@ -37,7 +37,7 @@ export function AmountList({ rows, empty }: { rows: { key: string; name: React.R
     <ul className="flex flex-col divide-y text-sm">
       {rows.map((r) => (
         <li key={r.key} className="flex justify-between gap-4 py-1.5">
-          <span className="min-w-0 truncate">{r.href ? <Link href={r.href} className="hover:underline">{r.name}</Link> : r.name}</span>
+          <span className="min-w-0 truncate">{r.href ? <Link href={r.href} className="link">{r.name}</Link> : r.name}</span>
           <span className={cn("tabular-nums", r.danger && "text-destructive")}>{formatUSD(r.amount)}</span>
         </li>
       ))}

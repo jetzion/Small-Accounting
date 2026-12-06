@@ -39,7 +39,7 @@ export function TransactionForm(props: { accounts: AccountChoice[]; defaultAccou
       return (
         <p className="text-sm text-muted-foreground">
           {label}: no active {SIDE_NAMES[side]} yet.{" "}
-          <Link href="/bank-accounts/new" className="underline">
+          <Link href="/bank-accounts/new" className="link">
             Add one
           </Link>
           .

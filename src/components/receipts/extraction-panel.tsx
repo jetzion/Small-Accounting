@@ -87,7 +87,7 @@ function Suggestions({ extraction: x }: { extraction: ExtractionWithSuggestions 
         <dt className="text-muted-foreground">Matched vendor</dt>
         <dd>
           {x.vendor ? (
-            <Link href={`/vendors/${x.vendor.id}`} className="underline">
+            <Link href={`/vendors/${x.vendor.id}`} className="link">
               {x.vendor.name}
             </Link>
           ) : (

@@ -111,7 +111,7 @@ export function PaymentsSection(props: {
         (paymentAccounts.length === 0 ? (
           <p className="text-sm">
             To record a payment, first{" "}
-            <Link href="/bank-accounts/new" className="underline">
+            <Link href="/bank-accounts/new" className="link">
               add a bank account
             </Link>
             .

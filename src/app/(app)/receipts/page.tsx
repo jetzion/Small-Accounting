@@ -29,18 +29,18 @@ async function Receipts() {
           <tr key={r.id} className="border-b">
             <td className="py-2 whitespace-nowrap">{formatTimestamp(r.createdAt)}</td>
             <td className="py-2">
-              <Link href={`/receipts/${r.id}`} className="font-medium hover:underline">
+              <Link href={`/receipts/${r.id}`} className="link">
                 {r.fileName}
               </Link>
               {copies.get(r.sha256)! > 1 && <span className="ml-2 text-xs text-amber-700">Same file uploaded more than once</span>}
             </td>
             <td className="py-2">
               {r.expense ? (
-                <Link href={`/expenses/${r.expense.id}`} className="hover:underline">
+                <Link href={`/expenses/${r.expense.id}`} className="link">
                   {formatDate(r.expense.expenseDate)} - {r.expense.description} - {formatUSD(r.expense.amount)}
                 </Link>
               ) : r.manualTransaction ? (
-                <Link href={`/transactions/${r.manualTransaction.id}`} className="hover:underline">
+                <Link href={`/transactions/${r.manualTransaction.id}`} className="link">
                   {transactionLabel(r.manualTransaction)}
                 </Link>
               ) : r.rejectedAt ? (

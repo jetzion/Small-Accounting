@@ -34,7 +34,7 @@ async function InvoiceList() {
           return (
             <tr key={inv.id} className="border-b">
               <td className="py-2">
-                <Link href={`/invoices/${inv.id}`} className="font-medium hover:underline">
+                <Link href={`/invoices/${inv.id}`} className="link">
                   {inv.number ?? "Draft"}
                 </Link>
               </td>

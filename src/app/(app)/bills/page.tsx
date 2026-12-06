@@ -34,7 +34,7 @@ async function BillList() {
           return (
             <tr key={bill.id} className="border-b">
               <td className="py-2">
-                <Link href={`/bills/${bill.id}`} className="font-medium hover:underline">
+                <Link href={`/bills/${bill.id}`} className="link">
                   {bill.vendor.name}
                 </Link>
               </td>

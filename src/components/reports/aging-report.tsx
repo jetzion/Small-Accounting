@@ -58,7 +58,7 @@ export function AgingReport({ schedule, labels, overdueOnly }: { schedule: Aging
                 {schedule.parties.map((p) => (
                   <tr key={p.partyId} className="border-b">
                     <td className="py-2">
-                      <Link href={`${labels.partyHref}${p.partyId}`} className="hover:underline">
+                      <Link href={`${labels.partyHref}${p.partyId}`} className="link">
                         {p.name}
                       </Link>
                     </td>
@@ -88,7 +88,7 @@ export function AgingReport({ schedule, labels, overdueOnly }: { schedule: Aging
           <section className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between">
               <h2 className="text-lg font-semibold">Open {labels.doc.toLowerCase()}s</h2>
-              <Link href={overdueOnly ? labels.path : `${labels.path}?overdue=1`} className="text-sm text-muted-foreground underline">
+              <Link href={overdueOnly ? labels.path : `${labels.path}?overdue=1`} className="link text-sm">
                 {overdueOnly ? "Show all" : "Overdue only"}
               </Link>
             </div>
@@ -108,7 +108,7 @@ export function AgingReport({ schedule, labels, overdueOnly }: { schedule: Aging
                 {items.map((i) => (
                   <tr key={i.id} className="border-b">
                     <td className="py-2">
-                      <Link href={`${labels.docHref}${i.id}`} className="font-medium hover:underline">
+                      <Link href={`${labels.docHref}${i.id}`} className="link">
                         {i.number ?? "(no number)"}
                       </Link>
                     </td>

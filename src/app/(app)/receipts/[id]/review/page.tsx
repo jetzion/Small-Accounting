@@ -43,7 +43,7 @@ async function Review({ params }: { params: PageProps<"/receipts/[id]/review">["
     return (
       <p>
         This receipt is already attached to{" "}
-        <Link href={`/expenses/${receipt.expenseId}`} className="underline">
+        <Link href={`/expenses/${receipt.expenseId}`} className="link">
           an expense
         </Link>
         .

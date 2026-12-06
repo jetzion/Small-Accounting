@@ -19,7 +19,7 @@ function Line({ name, amount, href, indent = true }: { name: string; amount: Dec
       <td className={indent ? "py-1.5 pl-6" : "py-1.5"}>{name}</td>
       <td className="py-1.5 text-right tabular-nums">
         {href ? (
-          <Link href={href} className="hover:underline">
+          <Link href={href} className="link">
             {formatUSD(amount)}
           </Link>
         ) : (
@@ -90,7 +90,7 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports/bala
   const difference = bs.totalAssets.minus(totalLiabilitiesAndEquity);
   const yearStart = `${asOf.getUTCFullYear()}-01-01`;
   const quick = (label: string, date: Date) => (
-    <Link key={label} href={`/reports/balance-sheet?asOf=${toISODate(date)}`} className="underline">
+    <Link key={label} href={`/reports/balance-sheet?asOf=${toISODate(date)}`} className="link">
       {label}
     </Link>
   );

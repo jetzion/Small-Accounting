@@ -50,7 +50,7 @@ async function BillDetail({ params }: { params: PageProps<"/bills/[id]">["params
             {bill.billNumber ? `Bill ${bill.billNumber}` : "Bill"}
             <StatusBadge status={billStatus(bill, paid, today())} />
           </h1>
-          <Link href={`/vendors/${bill.vendorId}`} className="text-muted-foreground hover:underline">
+          <Link href={`/vendors/${bill.vendorId}`} className="link">
             {bill.vendor.name}
           </Link>
         </div>

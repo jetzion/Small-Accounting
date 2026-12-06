@@ -56,7 +56,7 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
               {invoice.number ?? "Draft invoice"}
               <StatusBadge status={invoiceStatus(invoice, paid, today())} />
             </h1>
-            <Link href={`/customers/${invoice.customerId}`} className="text-muted-foreground hover:underline">
+            <Link href={`/customers/${invoice.customerId}`} className="link">
               {invoice.customer.name}
             </Link>
           </div>

@@ -18,14 +18,14 @@ export function DuplicateNotices({ copies, similar = [] }: { copies: Copies; sim
           <ul className="list-disc pl-5">
             {copies.map((c) => (
               <li key={c.id}>
-                <Link href={`/receipts/${c.id}`} className="underline">
+                <Link href={`/receipts/${c.id}`} className="link">
                   {c.fileName}
                 </Link>{" "}
                 ({formatTimestamp(c.createdAt)}){" - "}
                 {c.expense ? (
                   <>
                     attached to{" "}
-                    <Link href={`/expenses/${c.expense.id}`} className="underline">
+                    <Link href={`/expenses/${c.expense.id}`} className="link">
                       {c.expense.description}, {formatDate(c.expense.expenseDate)}, {formatUSD(c.expense.amount)}
                     </Link>
                     {c.expense.status === "void" && " (void)"}
@@ -46,7 +46,7 @@ export function DuplicateNotices({ copies, similar = [] }: { copies: Copies; sim
           <ul className="list-disc pl-5">
             {similar.map((e) => (
               <li key={e.id}>
-                <Link href={`/expenses/${e.id}`} className="underline">
+                <Link href={`/expenses/${e.id}`} className="link">
                   {formatDate(e.expenseDate)} - {e.description}
                   {e.vendor && ` - ${e.vendor.name}`} - {formatUSD(e.amount)}
                 </Link>{" "}

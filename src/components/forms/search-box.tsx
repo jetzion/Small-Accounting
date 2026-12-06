@@ -14,7 +14,7 @@ export function SearchBox({ path, q, keep = {}, placeholder }: { path: string; q
         Search
       </Button>
       {q && (
-        <Link href={`${path}?${new URLSearchParams(keep)}`} className="text-sm text-muted-foreground underline">
+        <Link href={`${path}?${new URLSearchParams(keep)}`} className="link text-sm">
           Clear
         </Link>
       )}

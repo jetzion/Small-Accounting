@@ -15,7 +15,7 @@ export function BreakdownReportView({ path, report, views, years, empty, note }:
       <PeriodPicker values={{ kind: p.kind, year: p.year, quarter: p.quarter, month: p.month, from: toISODate(p.from), to: toISODate(p.to) }} years={years} keep={{ by: view }} />
       <nav aria-label="Group by" className="flex flex-wrap gap-4 text-sm">
         {views.map(([v, label]) => (
-          <Link key={v} href={`${path}?${new URLSearchParams({ ...periodQuery(p), by: v })}`} aria-current={v === view ? "page" : undefined} className={v === view ? "font-semibold" : "text-muted-foreground underline"}>
+          <Link key={v} href={`${path}?${new URLSearchParams({ ...periodQuery(p), by: v })}`} aria-current={v === view ? "page" : undefined} className={v === view ? "font-semibold" : "link"}>
             {label}
           </Link>
         ))}

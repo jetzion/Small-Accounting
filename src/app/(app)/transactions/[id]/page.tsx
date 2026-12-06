@@ -19,7 +19,7 @@ async function TransactionDetail({ params }: { params: PageProps<"/transactions/
   if (!t) notFound();
   const account = (a: { id: string; name: string } | null) =>
     a && (
-      <Link href={`/bank-accounts/${a.id}`} className="hover:underline">
+      <Link href={`/bank-accounts/${a.id}`} className="link">
         {a.name}
       </Link>
     );
@@ -51,7 +51,7 @@ async function TransactionDetail({ params }: { params: PageProps<"/transactions/
       ) : t.type === "opening_balance_correction" ? (
         <p className="text-sm text-muted-foreground">
           To change it, correct the opening balance again on{" "}
-          <Link href={`/bank-accounts/${t.toBankAccountId ?? t.fromBankAccountId}/edit`} className="underline">
+          <Link href={`/bank-accounts/${t.toBankAccountId ?? t.fromBankAccountId}/edit`} className="link">
             its bank account
           </Link>
           .

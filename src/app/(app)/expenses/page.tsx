@@ -107,7 +107,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
         <Button type="submit" variant="outline">
           Filter
         </Button>
-        <Link href="/expenses" className="text-sm text-muted-foreground underline">
+        <Link href="/expenses" className="link text-sm">
           Clear
         </Link>
       </form>
@@ -115,7 +115,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
       {expenses.length === 0 ? (
         <p className="text-muted-foreground">No expenses found.</p>
       ) : (
-        <table className="w-full max-w-5xl text-sm">
+        <table className="w-full max-w-5xl text-sm [&_:is(th,td)+:is(th,td)]:pl-6">
           <thead className="border-b text-left text-muted-foreground">
             <tr>
               {header("Date", "date")}
@@ -124,7 +124,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
               {header("Category", "category")}
               {header("Paid from", "account")}
               <th className="py-2 text-right font-medium">Amount</th>
-              <SortHeader label="Status" column="status" sort={sort} params={params} className="pl-4" />
+              <SortHeader label="Status" column="status" sort={sort} params={params} />
             </tr>
           </thead>
           <tbody>
@@ -132,7 +132,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
               <tr key={e.id} className="border-b">
                 <td className="py-2 whitespace-nowrap">{formatDate(e.expenseDate)}</td>
                 <td className="py-2">
-                  <Link href={`/expenses/${e.id}`} className="font-medium hover:underline">
+                  <Link href={`/expenses/${e.id}`} className="link">
                     {e.description}
                   </Link>
                 </td>
@@ -140,7 +140,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
                 <td className="py-2">{categoryLabel(e.category)}</td>
                 <td className="py-2">{paidFromName(e.bankAccount)}</td>
                 <td className={e.status === "void" ? "py-2 text-right tabular-nums line-through" : "py-2 text-right tabular-nums"}>{formatUSD(e.amount)}</td>
-                <td className="py-2 pl-4">
+                <td className="py-2">
                   <StatusBadge status={e.status} />
                 </td>
               </tr>

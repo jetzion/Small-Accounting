@@ -43,7 +43,7 @@ async function ReceiptDetail({ params }: { params: PageProps<"/receipts/[id]">["
         <h1 className="text-2xl font-semibold break-all">{receipt.fileName}</h1>
         <p className="text-sm text-muted-foreground">
           Uploaded {formatTimestamp(receipt.createdAt)} by {receipt.uploadedBy.name} - {sizeLabel(receipt.size)} -{" "}
-          <a href={`/receipts/${receipt.id}/file`} className="underline">
+          <a href={`/receipts/${receipt.id}/file`} className="link">
             Open file
           </a>
         </p>
@@ -52,7 +52,7 @@ async function ReceiptDetail({ params }: { params: PageProps<"/receipts/[id]">["
       {(attached || attachedTxn) && (
         <p className="text-sm">
           Attached to{" "}
-          <Link href={attached ? `/expenses/${attached.id}` : `/transactions/${attachedTxn!.id}`} className="font-medium underline">
+          <Link href={attached ? `/expenses/${attached.id}` : `/transactions/${attachedTxn!.id}`} className="link">
             {attached ? expenseLabel(attached) : transactionLabel(attachedTxn!)}
           </Link>
         </p>

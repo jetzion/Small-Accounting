@@ -59,14 +59,14 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
           <ul className="flex flex-col gap-1 text-sm">
             {overdue.slice(0, 5).map((i) => (
               <li key={i.id}>
-                <Link href={`/invoices/${i.id}`} className="hover:underline">
+                <Link href={`/invoices/${i.id}`} className="link">
                   {i.number} - {i.partyName}: {formatUSD(i.balance)}, {i.daysPastDue} {i.daysPastDue === 1 ? "day" : "days"} overdue
                 </Link>
               </li>
             ))}
           </ul>
           {overdue.length > 5 && (
-            <Link href="/reports/receivables?overdue=1" className="text-sm underline">
+            <Link href="/reports/receivables?overdue=1" className="link text-sm">
               See all overdue invoices
             </Link>
           )}
@@ -143,7 +143,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
             <ul className="flex flex-col divide-y text-sm">
               {invoices.map((inv) => (
                 <li key={inv.id} className="flex items-center justify-between gap-4 py-1.5">
-                  <Link href={`/invoices/${inv.id}`} className="min-w-0 truncate hover:underline">
+                  <Link href={`/invoices/${inv.id}`} className="link min-w-0 truncate">
                     {inv.number ?? "Draft"} - {inv.customer.name}
                   </Link>
                   <span className="flex items-center gap-2">

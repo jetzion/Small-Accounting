@@ -33,7 +33,7 @@ export function ReceiptLightbox({ id, contentType, fileName }: { id: string; con
         <div className="mb-3 flex items-center justify-between gap-4">
           <p className="truncate font-medium">{fileName}</p>
           <div className="flex shrink-0 gap-2">
-            <Link href={`/receipts/${id}`} className="text-sm underline">
+            <Link href={`/receipts/${id}`} className="link text-sm">
               Open receipt page
             </Link>
             <Button type="button" variant="outline" size="sm" onClick={() => dialog.current!.close()}>

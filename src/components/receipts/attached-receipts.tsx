@@ -23,7 +23,7 @@ export function AttachedReceipts({
           {receipts.map((r) => (
             <li key={r.id} className="flex max-w-44 flex-col gap-1">
               <ReceiptLightbox id={r.id} contentType={r.contentType} fileName={r.fileName} />
-              <Link href={`/receipts/${r.id}`} className="truncate hover:underline">
+              <Link href={`/receipts/${r.id}`} className="link truncate">
                 {r.fileName}
               </Link>
             </li>

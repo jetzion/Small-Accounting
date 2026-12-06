@@ -18,7 +18,7 @@ const entriesHref = (period: Period, account: string, category?: string | null) 
 
 function Amount({ value, href }: { value: Decimal; href: string }) {
   return (
-    <Link href={href} className="tabular-nums hover:underline">
+    <Link href={href} className="link tabular-nums">
       {formatUSD(value)}
     </Link>
   );
@@ -31,7 +31,7 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports/prof
   const period = readPeriod(query, today);
   const [pl, years] = await Promise.all([profitAndLoss(prisma, period.from, period.to), reportYears(today, period.year)]);
   const quick = (label: string, q: Query) => (
-    <Link key={label} href={`/reports/profit-and-loss?${new URLSearchParams(periodQuery(readPeriod(q, today)))}`} className="underline">
+    <Link key={label} href={`/reports/profit-and-loss?${new URLSearchParams(periodQuery(readPeriod(q, today)))}`} className="link">
       {label}
     </Link>
   );

@@ -22,7 +22,7 @@ export function ReceiptPreview({ id, contentType, fileName, small = false }: { i
   return (
     <p className="text-sm text-muted-foreground">
       No preview for this file type.{" "}
-      <a href={src} className="underline">
+      <a href={src} className="link">
         Open the file
       </a>
     </p>
