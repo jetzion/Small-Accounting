@@ -27,9 +27,7 @@ async function TopBarDetails() {
 function Wordmark() {
   return (
     <Link href="/" className="flex flex-col gap-1 px-3">
-      <span className="mb-3 rounded-md bg-white p-2">
-        <Image src="/ateed-tech-logo.png" alt="Ateed Tech" width={2830} height={668} priority className="h-auto w-full" />
-      </span>
+      <Image src="/ateed-tech-logo-light.png" alt="Ateed Tech" width={2830} height={668} priority className="mb-3 h-auto w-full" />
       <span className="font-heading text-lg font-semibold text-white">{APP_NAME}</span>
       <span className="h-0.5 w-8 rounded-full bg-sidebar-primary" />
     </Link>
