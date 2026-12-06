@@ -3,10 +3,13 @@
 import Decimal from "decimal.js";
 import { useActionState, useState } from "react";
 import { saveInvoice, type InvoiceFormState } from "@/app/(app)/invoices/actions";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ImportFileError, readTable, type ImportProblem } from "@/lib/import-table";
+import { invoiceLinesFromTable } from "@/modules/sales/invoice-csv";
 import { ITEM_UNITS } from "@/modules/sales/item-units";
 
 interface Item {
@@ -69,6 +72,7 @@ const INITIAL: InvoiceFormState = {};
 let nextKey = 0;
 const withKey = (item: Omit<Item, "key">): Item => ({ ...item, key: nextKey++ });
 const blankItem = () => withKey({ description: "", quantity: "1", unitPrice: "", unit: "" });
+const isBlank = (i: Item) => !i.itemId && !i.description && !i.unitPrice;
 
 export function InvoiceForm({
   id,
@@ -85,7 +89,20 @@ export function InvoiceForm({
 }) {
   const [state, action, pending] = useActionState(saveInvoice.bind(null, id), INITIAL);
   const [form, setForm] = useState({ ...values, items: values.items.length ? values.items.map(withKey) : [blankItem()] });
+  const [csvProblems, setCsvProblems] = useState<ImportProblem[]>([]);
   const errors = state.fieldErrors ?? {};
+
+  // Lines from a CSV replace the blank lines and follow the filled ones.
+  const importCsv = async (file: File) => {
+    try {
+      const { lines, problems } = invoiceLinesFromTable(await readTable(file.name, await file.arrayBuffer()), products);
+      setCsvProblems(problems);
+      if (lines.length) setForm((f) => ({ ...f, items: [...f.items.filter((i) => !isBlank(i)), ...lines.map(withKey)] }));
+    } catch (e) {
+      if (!(e instanceof ImportFileError)) throw e;
+      setCsvProblems([{ line: 0, message: e.message }]);
+    }
+  };
 
   const termsFor = (customerId: string) => customers.find((c) => c.id === customerId)?.termsDays ?? defaultTermsDays;
   const set = (field: keyof Omit<InvoiceValues, "items">, value: string) =>
@@ -224,11 +241,34 @@ export function InvoiceForm({
         </tbody>
       </table>
       {fieldError("items")}
+      {csvProblems.length > 0 && (
+        <ul className="text-sm text-destructive">
+          {csvProblems.map((p) => (
+            <li key={p.line}>{p.line ? `CSV line ${p.line}: ${p.message}` : p.message}</li>
+          ))}
+        </ul>
+      )}
 
       <div className="flex items-start justify-between gap-8">
-        <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, items: [...f.items, blankItem()] }))}>
-          Add item
-        </Button>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, items: [...f.items, blankItem()] }))}>
+            Add item
+          </Button>
+          <label className={cn(buttonVariants({ variant: "outline" }), "cursor-pointer")}>
+            Import CSV
+            <input
+              type="file"
+              accept=".csv"
+              aria-label="Import CSV"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) importCsv(file);
+              }}
+            />
+          </label>
+        </div>
         <dl className="grid w-72 grid-cols-2 gap-2 text-sm">
           <dt className="text-muted-foreground">Subtotal</dt>
           <dd className="text-right tabular-nums">{preview(subtotal) ?? "-"}</dd>
