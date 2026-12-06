@@ -34,3 +34,24 @@ test("expenses filter by year", async ({ page }) => {
   await expect(page.getByLabel("From", { exact: true })).toHaveValue("");
   await expect(page.getByLabel("To", { exact: true })).toHaveValue("");
 });
+
+/** The last filter comes back when the list is opened again; Clear forgets it. */
+test("expenses remember the last filter", async ({ page }) => {
+  await addExpense(page, "2025-03-03", "Sticky filter expense");
+  await openForm(page, "/expenses?q=Sticky+filter");
+  await expect(visible(page, "tbody tr")).toHaveCount(1);
+
+  await page.goto("/");
+  await visible(page, "a").filter({ hasText: /^Expenses$/ }).click();
+  await expect(page).toHaveURL(/\/expenses\?q=Sticky\+filter$/);
+  await expect(visible(page, "tbody tr")).toHaveCount(1);
+
+  await page.goto("/expenses");
+  await expect(page).toHaveURL(/\/expenses\?q=Sticky\+filter$/);
+
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page).toHaveURL(/\/expenses$/);
+  await expect(page.getByLabel("Search")).toHaveValue("");
+  await page.goto("/expenses");
+  await expect(page).toHaveURL(/\/expenses$/);
+});

@@ -1,8 +1,10 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { StatusBadge } from "@/components/status-badge";
+import { ClearFilter, RememberFilter } from "@/components/sticky-filter";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +13,7 @@ import { formatDate, today } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD, sum } from "@/lib/money";
 import { requireSession } from "@/lib/session";
+import { savedFilter } from "@/lib/sticky-filters";
 import { PAID_BY_OWNER, paidFromName } from "@/modules/purchases/paid-by-owner";
 import { categoryLabel, DEFAULT_SORT, SORT_KEYS, sortExpenses, type ExpenseSort, type SortKey } from "@/modules/purchases/expense-sort";
 import { listExpenses, type ExpenseFilter } from "@/modules/purchases/expenses";
@@ -61,6 +64,9 @@ const selectClass = "h-8 rounded-lg border border-input bg-card px-2.5 text-sm";
 async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">["searchParams"] }) {
   await requireSession();
   const params = await searchParams;
+  const query = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => typeof e[1] === "string")).toString();
+  const saved = query ? undefined : await savedFilter("/expenses");
+  if (saved) redirect(`/expenses${saved}`);
   const filter = readFilter(params);
   const sort = readSort(params);
   const now = today();
@@ -85,6 +91,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
 
   return (
     <>
+      <RememberFilter path="/expenses" query={query && `?${query}`} />
       <form className="flex max-w-5xl flex-wrap items-end gap-3">
         {sort !== DEFAULT_SORT && (
           <>
@@ -111,9 +118,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
         <Button type="submit" variant="outline">
           Filter
         </Button>
-        <Link href="/expenses" className="link text-sm">
-          Clear
-        </Link>
+        <ClearFilter path="/expenses" />
       </form>
 
       {expenses.length === 0 ? (
