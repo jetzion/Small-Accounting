@@ -6,13 +6,15 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatDate } from "@/lib/dates";
+import { YearSelect } from "@/components/expenses/year-select";
+import { formatDate, today } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formatUSD, sum } from "@/lib/money";
 import { requireSession } from "@/lib/session";
 import { PAID_BY_OWNER, paidFromName } from "@/modules/purchases/paid-by-owner";
 import { categoryLabel, DEFAULT_SORT, SORT_KEYS, sortExpenses, type ExpenseSort, type SortKey } from "@/modules/purchases/expense-sort";
 import { listExpenses, type ExpenseFilter } from "@/modules/purchases/expenses";
+import { reportYears } from "../reports/report-years";
 import { expenseFormData } from "./form-data";
 
 type Params = Awaited<PageProps<"/expenses">["searchParams"]>;
@@ -61,7 +63,8 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
   const params = await searchParams;
   const filter = readFilter(params);
   const sort = readSort(params);
-  const [listed, { options }] = await Promise.all([listExpenses(prisma, filter), expenseFormData()]);
+  const now = today();
+  const [listed, { options }, years] = await Promise.all([listExpenses(prisma, filter), expenseFormData(), reportYears(now, now.getUTCFullYear())]);
   const expenses = sortExpenses(listed, sort);
   const header = (label: string, column: SortKey) => <SortHeader label={label} column={column} sort={sort} params={params} />;
   const total = sum(expenses.filter((e) => e.status === "posted").map((e) => e.amount));
@@ -89,6 +92,7 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/expenses">
             <input type="hidden" name="dir" value={sort.dir} />
           </>
         )}
+        <YearSelect years={years} from={iso(filter.from)} to={iso(filter.to)} />
         <div className="flex flex-col gap-1">
           <Label htmlFor="f-from">From</Label>
           <Input id="f-from" name="from" type="date" defaultValue={iso(filter.from)} />
