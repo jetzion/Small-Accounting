@@ -1,5 +1,8 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import path from "node:path";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { InvoicePdfData } from "./invoice-data";
+
+const LOGO_PATH = path.join(process.cwd(), "public", "ateed-tech-logo.png");
 
 const STATUS_LABELS: Record<InvoicePdfData["status"], string> = {
   draft: "DRAFT",
@@ -13,6 +16,7 @@ const STATUS_LABELS: Record<InvoicePdfData["status"], string> = {
 const s = StyleSheet.create({
   page: { padding: 48, fontSize: 10, fontFamily: "Helvetica", color: "#111" },
   row: { flexDirection: "row", justifyContent: "space-between" },
+  logo: { width: 150, marginBottom: 10 },
   businessName: { fontSize: 14, fontFamily: "Helvetica-Bold", marginBottom: 4 },
   title: { fontSize: 22, fontFamily: "Helvetica-Bold", textAlign: "right" },
   status: { fontSize: 11, fontFamily: "Helvetica-Bold", textAlign: "right", color: "#b45309", marginTop: 4 },
@@ -56,6 +60,7 @@ export function InvoiceDocument({ data }: { data: InvoicePdfData }) {
       <Page size="LETTER" style={s.page}>
         <View style={s.row}>
           <View>
+            <Image src={LOGO_PATH} style={s.logo} />
             <Text style={s.businessName}>{data.business.name}</Text>
             <Lines values={data.business.lines} />
           </View>
