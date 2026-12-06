@@ -41,3 +41,22 @@ test("import invoice lines from a CSV", async ({ page }) => {
   await expect(visible(page, "main")).toContainText("10/12/25 FAQ draft");
   await expect(visible(page, "main")).toContainText("$147.00");
 });
+
+/** Remove all items clears the table back to one blank line, after a confirmation. */
+test("remove all invoice items", async ({ page }) => {
+  await openForm(page, "/invoices/new");
+  await expect(page.getByRole("button", { name: "Remove all items" })).toBeDisabled();
+  await page.getByLabel("Import CSV").setInputFiles({ name: "lines.csv", mimeType: "text/csv", buffer: Buffer.from(CSV) });
+  await expect(page.getByLabel("Item 3 description")).toHaveValue("Mystery work");
+
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: "Remove all items" }).click();
+  await expect(page.getByLabel("Item 3 description")).toHaveValue("Mystery work");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Remove all items" }).click();
+  await expect(page.getByLabel("Item 2 description")).toHaveCount(0);
+  await expect(page.getByLabel("Item 1 description")).toHaveValue("");
+  await expect(visible(page, "main")).not.toContainText("CSV line 4");
+  await expect(page.getByRole("button", { name: "Remove all items" })).toBeDisabled();
+});

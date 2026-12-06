@@ -268,6 +268,18 @@ export function InvoiceForm({
               }}
             />
           </label>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={form.items.length === 1 && isBlank(form.items[0])}
+            onClick={() => {
+              if (!confirm("Remove all items from this invoice?")) return;
+              setCsvProblems([]);
+              setForm((f) => ({ ...f, items: [blankItem()] }));
+            }}
+          >
+            Remove all items
+          </Button>
         </div>
         <dl className="grid w-72 grid-cols-2 gap-2 text-sm">
           <dt className="text-muted-foreground">Subtotal</dt>
