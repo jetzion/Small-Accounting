@@ -67,6 +67,18 @@ describe("emailInvoice", () => {
     expect(log.map((l) => l.to)).toEqual([["ap@acme.test", "owner@acme.test"]]);
   });
 
+  it("copies the cc addresses and records them", async () => {
+    const inv = await invoice();
+    await emailInvoice(testDb, fakeSend, inv.id, input, today, userId, ["me@ateed.test"]);
+    expect(sent[0].cc).toEqual(["me@ateed.test"]);
+    expect(await invoiceEmails(testDb, inv.id)).toMatchObject([{ to: ["ap@acme.test", "owner@acme.test"], cc: ["me@ateed.test"] }]);
+  });
+
+  it("reads the cc-me checkbox as a flag", () => {
+    expect(input.ccMe).toBe(false);
+    expect(invoiceEmailSchema.parse({ to: "a@x.test", subject: "S", message: "M", ccMe: "on" }).ccMe).toBe(true);
+  });
+
   it("refuses drafts and void invoices without sending", async () => {
     const draft = await invoice(true);
     await expect(emailInvoice(testDb, fakeSend, draft.id, input, today, userId)).rejects.toThrow("Mark the invoice as sent before emailing it.");

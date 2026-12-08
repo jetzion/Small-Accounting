@@ -19,6 +19,7 @@ export const invoiceEmailSchema = z.object({
   to: recipients,
   subject: z.string().trim().min(1, "Enter a subject.").max(200),
   message: z.string().trim().min(1, "Enter a message.").max(5000),
+  ccMe: z.literal("on").optional().transform(Boolean),
 });
 export type InvoiceEmail = z.infer<typeof invoiceEmailSchema>;
 
@@ -37,25 +38,33 @@ export function defaultInvoiceEmail(pdf: InvoicePdfData, greetingName: string): 
   return { subject: business ? `Invoice ${pdf.title} from ${business}` : `Invoice ${pdf.title}`, message: lines.join("\n") };
 }
 
-/** Email a sent invoice with its PDF attached; replies go to the business email. Recorded in the audit log once sent. */
-export async function emailInvoice(db: PrismaClient, send: SendMail, id: string, input: InvoiceEmail, today: Date, userId: string): Promise<void> {
+/** Sender name and reply-to address the invoice email uses. */
+export function invoiceEmailSender(settings: { legalName: string | null; dbaName: string | null; email: string | null }) {
+  return { fromName: settings.legalName || settings.dbaName || "Invoices", replyTo: settings.email ?? undefined };
+}
+
+/** Email a sent invoice with its PDF attached, copying `cc`; replies go to the business email. Recorded in the audit log once sent. */
+export async function emailInvoice(db: PrismaClient, send: SendMail, id: string, input: InvoiceEmail, today: Date, userId: string, cc: string[] = []): Promise<void> {
   const invoice = await db.invoice.findUniqueOrThrow({ where: { id }, select: { number: true, status: true } });
   if (invoice.status === "draft") throw new InvoiceError("Mark the invoice as sent before emailing it.");
   if (invoice.status === "void") throw new InvoiceError("A void invoice cannot be emailed.");
   const [pdf, settings] = await Promise.all([invoicePdfData(db, id, today), getSettings(db)]);
   await send({
-    fromName: settings.legalName || settings.dbaName || "Invoices",
+    ...invoiceEmailSender(settings),
     to: input.to,
-    replyTo: settings.email ?? undefined,
+    cc,
     subject: input.subject,
     text: input.message,
     attachments: [{ filename: `${invoice.number}.pdf`, content: await renderInvoicePdf(pdf), contentType: "application/pdf" }],
   });
-  await audit(db, { userId, action: "email", recordType: "invoice", recordId: id, after: { to: input.to, subject: input.subject } });
+  await audit(db, { userId, action: "email", recordType: "invoice", recordId: id, after: { to: input.to, cc, subject: input.subject } });
 }
 
 /** When and to whom the invoice was emailed, newest first. */
 export async function invoiceEmails(db: PrismaClient, id: string) {
   const logs = await db.auditLog.findMany({ where: { recordType: "invoice", recordId: id, action: "email" }, orderBy: { createdAt: "desc" }, select: { createdAt: true, after: true } });
-  return logs.map((l) => ({ at: l.createdAt, to: (l.after as { to: string[] }).to }));
+  return logs.map((l) => {
+    const after = l.after as { to: string[]; cc?: string[] };
+    return { at: l.createdAt, to: after.to, cc: after.cc ?? [] };
+  });
 }

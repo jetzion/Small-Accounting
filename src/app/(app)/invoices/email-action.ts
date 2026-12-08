@@ -28,7 +28,7 @@ export async function emailInvoiceAction(id: string, _prev: EmailInvoiceState, f
   const send = gmailSender();
   if (!send) return { values, formError: NOT_SET_UP };
   try {
-    await emailInvoice(prisma, send, z.uuid().parse(id), parsed.data, today(), user.id);
+    await emailInvoice(prisma, send, z.uuid().parse(id), parsed.data, today(), user.id, parsed.data.ccMe ? [user.email] : []);
   } catch (e) {
     if (e instanceof InvoiceError) return { values, formError: e.message };
     console.error("Invoice email failed", e);

@@ -5,6 +5,7 @@ import nodemailer from "nodemailer";
 export interface Mail {
   fromName: string;
   to: string[];
+  cc?: string[];
   replyTo?: string;
   subject: string;
   text: string;

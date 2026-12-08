@@ -14,7 +14,7 @@ import { requireSession } from "@/lib/session";
 import { DEPOSIT_KINDS } from "@/modules/banking/kinds";
 import { amountPaid } from "@/modules/accounting/paid";
 import { invoiceStatus } from "@/modules/sales/invoice-math";
-import { defaultInvoiceEmail, invoiceEmails } from "@/modules/sales/invoice-email";
+import { defaultInvoiceEmail, invoiceEmailSender, invoiceEmails } from "@/modules/sales/invoice-email";
 import { invoicePdfData } from "@/modules/sales/pdf/invoice-data";
 import { getSettings } from "@/modules/settings/settings";
 import { correctPaymentAction, recordPaymentAction, recordRefundAction, voidPaymentAction, voidRefundAction } from "../payment-actions";
@@ -120,7 +120,7 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
           <dd className="text-right font-medium tabular-nums">{formatUSD(invoice.total)}</dd>
         </dl>
 
-        {invoice.status === "sent" && <EmailSection id={invoice.id} to={invoice.customer.email ?? ""} greeting={invoice.customer.contactName || invoice.customer.name} />}
+        {invoice.status === "sent" && <EmailSection id={invoice.id} to={invoice.customer.email ?? ""} greeting={invoice.customer.contactName || invoice.customer.name} myEmail={user.email} />}
 
         {invoice.status !== "draft" && (
           <PaymentsSection
@@ -150,14 +150,16 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[id]">["
 }
 
 /** The email form, filled in for the customer, and when the invoice was emailed before. */
-async function EmailSection({ id, to, greeting }: { id: string; to: string; greeting: string }) {
-  const [pdf, emails] = await Promise.all([invoicePdfData(prisma, id, today()), invoiceEmails(prisma, id)]);
+async function EmailSection({ id, to, greeting, myEmail }: { id: string; to: string; greeting: string; myEmail: string }) {
+  const [pdf, emails, settings] = await Promise.all([invoicePdfData(prisma, id, today()), invoiceEmails(prisma, id), getSettings(prisma)]);
+  const { fromName, replyTo } = invoiceEmailSender(settings);
+  const sender = { from: process.env.GMAIL_USER ? `${fromName} <${process.env.GMAIL_USER}>` : fromName, replyTo: replyTo ?? "", myEmail };
   return (
     <section className="flex flex-col gap-2">
-      <InvoiceEmailForm id={id} defaults={{ to, ...defaultInvoiceEmail(pdf, greeting) }} />
+      <InvoiceEmailForm id={id} sender={sender} pdfName={`${pdf.title}.pdf`} defaults={{ to, ...defaultInvoiceEmail(pdf, greeting) }} />
       {emails.map((e) => (
         <p key={e.at.toISOString()} className="text-sm text-muted-foreground">
-          Emailed to {e.to.join(", ")} on {formatTimestamp(e.at)}
+          Emailed to {e.to.join(", ")}{e.cc.length > 0 && ` (cc ${e.cc.join(", ")})`} on {formatTimestamp(e.at)}
         </p>
       ))}
     </section>
