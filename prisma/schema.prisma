@@ -698,3 +698,27 @@ model ReceiptExtraction {
   @@index([receiptId, createdAt])
   @@map("receipt_extractions")
 }
+
+model Project {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  name        String      @unique
+  createdAt   DateTime    @default(now()) @map("created_at")
+  timeEntries TimeEntry[]
+
+  @@map("projects")
+}
+
+model TimeEntry {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  date      DateTime @db.Date
+  hours     Decimal  @db.Decimal(5, 2)
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([date])
+  @@index([projectId])
+  @@map("time_entries")
+}
