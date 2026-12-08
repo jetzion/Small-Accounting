@@ -66,14 +66,17 @@ async function requireActiveCustomer(tx: Tx, customerId: string) {
   if (!customer || customer.archivedAt) throw new InvoiceError("Choose an active customer.");
 }
 
-export async function createDraft(db: PrismaClient, input: InvoiceInput, userId: string): Promise<Invoice> {
+/** Insert a draft inside the caller's transaction. */
+export async function insertDraft(tx: Tx, input: InvoiceInput, userId: string): Promise<Invoice> {
   const { invoice, items } = toRecord(input);
-  return db.$transaction(async (tx) => {
-    await requireActiveCustomer(tx, invoice.customerId);
-    const created = await tx.invoice.create({ data: { ...invoice, items: { create: items } }, include: { items: true } });
-    await audit(tx, { userId, action: "create", recordType: "invoice", recordId: created.id, after: created });
-    return created;
-  });
+  await requireActiveCustomer(tx, invoice.customerId);
+  const created = await tx.invoice.create({ data: { ...invoice, items: { create: items } }, include: { items: true } });
+  await audit(tx, { userId, action: "create", recordType: "invoice", recordId: created.id, after: created });
+  return created;
+}
+
+export function createDraft(db: PrismaClient, input: InvoiceInput, userId: string): Promise<Invoice> {
+  return db.$transaction((tx) => insertDraft(tx, input, userId));
 }
 
 export async function updateDraft(db: PrismaClient, id: string, input: InvoiceInput, userId: string): Promise<Invoice> {
@@ -121,7 +124,7 @@ export async function sendInvoice(db: PrismaClient, id: string, userId: string):
   });
 }
 
-/** Void a sent invoice. Net payments (including any paid before go-live) must be zero. */
+/** Void a sent invoice. Net payments (including any paid before go-live) must be zero. Its timesheet hours become unbilled again. */
 export async function voidInvoice(db: PrismaClient, id: string, reason: string, userId: string): Promise<Invoice> {
   if (!reason.trim()) throw new InvoiceError("Enter a reason for voiding.");
   return db.$transaction(async (tx) => {
@@ -132,6 +135,7 @@ export async function voidInvoice(db: PrismaClient, id: string, reason: string, 
       where: { id, status: "sent" },
       data: { status: "void", voidedAt: new Date(), voidReason: reason.trim() },
     });
+    await tx.timeEntry.updateMany({ where: { invoiceId: id }, data: { invoiceId: null } });
     await audit(tx, { userId, action: "void", recordType: "invoice", recordId: id, before, after, reason: reason.trim() });
     return after;
   });

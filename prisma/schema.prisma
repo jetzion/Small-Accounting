@@ -312,6 +312,7 @@ model Customer {
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
   invoices       Invoice[]
+  projects       Project[]
 
   @@index([name])
   @@map("customers")
@@ -347,6 +348,7 @@ model Invoice {
   updatedAt   DateTime          @updatedAt @map("updated_at")
   items       InvoiceItem[]
   payments    CustomerPayment[]
+  timeEntries TimeEntry[]
 
   @@index([customerId])
   @@index([dueDate])
@@ -702,6 +704,10 @@ model ReceiptExtraction {
 model Project {
   id          String      @id @default(uuid(7)) @db.Uuid
   name        String      @unique
+  customerId  String?     @map("customer_id") @db.Uuid
+  customer    Customer?   @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  /// Per hour, for invoice lines made from the timesheet.
+  hourlyRate  Decimal?    @map("hourly_rate") @db.Decimal(19, 4)
   createdAt   DateTime    @default(now()) @map("created_at")
   timeEntries TimeEntry[]
 
@@ -714,11 +720,15 @@ model TimeEntry {
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Restrict)
   date      DateTime @db.Date
   hours     Decimal  @db.Decimal(5, 2)
+  /// The invoice these hours were billed on; null while unbilled.
+  invoiceId String?  @map("invoice_id") @db.Uuid
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   notes     String?
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([date])
   @@index([projectId])
+  @@index([invoiceId])
   @@map("time_entries")
 }
